@@ -1,0 +1,48 @@
+# Direct drawing for the 128K build: proposal, measurements, changes
+
+Branch `direct-draw` (local, not pushed), flag `DIRECT_DRAW` in `src/elite128/config.inc`. Written 2026-11-29. Details of the design: `docs/_128k_speedup.md` "Direct drawing".
+
+## Proposal
+
+Fessor's review of `elite128` found that the page flip was real, but the viewport was still drawn into a linear buffer at `&A000-&BFFF` and copied with `ldi`. The proposal was to draw straight into the screen bank. The plan had phases with gates and predicted:
+
+- about 35 ms saved per frame;
+- 4 to 7 KB of freed memory (this claim turned out wrong, see Space);
+- two known blockers: the hull fill in bank 6 cannot reach screen bank 1, and the old bank can stay on screen briefly after a flip.
+
+## Time (cpcxray, same scenes, frame time)
+
+| | Before | Now |
+|---|---|---|
+| Launch scene (planet, sights, stars) | 226.4 ms | **184.8 ms** |
+| Cobra straight ahead, `z` = 6 | 331.7 ms | **292 ms**, measured before the frame-routine rewrite, so a few ms better now |
+| Copy phase (`ldi` loop plus border) | 54.8 ms | **7.1 ms** (frame and margins only) |
+
+That is about 41 ms per frame, about 22% more frames per second in the launch scene. All figures come from the emulator and one fixed scene each; nothing has been measured on real hardware.
+
+## Space
+
+| | Before | Now |
+|---|---|---|
+| `&A000-&BFFF` (8 KB) | bitmap, 0 free | not a bitmap any more |
+| Permanent free, docked-safe | 0 | **996 bytes** (`&A19C-&A57F`) |
+| Glue (old copy loop, `ClearBitmap` and frame bodies) | 0 free | **about 224 bytes** free (`glueFreeA/B/C`) |
+| Flight-only space in bank 2 | none | about 1.25 KB (`&BB05-&BFFF`), must be re-installable |
+| Fill tables and module | tables in bank 6 | tables 4.5 KB and module 0.77 KB in bank 2 (flight only), image 0.77 KB in bank 6 |
+
+So the memory gain is about 1.2 KB permanent, far short of the 7 KB first pitched, because the fill and its tables moved into that area.
+
+## What changed
+
+- **Drawing:** clear and frame in the screen bank, no copy to the screen (`direct_draw.asm`). The line plotter, dust, text, discs and Trumbles use screen addresses.
+- **Hull fill:** now a stand-alone module for `&B800` in bank 2, installed on demand with its tables (`fillFetch` in bank 6, signature check).
+- **Flip latch:** the title, death and tunnel loops wait until the video chip has taken the new screen address; no cost in flight.
+- **Review fixes:** one flag (`DIRECT_DRAW`), an assert for `SPAWN_VARIANCE`, layout constants in `direct_draw.inc`, a stronger signature check, dead code freed.
+- **Bugs found:** the stock line plotter can draw 1 to 3 lines past the view (TODO on `main`, `docs/_todo_notes.md`; clamped in this branch).
+- **Tests and docs:** `tools/tests/test_direct128.py`; docs and `CLAUDE.md` updated.
+
+The regression suite passes 10 of 10 (`run_all.py --emu128`); with the flag off, the four code files are byte-identical to the bitmap build.
+
+## Open
+
+Particle explosions, a dock and launch cycle, the soak test, and play-testing on RVM and real CPC and CPC+ hardware. Not yet merged to `main`; decide first whether `DIRECT_DRAW` is on in the default build.
