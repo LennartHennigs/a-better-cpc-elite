@@ -131,6 +131,7 @@ clearViewDirect:
     push de
     push hl
     exx
+    call dbWaitLatch                    ; the draw bank may still be on show (title, death and tunnel loops clear right after a flip)
     ld (clsSP),sp
     ld hl,0x4002                        ; line 0, column 2
     ld ix,0x403E                        ; line 0, column 62 (the SP start of the pushes)
@@ -179,30 +180,40 @@ clsSafe:
 
 ; Replaces drawViewportFrame: the top and bottom lines (columns 2-61 = &FF) and the left and right edge pixels of every line.
 drawViewportFrameDirect:
-    push ix                             ; the stock routine left IX alone
-    ld ix,0x4002
-    ld bc,0x0040
+; Per line (HL at column 2): the left edge pixel (&88) and the margin columns 0 and 1, the right edge pixel (&11) and the margin columns 62 and 63, all through HL: about 144 T-states
+; per line instead of the 199 of the first version (set / res and ld (ix+n) on IX).
+    ld hl,0x4002
+    ld bc,0x0003                        ; from column 63 to column 2 of the next line
     ld e,8
 dvfBlock:
     ld d,16
 dvfRow:
-    set 7,(ix+0)                        ; left edge: &88
-    set 3,(ix+0)
-    set 4,(ix+59)                       ; right edge (column 61): &11
-    set 0,(ix+59)
-    ld (ix-2),0x0F                      ; lines may run into the margin columns (0, 1, 62, 63), which the old copy to the screen cropped: back to the background
-    ld (ix-1),0x0F
-    ld (ix+60),0x0F
-    ld (ix+61),0x0F
-    add ix,bc
+    ld a,(hl)
+    or 0x88                             ; left edge
+    ld (hl),a
+    dec l
+    dec l
+    ld (hl),0x0F                        ; columns 0, 1 back to the background (lines may run into the margin, the old copy to the screen cropped it)
+    inc l
+    ld (hl),0x0F
+    ld a,l
+    add a,60                            ; column 61
+    ld l,a
+    ld a,(hl)
+    or 0x11                             ; right edge
+    ld (hl),a
+    inc l
+    ld (hl),0x0F                        ; columns 62, 63
+    inc l
+    ld (hl),0x0F
+    add hl,bc                           ; column 2 of the next line
     dec d
     jr nz,dvfRow
-    ld bc,0x0400
-    add ix,bc
-    ld bc,0x0040
+    ld bc,0x0400                        ; the next block starts 2 KB after the previous one: the lines have advanced by 1 KB already
+    add hl,bc
+    ld bc,0x0003
     dec e
     jr nz,dvfBlock
-    pop ix
     ld hl,0x4002                        ; line 0
     ld de,0x4003
     ld bc,0x003B
@@ -222,7 +233,7 @@ transferDirectTail:
     pop bc
     jp dbFlipTail
 
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
 ; The end of hullDraw (commonxx.asm) with the hull fill in bank 2: fillHullEntry (bank 6) has fetched the record (carry set: there is none, draw the wireframe), the fill runs from here.
 hullDrawTail:
     jp nc,fillDrawEntry

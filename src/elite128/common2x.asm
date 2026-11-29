@@ -786,7 +786,7 @@ GetAddressofChardef:
     ld h,a
 dcNextStep:
     push hl
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     xor a                               ; the view is the screen now: never the bitmap path
     nop
     nop
@@ -861,7 +861,7 @@ smc_dcPatchAdr4:
     pop bc
     pop af
     inc hl
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     xor a
     nop
     nop
@@ -5472,7 +5472,7 @@ cirGetBMAdress:
     jr nz,cirGetScrAddr
 ; HL = byte address in the game bitmap for pixel (C,B); A = pixel number within the byte
 getByteAddressinBitmap:
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     ld a,b
     call DD_SCRROW                      ; direct_draw.asm: the screen address of pixel line B, column 0
     jr circgetPixelmaskinBitmap
@@ -8574,7 +8574,7 @@ smc_md1_patchcommands:
     ld (dvgetscrbyte),a
     ld (dh2SetnextByteadr),a
     ld a,d
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     ld (DD_YSADD8),a                    ; the y step lives in direct_draw.asm (DD_YSTEP) and is patched there
     ld (DD_YSADD40),a
     ld a,e
@@ -8610,7 +8610,7 @@ LAB_ram_7d54:
     inc l
 smc_md2_patchcommands:
     ld a,h
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     ld (DD_YSADD8),a
     ld (DD_YSADD40),a
     ld a,l
@@ -8921,7 +8921,7 @@ getPixelAddrrEntrypoint1:
     sub c
 getPixelAddrrEntrypoint2:
     ld c,b
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     call DD_SCRROW                      ; A = pixel line
     DS 7
     ELSE
@@ -9116,7 +9116,7 @@ dvRotatePixmask:
 dvgetscrbyte:
     inc l
 dvscrgetnextline:
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     call DD_YSTEP
     jr drawVerticals
     DS 4
@@ -9140,7 +9140,7 @@ drawHorizontals:
     add a,b
     ld e,a
     jr nc,dh1RotatePixmask
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     call DD_YSTEP
     DS 4
     ELSE
@@ -9178,7 +9178,7 @@ dh2RotatePixmask:
 dh2SetnextByteadr:
     inc l
 dh2nextPixelline:
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     call DD_YSTEP
     jr drawHorizontalsPixelbyte2
     DS 4
@@ -9206,7 +9206,7 @@ drawHorizontalsPixelbyte3:
     add a,b
     ld e,a
     jr nc,dh3RotatePixmask
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     call DD_YSTEP
     DS 4
     ELSE

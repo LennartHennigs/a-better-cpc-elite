@@ -1209,7 +1209,7 @@ cidrawframe:
     ret
 ; Draws a circle with fill mask &F0 and the second segment mask (role of this variant unconfirmed)
 todoDrawFilledCircle:
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     call directCircleSetup              ; direct_draw.asm: the screen variant of the disc code (replaces xor a / ld (CirclewheretoDrawFlag),a)
     nop
     ELSE
@@ -1222,7 +1222,7 @@ todoDrawFilledCircle:
     jr drawFilledCircle
 ; Draws the circle with an empty fill mask, probably to erase an earlier circle
 clearCircle:
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     call directCircleSetup
     nop
     ELSE

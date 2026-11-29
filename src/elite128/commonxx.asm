@@ -754,9 +754,34 @@ transferBuffertoScreen:
     push hl
     IFDEF DIRECT_DRAW
     jp transferDirectTail               ; direct_draw.asm: nothing to copy, flip
+glueFreeA:                              ; the old copy loop (176 bytes): holds the flip latch below, the rest is free for resident code
+; A flip writes the new start address, but the video chip takes it only at the next frame start. The next clear must not touch the screen bank that is still on show. In flight the
+; scanner and indicator work after the flip takes far longer than a frame; the title, the death and the tunnel loops clear at once, so clearViewDirect waits here.
+dbPend:                                 ; 1 from the flip (dbFlip6, bank 6) until the first interrupt that sees the vertical sync
+    db 0
+dbVsyncHook:                            ; setDashboardInks (the vsync interrupt) jumps here instead of running its first two instructions
+    xor a
+    ld (framecounterNStack),a
+    ld (dbPend),a
+    jp setDashboardInksResume
+dbWaitLatch:                            ; at most 8 interrupts (26 ms), so that a missing vsync cannot hang the game
+    ld a,(dbPend)
+    and a
+    ret z
+    ld b,8
+    ei
+dbwLoop:
+    halt
+    ld a,(dbPend)
+    and a
+    ret z
+    djnz dbwLoop
+    ret
+glueFreeA2:
+    DS 176 - (glueFreeA2 - glueFreeA)
+    ASSERT $ == glueFreeA + 176, "the old copy loop was 176 bytes"
     ELSE
     ld hl,0xA000
-    ENDIF
     ld de,SCREEN
     ld a,0x10
     ld (tbmLoopCounter),a
@@ -797,6 +822,7 @@ tfScrMemNextLine:
     pop de
     pop bc
     jp dbFlipTail                       ; 128K build: pop af, then flip the screens (dbFlip6 in bank 6) and return
+    ENDIF
 tbmLoopCounter:
     db "O"
 ; Redraw the dashboard if the screen's first byte is not 0x0F, i.e. the dashboard is not yet on screen
@@ -914,11 +940,12 @@ unusedViewBorderCol:
 ; Clear the whole screen bitmap to 0x0F0F by pushing words down from &C000, keeping SP in clsSP
 ClearBitmap:
     IFDEF DIRECT_DRAW
-    jp clearViewDirect                  ; direct_draw.asm: clears the view in the draw screen bank; the old routine below is not reached
+    jp clearViewDirect                  ; direct_draw.asm: clears the view in the draw screen bank
     nop                                 ; (the 4 bytes of ld (clsSP),sp)
+glueFreeB:                              ; the old body, 31 bytes, free for resident code
+    DS 31
     ELSE
     ld (clsSP),sp
-    ENDIF
     ld sp,0xC000
     ld de,0x0F0F
     ld b,0x00
@@ -929,6 +956,7 @@ LAB_ram_1ffd:
     djnz LAB_ram_1ffd
     ld sp,(clsSP)
     ret
+    ENDIF
 clsSP:
     db "O",0xDF
 cloakTick:
@@ -1017,10 +1045,11 @@ drawViewportFrame:
     jp drawViewportFrameDirect          ; direct_draw.asm
     nop
     nop
+glueFreeC:                              ; the old body, 37 bytes, free for resident code
+    DS 37
     ELSE
     ld a,0xFF
     ld de,0xA002
-    ENDIF
     ld bc,0x003C
     call FillmemoryRegionDEwithA
     ld de,0xBFC2
@@ -1043,6 +1072,7 @@ dvwpfloop:
     inc hl
     djnz dvwpfloop
     ret
+    ENDIF
 ; Fill BC bytes starting at DE with A, preserving all registers
 FillmemoryRegionDEwithA:
     push bc
@@ -1122,7 +1152,7 @@ circle_run_down:
 CircleEntrypoint1:
     ld a,0x01
     ld (circlevar3),a
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     call directCircleSetup              ; direct_draw.asm: screen variant of the disc code (replaces xor a / ld (CirclewheretoDrawFlag),a)
     nop
     ELSE
@@ -2250,8 +2280,14 @@ counter_colorsetting:
 flag_color0alternating:
     db 0x00
 setDashboardInks:
+    IFDEF DIRECT_DRAW
+    jp dbVsyncHook                      ; clears the flip latch too (dbPend, in the old copy loop); A = 0 on return
+    nop
+setDashboardInksResume:
+    ELSE
     xor a
     ld (framecounterNStack),a
+    ENDIF
     ld a,(Viewdirection)
     cp 0x04
     jr nc,changeAllInks
@@ -7581,7 +7617,7 @@ hullDraw:
     mapMain                             ; back to the draw configuration (the carry of the fill survives mapMain, the stack switch and the pop)
     ld sp,(hullSaveSP)
     pop iy
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     jp hullDrawTail                     ; DIRECT_DRAW: fillHullEntry only fetched the record; the fill runs here in bank 2 (hullDrawTail, in the old dashboard stash code)
     nop                                 ; the old tail was one byte longer
     ELSE
@@ -7674,8 +7710,9 @@ bankInitGo:
     IFDEF SPAWN_VARIANCE
     ld hl,STAGE+0x3000                  ; the spawn module (spawnmod.asm: code and table, 0x240 bytes at most) from a blank block to &4600
     ld de,0x4600
-    IFDEF DD2
-    ld bc,0x0240 + 0x0340               ; DIRECT_DRAW: the hull fill module's image (fillhull.asm, at most 0x340 bytes) follows it, at &4840
+    IFDEF DIRECT_DRAW
+    ASSERT DD_FILLIMG == 0x4600 + 0x0240, "the hull fill image must follow the spawn module that bankInit copies to &4600"
+    ld bc,0x0240 + DD_FILLSLOT          ; DIRECT_DRAW: the hull fill module's image (fillhull.asm) follows it, at DD_FILLIMG = &4840
     ELSE
     ld bc,0x0240
     ENDIF
@@ -8032,7 +8069,7 @@ titleNamePrint:
     inc hl
     jr titleNamePrint
 titleNameEnd:
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     ld hl,0x4042                    ; text row 1, column 1 on the screen: 8 pixel lines, 0x800 bytes apart
     ELSE
     ld hl,0xA000 + 2 * 0x0100 + 2   ; text row 1, column 1 of the bitmap buffer: 8 pixel lines, 0x40 bytes apart
@@ -8060,7 +8097,7 @@ titleNameBlue:
     ld (hl),a
     inc hl
     djnz titleNameBlue
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
     ld de,0x0800 - 60
     ELSE
     ld de,0x40 - 60
@@ -8081,7 +8118,7 @@ titleNameBlue:
 ; trampolines (the old names CAS_xxx), which run the firmware on discStack in the off-screen bitmap's first lines (unused while docked) and restore SP afterwards.
 ; Registers and flags pass through unchanged (`ld sp` changes neither).
 ; Invariant: disc access only happens docked (FileMenu), when the off-screen bitmap is not drawn into; discSP is a single slot (the trampolines never nest).
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
 discStackTop equ 0xA600                 ; DIRECT_DRAW: the hull fill module (fillhull.asm) fills &A160-&A57F; the stack uses the last 128 bytes below the parked block
     ELSE
 discStackTop equ 0xA500
@@ -8331,8 +8368,8 @@ missionsFlightTail:
     DS 0xA000-$
     IFDEF DIRECT_DRAW
     INCLUDE "direct_draw.asm"
-    IFDEF DD2
-fillDrawEntry equ 0xB800                ; the hull fill module (fillhull.asm), installed by fillFetch in bank 6
+    IFDEF DIRECT_DRAW
+fillDrawEntry equ DD_FILLMOD             ; the hull fill module (fillhull.asm), installed by fillFetch in bank 6
     ENDIF
     ENDIF
 ce2func63 equ 0x25D6   ; inside the instruction at 0x25D5 (patched or jumped into)

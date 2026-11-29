@@ -21,6 +21,8 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 ROOT = Path(__file__).resolve().parents[2]
+if "DEFINE DIRECT_DRAW" in (ROOT / "src/elite128/config.inc").read_text():
+    sys.exit("test_fill128.py tests the bitmap build (fillHull in bank 6 into &A000-&BFFF). With DIRECT_DRAW in config.inc use test_direct128.py and the screenshots of test_hulls128.py.")
 OUT = ROOT / "work/elite128"
 TYPE = int(sys.argv[1]) if len(sys.argv) > 1 else 12
 FRAMES = int(sys.argv[2]) if len(sys.argv) > 2 else 6

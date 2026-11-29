@@ -72,11 +72,12 @@ def spawn_module():
     assert len(blob) <= 0x240, len(blob)
     print(f"spawn module: {len(blob)} of 576 bytes")
     blob = blob.ljust(0x240, b"\0")
-    if re.search(r"^\s*DEFINE DD2\b", (SRC / "config.inc").read_text(), re.M):      # DIRECT_DRAW: the hull fill module's image follows (bankInit copies 0x580 bytes to &4600, the module lands at &4840)
+    if re.search(r"^\s*DEFINE DIRECT_DRAW\b", (SRC / "config.inc").read_text(), re.M):      # DIRECT_DRAW: the hull fill module's image follows (bankInit copies 0x580 bytes to &4600, the module lands at &4840)
         mod = (ROOT / "work/elite128/fillmod.bin").read_bytes()
-        assert len(mod) <= 0x340, f"fillmod.bin ({len(mod)} bytes) does not fit its 0x340-byte slot"
-        print(f"hull fill module: {len(mod)} of 832 bytes")
-        blob += mod.ljust(0x340, b"\0")
+        slot = int(re.search(r"^DD_FILLSLOT\s+equ\s+(0x[0-9A-Fa-f]+)", (SRC / "direct_draw.inc").read_text(), re.M).group(1), 16)
+        assert len(mod) <= slot, f"fillmod.bin ({len(mod)} bytes) does not fit its {slot}-byte slot (DD_FILLSLOT in direct_draw.inc)"
+        print(f"hull fill module: {len(mod)} of {slot} bytes")
+        blob += mod.ljust(slot, b"\0")
     return blob
 
 

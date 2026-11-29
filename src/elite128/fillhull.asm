@@ -6,22 +6,23 @@
 ;
 ; Entry (hullDraw, after fillFetch returned carry clear): &B800. The projected vertices are in VBUF. Carry clear on return.
 ; The build passes the three resident addresses: -DHULLVBUF=hullVertexBuf -DVIEWDIRADDR=Viewdirection -DPRESSEDKEYADDR=pressedKey
-    ORG 0xB800
+    INCLUDE "direct_draw.inc"
+    ORG DD_FILLMOD
     MODULE fh
-FILLVARS    equ 0xA600
-XLP         equ 0xA7            ; the page numbers of the tables: bank 6's &50-&5F plus &57
-XRP         equ 0xA8
-COLP        equ 0xA9
-LMP         equ 0xAA
-RMP         equ 0xAB
-SQLP        equ 0xAC            ; four pages: low bytes SQLP, SQLP + 1, high bytes SQLP + 2, SQLP + 3
-RLOP        equ 0xB0
-RHIP        equ 0xB1
-ROWLOP      equ 0xB2            ; the row table in screen layout (fill.asm ibRow)
-ROWHIP      equ 0xB3
-EDB         equ 0xB400
+FILLVARS    equ DD_FILLVARS
+XLP         equ DD_FILLTAB >> 8 ; the page numbers of the tables: bank 6's &50-&5F (fill.asm) moved to DD_FILLTAB
+XRP         equ XLP + 1
+COLP        equ XLP + 2
+LMP         equ XLP + 3
+RMP         equ XLP + 4
+SQLP        equ XLP + 5         ; four pages: low bytes SQLP, SQLP + 1, high bytes SQLP + 2, SQLP + 3
+RLOP        equ XLP + 9
+RHIP        equ XLP + 10
+ROWLOP      equ XLP + 11        ; the row table in screen layout (fill.asm ibRow)
+ROWHIP      equ XLP + 12
+EDB         equ DD_FILLEDB
 EDEND       equ EDB + 512
-RECBUF      equ 0xB700
+RECBUF      equ DD_RECBUF
 VBUF        equ HULLVBUF
 VIEWDIR     equ VIEWDIRADDR
 DB_KEY      equ PRESSEDKEYADDR
@@ -72,5 +73,6 @@ fillDraw:
     INCLUDE "fillbody.inc"
 fillModuleEnd:
     ENDMODULE
-    ASSERT fh.fillDraw == 0xB800
-    ASSERT fh.fillModuleEnd <= 0xB800 + 0x340, "the hull fill module outgrew its 0x340-byte slot in bank 6 (&4840-&4B7F)"
+    ASSERT fh.fillDraw == DD_FILLMOD
+    ASSERT fh.fillModuleEnd <= DD_FILLMOD + DD_FILLSLOT, "the hull fill module outgrew its slot in bank 6 (DD_FILLSLOT)"
+    ASSERT DD_RECBUF + 0x100 <= DD_FILLMOD, "the record buffer runs into the module"

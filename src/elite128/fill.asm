@@ -13,6 +13,7 @@
 ; right mask &5400, quarter squares &5500-&5800 (low bytes &5500, &5600; high bytes &5700, &5800), reciprocals &5900 (low) &5A00 (high), bitmap row table &5B00 (low)
 ; &5C00 (high), unrolled edge block &5D00-&5F00, fill records &6000 (tools/ship128.py: fill128.bin).
     INCLUDE "config.inc"                ; FLIP_NOWAIT
+    INCLUDE "direct_draw.inc"          ; the hull fill's addresses in bank 2 (DIRECT_DRAW)
     DEVICE AMSTRADCPC464
     IFNDEF VBUF
 VBUF        equ 0x9D9E          ; resident copy of the projected vertices (3 bytes each); the build sets the real address
@@ -80,14 +81,14 @@ TT_KEY      equ 0x4F31          ; the title ship index the cached text belongs t
 TT_CNT      equ 0x4F32
 
     ORG 0x4000
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
 ; DIRECT_DRAW (hull fill relocated): the triangle fill runs from RAM bank 2 (fillhull.asm, in COMMONXX at &A000+), where it reaches the draw screen bank at &4000 whichever of banks 1 and
 ; 3 that is. Bank 6 keeps what only it can offer: the tables (built once by fillInit, at the old page numbers) and the hull records. fillFetch, called with config C6 like fillHull
 ; was, puts the tables into bank 2 when they are not there (they are lost whenever the parked block swap overwrites &A600-&BFFF: docking and launch) and copies the record of the
 ; ship type in A to RECBUF. Carry set: no record (draw a wireframe).
-FILL_TABLES equ 0xA700              ; the 16 table pages of &5000-&5FFF, copied here (fillhull.asm uses the same address)
-FILL_EDB    equ FILL_TABLES + 0xD00 ; the edge block (generated code): its first four bytes and its ret tell whether the tables are still in place
-RECBUF      equ 0xB700              ; the record of the hull being drawn: ntri, flags, 4 bytes per triangle (at most 114 bytes)
+FILL_TABLES equ DD_FILLTAB
+FILL_EDB    equ DD_FILLEDB          ; the edge block (generated code): its first bytes and its ret, with the first byte of the module, tell whether the tables and the module are in place
+RECBUF      equ DD_RECBUF           ; the record of the hull being drawn: ntri, flags, 4 bytes per triangle (at most 114 bytes)
 fillHull:
     jp fillFetch                ; &4000
     jp fillInit                 ; &4003
@@ -107,15 +108,18 @@ fillFetch:
     jr nz,ffInstall
     ld a,(FILL_EDB + 512)
     cp 0xC9
+    jr nz,ffInstall
+    ld a,(DD_FILLMOD)           ; the module starts with ld hl,RECBUF (&21)
+    cp 0x21
     jr z,ffHave
 ffInstall:
     ld hl,0x5000
     ld de,FILL_TABLES
     ld bc,0x1000
     ldir
-    ld hl,0x4840                ; the fill module's image (fillhull.asm), staged behind the spawn module by bankInit
-    ld de,0xB800
-    ld bc,0x0340
+    ld hl,DD_FILLIMG            ; the fill module's image (fillhull.asm), staged behind the spawn module by bankInit
+    ld de,DD_FILLMOD
+    ld bc,DD_FILLSLOT
     ldir
 ffHave:
     pop af
@@ -282,7 +286,7 @@ ibDivS:
     cp 128
     jr nz,ibRec
     ld e,0                      ; bitmap row table: row y at BITMAP + y * 64
-    IFDEF DD2
+    IFDEF DIRECT_DRAW
 ibRow:                          ; screen layout (direct_draw.asm scrRowAddr): lo = (y & &18) << 3, hi = &40 + ((y & 7) << 3) + (y >> 5)
     ld a,e
     and 0x18
@@ -352,6 +356,7 @@ DB_LOCK     equ 0
 DB_VARS     equ 0
 DB_VLEN     equ 0
 DB_KEY      equ 0
+DB_PEND     equ 0
 DB_SHIPNR   equ 0
 DB_PRT1     equ 0
 DB_PRT2     equ 0
@@ -407,6 +412,10 @@ dbfw2:
     out (c),c
     ld b,0xBD
     out (c),a
+    IFDEF DIRECT_DRAW
+    ld a,1                              ; the chip takes the new start address at the next frame start: dbWaitLatch (commonxx.asm) holds the next clear back until then
+    ld (DB_PEND),a
+    ENDIF
     ld a,(DB_SHOWN)
     xor 2                               ; C1 <-> C3
     ld (DB_CURCFG),a
