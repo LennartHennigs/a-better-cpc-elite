@@ -8368,9 +8368,6 @@ missionsFlightTail:
     DS 0xA000-$
     IFDEF DIRECT_DRAW
     INCLUDE "direct_draw.asm"
-    IFDEF DIRECT_DRAW
-fillDrawEntry equ DD_FILLMOD             ; the hull fill module (fillhull.asm), installed by fillFetch in bank 6
-    ENDIF
     ENDIF
 ce2func63 equ 0x25D6   ; inside the instruction at 0x25D5 (patched or jumped into)
 ce2func74 equ 0x2688   ; inside the instruction at 0x2687 (patched or jumped into)

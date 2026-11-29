@@ -8923,7 +8923,8 @@ getPixelAddrrEntrypoint2:
     ld c,b
     IFDEF DIRECT_DRAW
     call DD_SCRROW                      ; A = pixel line
-    DS 7
+    jr $ + 7                            ; over the padding that keeps the stock addresses
+    DS 5
     ELSE
     ld h,0x02
     ld l,a

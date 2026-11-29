@@ -8,7 +8,7 @@ Four checks, `ALL OK` at the end:
   3. The hull fill after what docking, launch and the dashboard stash do to &A600-&BFFF: a Cobra is on screen, the tables, the record buffer and the module are overwritten, and the
      ship comes back (fillFetch reinstalls them: signature bytes at DD_FILLEDB and the first byte of the module) with about the same number of drawn pixels.
   4. dbWaitLatch: with the latch set it returns within 8 interrupts and the vsync interrupt has cleared it.
-Runs about 3 minutes.
+Runs in well under a minute.
 Skips with `ALL OK (skipped: ...)` when the disk was not built with DIRECT_DRAW.
 """
 import asyncio
@@ -30,7 +30,10 @@ if not re.search(r"^\s*DEFINE DIRECT_DRAW\b", CONFIG, re.M):
 inc = {}
 for m in re.finditer(r"^(DD_\w+)\s+equ\s+([^;\n]+)", (ROOT / "src/elite128/direct_draw.inc").read_text(), re.M):      # NAME equ number or NAME + number
     inc[m.group(1)] = eval(m.group(2), {}, dict(inc))
-sym = {m.group(1): int(m.group(2), 16) for ln in (ROOT / "work/elite128/c128.sym").read_text().splitlines() if (m := re.match(r"(\w+):\s+EQU\s+0x([0-9A-Fa-f]+)", ln))}
+sys.path.insert(0, str(ROOT / "tools"))
+from symfile import read_sym      # noqa: E402
+
+sym = read_sym(ROOT / "work/elite128/c128.sym", "handleEntitys", "cleanShipSlots", "lookforFreeSlot", "spawnShip", "setDirectionofEntity", "dbPend", "dbWaitLatch")
 DISK = "disk/elite128.dsk"
 SNA = "output/flight128.sna"
 TRAP = 0x9F00

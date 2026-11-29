@@ -18,14 +18,7 @@
     IFNDEF VBUF
 VBUF        equ 0x9D9E          ; resident copy of the projected vertices (3 bytes each); the build sets the real address
     ENDIF
-    IFNDEF VISPOS
-VISPOS      equ 1               ; 1: a triangle is front facing when its screen cross product is positive (clockwise on screen); 0: negative
-    ENDIF
 BITMAP      equ 0xA000
-VIEW_X0     equ 9               ; inside the viewport frame (drawViewportFrame: left pixel 8, right pixel 247, rows 0 and 127)
-VIEW_X1     equ 246
-VIEW_Y0     equ 1
-VIEW_Y1     equ 126
 
 XLP         equ 0x50
 XRP         equ 0x51
@@ -41,39 +34,8 @@ EDB         equ 0x5D00
 EDEND       equ EDB + 512
 DATA        equ 0x6000
 
-    IF VISPOS
-DOWNPAGE    equ XRP             ; clockwise on screen: the downward edges are the right edges
-UPPAGE      equ XLP
-    ELSE
-DOWNPAGE    equ XLP
-UPPAGE      equ XRP
-    ENDIF
-
-V_X0        equ 0x4F00
-V_Y0        equ 0x4F01
-V_X1        equ 0x4F02
-V_Y1        equ 0x4F03
-V_X2        equ 0x4F04
-V_Y2        equ 0x4F05
-V_PATE      equ 0x4F06
-V_PATO      equ 0x4F07
-V_PATC      equ 0x4F08
-V_YMIN      equ 0x4F09
-V_YMAX      equ 0x4F0A
-V_Y         equ 0x4F0B
-V_XA        equ 0x4F0C
-V_YA        equ 0x4F0D
-V_ROWS      equ 0x4F0E
-V_NEG       equ 0x4F0F
-V_DX        equ 0x4F10
-V_PAGE      equ 0x4F11
-V_ML        equ 0x4F12
-V_NTRI      equ 0x4F13
-V_TRIP      equ 0x4F14          ; word: next triangle record
-V_S1        equ 0x4F16          ; sign work for the cull test
-V_M1        equ 0x4F17          ; word
-V_M2        equ 0x4F19          ; word
-V_S2        equ 0x4F1B
+FILLVARS    equ 0x4F00
+    INCLUDE "fillconst.inc"           ; VISPOS, VIEW_*, DOWNPAGE, UPPAGE and V_* (shared with fillhull.asm)
 TT_HOOK     equ 0x6540          ; the title text cache lives in fill_tt.asm, appended to the record file at this address (the code here is full)
 TT_OFF      equ 0x6543
 TT_ST       equ 0x4F30          ; title text cache: 0 empty, 1 the text rows are held in the other screen bank
@@ -287,28 +249,14 @@ ibDivS:
     jr nz,ibRec
     ld e,0                      ; bitmap row table: row y at BITMAP + y * 64
     IFDEF DIRECT_DRAW
-ibRow:                          ; screen layout (direct_draw.asm scrRowAddr): lo = (y & &18) << 3, hi = &40 + ((y & 7) << 3) + (y >> 5)
+ibRow:                          ; screen layout: the address of line y from scrRowAddr (direct_draw.asm, bank 2 is mapped in C6; it keeps BC and DE)
     ld a,e
-    and 0x18
-    rlca
-    rlca
-    rlca
+    call DD_SCRROW
     ld d,ROWLOP
+    ld a,l
     ld (de),a
-    ld a,e
-    and 7
-    add a,a
-    add a,a
-    add a,a
-    or 0x40
-    ld c,a
-    ld a,e
-    rlca
-    rlca
-    rlca
-    and 3
-    or c
     inc d
+    ld a,h
     ld (de),a
     inc e
     ld a,e

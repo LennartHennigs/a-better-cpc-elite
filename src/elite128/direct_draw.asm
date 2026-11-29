@@ -11,31 +11,21 @@
     ASSERT $ == DD_SCRROW
 
 ; HL = start address of pixel line A (0-127), byte column 0. Clobbers A, F. Same value the circle code's getByteAdrinScrMem builds.
-scrRowAddr:
-    push bc
-    ld c,a
+scrRowAddr:                             ; y < 128: rotating left by 3 gives (y << 3) | (y >> 5), whose bits 5-3 and 1-0 are (y & 7) << 3 and y >> 5
+    ld l,a
+    rlca
+    rlca
+    rlca
+    and 0x3B
+    or 0x40
+    ld h,a
+    ld a,l
     and 0x18                            ; L = (y & &18) << 3 (bits 4,3 to bits 7,6)
     rlca
     rlca
     rlca
     ld l,a
-    ld a,c
-    and 0x07                            ; H = &40 + ((y & 7) << 3) + (y >> 5)
-    add a,a
-    add a,a
-    add a,a
-    or 0x40
-    ld h,a
-    ld a,c
-    rlca
-    rlca
-    rlca                                ; bits 2-0 = y >> 5 (y < 128)
-    and 0x03
-    or h
-    ld h,a
-    pop bc
     ret
-
     ASSERT $ <= DD_YSTEP, "scrRowAddr runs into plotYStep"
     DS DD_YSTEP - $
 
@@ -43,6 +33,8 @@ scrRowAddr:
 ; patch the three marked opcodes (add <-> sub, inc h <-> dec h), as they patched the stock step. Pixel line y is at H = &40 + ((y & 7) << 3) + (y >> 5), L = ((y & &18) << 3) + column: one line
 ; is +-8 on H; the step crosses into the next character row when that leaves the block (bit 6 of H clears: H + 8 reaches &80.., H - 8 falls to &38..), where H goes back by one block (set 6, res 7) and
 ; L moves one 64-byte row (the carry of that goes into H, as the stock step did).
+; STOPGAP: the clamp below and the margin restore in drawViewportFrameDirect guard against lines that run past the view, which the stock line routine does (docs/_todo_notes.md,
+; "Line plotter overshoot"). A fix of the endpoint clipping in SUB_ram_7c45 would make both unnecessary; keep them until that is done.
 plotYStep:
     ld a,h
 pysAdd8:
@@ -180,8 +172,8 @@ clsSafe:
 
 ; Replaces drawViewportFrame: the top and bottom lines (columns 2-61 = &FF) and the left and right edge pixels of every line.
 drawViewportFrameDirect:
-; Per line (HL at column 2): the left edge pixel (&88) and the margin columns 0 and 1, the right edge pixel (&11) and the margin columns 62 and 63, all through HL: about 144 T-states
-; per line instead of the 199 of the first version (set / res and ld (ix+n) on IX).
+; Per line (HL at column 2): the left edge pixel (&88) and the margin columns 0 and 1, the right edge pixel (&11) and the margin columns 62 and 63, all through HL, about 144 T-states.
+; The margin restore is the second stopgap for the line overshoot (see plotYStep).
     ld hl,0x4002
     ld bc,0x0003                        ; from column 63 to column 2 of the next line
     ld e,8
@@ -233,12 +225,11 @@ transferDirectTail:
     pop bc
     jp dbFlipTail
 
-    IFDEF DIRECT_DRAW
-; The end of hullDraw (commonxx.asm) with the hull fill in bank 2: fillHullEntry (bank 6) has fetched the record (carry set: there is none, draw the wireframe), the fill runs from here.
+; The end of hullDraw (commonxx.asm) with the hull fill in bank 2: fillHullEntry (bank 6) has fetched the record (carry set: there is none, draw the wireframe) and installed the tables and the
+; module when they were missing (fillFetch); the fill itself runs at DD_FILLMOD.
 hullDrawTail:
-    jp nc,fillDrawEntry
+    jp nc,DD_FILLMOD
     jp todo_parseEdges
-    ENDIF
 
 directDrawEnd:
     ASSERT directDrawEnd <= 0xA400, "direct_draw.asm runs into the docked discStack at &A400"

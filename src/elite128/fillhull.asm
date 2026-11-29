@@ -26,43 +26,7 @@ RECBUF      equ DD_RECBUF
 VBUF        equ HULLVBUF
 VIEWDIR     equ VIEWDIRADDR
 DB_KEY      equ PRESSEDKEYADDR
-VISPOS      equ 1
-VIEW_X0     equ 9
-VIEW_X1     equ 246
-VIEW_Y0     equ 1
-VIEW_Y1     equ 126
-    IF VISPOS
-DOWNPAGE    equ XRP
-UPPAGE      equ XLP
-    ELSE
-DOWNPAGE    equ XLP
-UPPAGE      equ XRP
-    ENDIF
-V_X0        equ FILLVARS + 0x00
-V_Y0        equ FILLVARS + 0x01
-V_X1        equ FILLVARS + 0x02
-V_Y1        equ FILLVARS + 0x03
-V_X2        equ FILLVARS + 0x04
-V_Y2        equ FILLVARS + 0x05
-V_PATE      equ FILLVARS + 0x06
-V_PATO      equ FILLVARS + 0x07
-V_PATC      equ FILLVARS + 0x08
-V_YMIN      equ FILLVARS + 0x09
-V_YMAX      equ FILLVARS + 0x0A
-V_Y         equ FILLVARS + 0x0B
-V_XA        equ FILLVARS + 0x0C
-V_YA        equ FILLVARS + 0x0D
-V_ROWS      equ FILLVARS + 0x0E
-V_NEG       equ FILLVARS + 0x0F
-V_DX        equ FILLVARS + 0x10
-V_PAGE      equ FILLVARS + 0x11
-V_ML        equ FILLVARS + 0x12
-V_NTRI      equ FILLVARS + 0x13
-V_TRIP      equ FILLVARS + 0x14    ; word
-V_S1        equ FILLVARS + 0x16
-V_M1        equ FILLVARS + 0x17    ; word
-V_M2        equ FILLVARS + 0x19    ; word
-V_S2        equ FILLVARS + 0x1B
+    INCLUDE "fillconst.inc"
 fillDraw:
     ld hl,RECBUF                ; the record fillFetch copied: ntri, flags, then 4 bytes per triangle
     ld a,(hl)

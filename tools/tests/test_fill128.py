@@ -12,6 +12,7 @@ through the same map/unmap sequence the game glue will use, reads the bitmap &A0
 import asyncio
 import json
 import math
+import re
 import struct
 import sys
 import zlib
@@ -21,7 +22,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 ROOT = Path(__file__).resolve().parents[2]
-if "DEFINE DIRECT_DRAW" in (ROOT / "src/elite128/config.inc").read_text():
+if re.search(r"^\s*DEFINE DIRECT_DRAW\b", (ROOT / "src/elite128/config.inc").read_text(), re.M):
     sys.exit("test_fill128.py tests the bitmap build (fillHull in bank 6 into &A000-&BFFF). With DIRECT_DRAW in config.inc use test_direct128.py and the screenshots of test_hulls128.py.")
 OUT = ROOT / "work/elite128"
 TYPE = int(sys.argv[1]) if len(sys.argv) > 1 else 12
