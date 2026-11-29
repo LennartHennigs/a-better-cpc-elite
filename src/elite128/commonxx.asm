@@ -7674,7 +7674,11 @@ bankInitGo:
     IFDEF SPAWN_VARIANCE
     ld hl,STAGE+0x3000                  ; the spawn module (spawnmod.asm: code and table, 0x240 bytes at most) from a blank block to &4600
     ld de,0x4600
+    IFDEF DD2
+    ld bc,0x0240 + 0x0340               ; DIRECT_DRAW: the hull fill module's image (fillhull.asm, at most 0x340 bytes) follows it, at &4840
+    ELSE
     ld bc,0x0240
+    ENDIF
     ldir
     ENDIF
     call fillInitEntry                              ; fillInit
@@ -8328,7 +8332,7 @@ missionsFlightTail:
     IFDEF DIRECT_DRAW
     INCLUDE "direct_draw.asm"
     IFDEF DD2
-    INCLUDE "fillhull.asm"
+fillDrawEntry equ 0xB800                ; the hull fill module (fillhull.asm), installed by fillFetch in bank 6
     ENDIF
     ENDIF
 ce2func63 equ 0x25D6   ; inside the instruction at 0x25D5 (patched or jumped into)

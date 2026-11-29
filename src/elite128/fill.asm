@@ -113,6 +113,10 @@ ffInstall:
     ld de,FILL_TABLES
     ld bc,0x1000
     ldir
+    ld hl,0x4840                ; the fill module's image (fillhull.asm), staged behind the spawn module by bankInit
+    ld de,0xB800
+    ld bc,0x0340
+    ldir
 ffHave:
     pop af
     cp 29                       ; types 0-19 stock and Constrictor, 20-28 the ship pack hulls (tools/ship128.py)
