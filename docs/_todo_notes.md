@@ -122,3 +122,15 @@ Plan and estimate, 2026-11-22; deferred. A new item in the equipment menu: in fl
 **Checks.** cpcxray: buy the item (cash drops, flag set, saved and reloaded), press the key at a spawned hostile and at a trader, `screen_text` after 2 s and before; ship leaves or dies during the scan; no item bought = no effect; `test_flip128.py` (banks equal), `run_all.py --emu128`, frame time unchanged without the key.
 
 **Effort.** About 1.5 to 2 days: half a day for menu, flag and save round trip; one to one and a half for the flight part, the flip-safe print and the tests. Risks: the flip, the resident hook bytes, pack-dependent names.
+
+## Line plotter overshoot
+
+Found 2026-11-29 while porting the 128K flight view to screen RAM (branch `direct-draw`). The line routine (`SUB_ram_7c45` / `drawLaserLine` in `common2x.asm`, loops `drawVerticals`, `drawHorizontals*`) sometimes draws lines that run past the 256x128 view.
+
+**Evidence.** Default 128K build (`DIRECT_DRAW` off, linear bitmap at `&A000`), wireframe forced by patching `call hullFindType` in `hullDraw` to `scf / nop / nop`, a Cobra spawned straight ahead (`z` high byte 1), write watch in cpcxray on `&9F80-&9FFD`: the line plotter writes there (`&9F96`, `&9F9C`, `&9FDC`, `&9FE6`), that is lines -1 to -3. One captured line: entry at `&FB49` with HL `&17CD`, DE `&230A`, C `&0C`; the plotter starts at `&B257` (line 73), `drawVerticals`, going up, count D `&4D` (77 pixels), slope step B `&45`: it ends at line -3. The stock 64K Firebird game with the same routine did not write below the bitmap for a Cobra at four distances (a control watch on line 0 shows its lines do reach the top edge), so the trigger is a specific kind of line.
+
+**Suspect (not confirmed).** The endpoint test at the start of `SUB_ram_7c45` only looks at the low bytes (`cp 0x80` for x, `cp 0x40` for y) to set bits 0 and 1 of B; the overflow flags in C bits 2 and 3 are not part of that test. With the example (C = `&0C`, E = `&0A`) B and 3 is 0 and the code takes the path at `LAB_ram_7cc0` that clips only the first endpoint, so the far endpoint is drawn unclipped. To confirm: decode the flags of the captured line and follow `todo_calculationstuff`.
+
+**Why it matters.** Lines below the view end at `&C000+`: the screen in the 64K game, RAM bank 7 (`COMMON2X`, code) in the 128K configurations C1/C3: unchecked. Lines above end in `&9F80-&9FFF`, the zero tail in stock but the end of the flight image in the `-DMISSIONS` builds (Trumbles and Constrictor images are full up to `&9FFE`). In the screen-layout branch the same overshoot hit the circle code in a screen gap and reset the game; there the y step now stays on lines 0 and 127 (`plotYStep` in `direct_draw.asm`).
+
+**Next steps.** (1) Watch `&C000-&C07F` the same way in the 128K and 64K builds, and `&9F80-&9FFD` on `elite64.dsk` (needs a flight snapshot of it). (2) Decode the captured line and confirm or drop the suspect. (3) Fix in the clip (or clamp the count), which costs bytes in the full `COMMON2X`/`COMMONXX`: measure first; a cheaper guard is a `ret`-style check in the y step.
