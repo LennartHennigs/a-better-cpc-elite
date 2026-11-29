@@ -1,4 +1,5 @@
     INCLUDE "config.inc"
+    INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
 titleSpawn equ 0xFF77   ; generated: label of common2x
 LAB_ram_43a0 equ 0xC2A0   ; generated: label of common2x
@@ -751,7 +752,11 @@ transferBuffertoScreen:
     push bc
     push de
     push hl
+    IFDEF DIRECT_DRAW
+    jp transferDirectTail               ; direct_draw.asm: nothing to copy, flip
+    ELSE
     ld hl,0xA000
+    ENDIF
     ld de,SCREEN
     ld a,0x10
     ld (tbmLoopCounter),a
@@ -908,7 +913,12 @@ unusedViewBorderCol:
     ENDIF
 ; Clear the whole screen bitmap to 0x0F0F by pushing words down from &C000, keeping SP in clsSP
 ClearBitmap:
+    IFDEF DIRECT_DRAW
+    jp clearViewDirect                  ; direct_draw.asm: clears the view in the draw screen bank; the old routine below is not reached
+    nop                                 ; (the 4 bytes of ld (clsSP),sp)
+    ELSE
     ld (clsSP),sp
+    ENDIF
     ld sp,0xC000
     ld de,0x0F0F
     ld b,0x00
@@ -1003,8 +1013,14 @@ goBoardByMessage:
     jp loc_1CC2
 ; Draw the border of the 3D viewport: top and bottom lines filled, then the left and right edge pixels
 drawViewportFrame:
+    IFDEF DIRECT_DRAW
+    jp drawViewportFrameDirect          ; direct_draw.asm
+    nop
+    nop
+    ELSE
     ld a,0xFF
     ld de,0xA002
+    ENDIF
     ld bc,0x003C
     call FillmemoryRegionDEwithA
     ld de,0xBFC2
@@ -1106,8 +1122,13 @@ circle_run_down:
 CircleEntrypoint1:
     ld a,0x01
     ld (circlevar3),a
+    IFDEF DD2
+    call directCircleSetup              ; direct_draw.asm: screen variant of the disc code (replaces xor a / ld (CirclewheretoDrawFlag),a)
+    nop
+    ELSE
     xor a
     ld (CirclewheretoDrawFlag),a
+    ENDIF
 CircleEntrypoint2:
     ld bc,(circleOffsetY)
     ld (storeCircleOffsetY1),bc
@@ -7538,7 +7559,11 @@ curCfg:
 hullDummy:
     ds 8
 hullDraw:
-    call hullFindType                   ; A = ship type 0..18 from the blueprint pointer in IY, carry if none
+    IFDEF DD2
+    jp todo_parseEdges                  ; first stage of DIRECT_DRAW: the fill module still writes the old bitmap, so hulls are wireframes (replaces the call below, the rest is not reached)
+    ELSE
+    call hullFindType
+    ENDIF                   ; A = ship type 0..18 from the blueprint pointer in IY, carry if none
     jp c,todo_parseEdges
     ld (hullType),a
     ld a,(iy+3)                         ; copy 3 * vertex count bytes of buf_5860 to the resident buffer
@@ -8002,7 +8027,11 @@ titleNamePrint:
     inc hl
     jr titleNamePrint
 titleNameEnd:
+    IFDEF DD2
+    ld hl,0x4042                    ; text row 1, column 1 on the screen: 8 pixel lines, 0x800 bytes apart
+    ELSE
     ld hl,0xA000 + 2 * 0x0100 + 2   ; text row 1, column 1 of the bitmap buffer: 8 pixel lines, 0x40 bytes apart
+    ENDIF
     ld c,8
 titleNameLine:
     ld b,60                         ; columns 1-30
@@ -8026,7 +8055,11 @@ titleNameBlue:
     ld (hl),a
     inc hl
     djnz titleNameBlue
+    IFDEF DD2
+    ld de,0x0800 - 60
+    ELSE
     ld de,0x40 - 60
+    ENDIF
     add hl,de
     dec c
     jr nz,titleNameLine
@@ -8287,6 +8320,9 @@ missionsFlightTail:
     ENDIF
     ASSERT $ <= 0xA000
     DS 0xA000-$
+    IFDEF DIRECT_DRAW
+    INCLUDE "direct_draw.asm"
+    ENDIF
 ce2func63 equ 0x25D6   ; inside the instruction at 0x25D5 (patched or jumped into)
 ce2func74 equ 0x2688   ; inside the instruction at 0x2687 (patched or jumped into)
 loc_3A88 equ 0x3A88   ; inside the instruction at 0x3A87 (patched or jumped into)

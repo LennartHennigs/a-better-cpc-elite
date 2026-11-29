@@ -28,3 +28,12 @@ titleViewNames equ 0x6B80           ; and 16 bytes per name, zero terminated
     IFNDEF FLIP_NOWAIT
     DEFINE FLIP_NOWAIT
     ENDIF
+; The flight view is drawn straight into the draw screen bank (RAM bank 1 or 3 at &4000) instead of the off-screen bitmap at &A000 and the per-frame copy (branch direct-draw,
+; direct_draw.asm, docs/_128k_speedup.md). Work in progress: with it on the hull fill is off (wireframe ships). Comment the three lines out for the bitmap build.
+    IFNDEF DIRECT_DRAW
+    DEFINE DIRECT_DRAW
+    ENDIF
+; Stage 2 of it: the plotter, address helpers, text, circles and the Trumbles use screen addresses; the hull fill is off (wireframe). Stage 1 alone clears and frames the view on the screen only.
+    IFNDEF DD2
+    DEFINE DD2
+    ENDIF

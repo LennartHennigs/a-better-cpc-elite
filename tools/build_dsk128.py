@@ -136,7 +136,7 @@ def main():
                 for off, blob in stage:
                     assert not any(new[PAGE + off:PAGE + off + len(blob)]), f"the window page is not blank at +{off:04X}"
                     new[PAGE + off:PAGE + off + len(blob)] = blob
-            h = dskx.overwrite_file(d, secs, first, f"{n}.BIN", new)
+            h = dskx.overwrite_file(d, secs, first, f"{n}.BIN", new, grow=(n == "COMMONXX"))      # DIRECT_DRAW appends its routines at &A000
             print(f"{n}.BIN: {len(new)} bytes written, header kept (load {h['load']:04X})")
             if n == "COMMON2X":      # the title music overlays 4 KB of this code block in RAM bank 7 (musiquex.asm): NOTMUSIC.BIN holds those bytes, loadNotMusique reads them back
                 slot = symbols("common2x.asm")["loc_604A"] - 0x4A - 0xC000

@@ -1,0 +1,226 @@
+; DIRECT_DRAW (branch direct-draw, docs/_128k_speedup.md): the flight view is drawn straight into the draw screen bank (bank 1 or 3 at &4000, the CPU's draw configuration C1/C3)
+; instead of the linear off-screen bitmap at &A000 and the per-frame copy transferBuffertoScreen.
+;
+; Included by commonxx.asm behind `IFDEF DIRECT_DRAW`, at &A000 (the file grows by this code; &A000-&A3FF is free in flight once the bitmap is gone, and free when docked: the
+; docked discStack starts at &A400 and the parked block at &A600). Bank 2 is mapped in every configuration, so the routines here are callable from bank 7 (common2x) and from the
+; glue. The old code stays in place (jumped over), so every label of commonxx.asm keeps its address and the cross-file equ lines stay valid.
+;
+; Screen layout of the view (CPC Mode 1, the game's 64-byte character rows): pixel line y (0-127), byte column x (0-63) is at
+;   &4000 + (y & 7) * &800 + (y >> 3) * &40 + x      =  H: &40 + ((y & 7) << 3) + (y >> 5),  L: ((y & &18) << 3) + x
+; The buffer was &A000 + y * &40 + x, so only the row part differs; the byte columns are the same (columns 2-61 are the view, 0-1 and 62-63 the margin).
+    ASSERT $ == DD_SCRROW
+
+; HL = start address of pixel line A (0-127), byte column 0. Clobbers A, F. Same value the circle code's getByteAdrinScrMem builds.
+scrRowAddr:
+    push bc
+    ld c,a
+    and 0x18                            ; L = (y & &18) << 3 (bits 4,3 to bits 7,6)
+    rlca
+    rlca
+    rlca
+    ld l,a
+    ld a,c
+    and 0x07                            ; H = &40 + ((y & 7) << 3) + (y >> 5)
+    add a,a
+    add a,a
+    add a,a
+    or 0x40
+    ld h,a
+    ld a,c
+    rlca
+    rlca
+    rlca                                ; bits 2-0 = y >> 5 (y < 128)
+    and 0x03
+    or h
+    ld h,a
+    pop bc
+    ret
+
+    ASSERT $ <= DD_YSTEP, "scrRowAddr runs into plotYStep"
+    DS DD_YSTEP - $
+
+; The line plotter's y step (common2x.asm: dvscrgetnextline, dh1/dh2/dh3nextPixelline call it): HL = the address of the pixel just drawn; moves it one pixel line down or up. manipulate_drawroutine1/2
+; patch the three marked opcodes (add <-> sub, inc h <-> dec h), as they patched the stock step. Pixel line y is at H = &40 + ((y & 7) << 3) + (y >> 5), L = ((y & &18) << 3) + column: one line
+; is +-8 on H; the step crosses into the next character row when that leaves the block (bit 6 of H clears: H + 8 reaches &80.., H - 8 falls to &38..), where H goes back by one block (set 6, res 7) and
+; L moves one 64-byte row (the carry of that goes into H, as the stock step did).
+plotYStep:
+    ld a,h
+pysAdd8:
+    add a,8
+    ld h,a
+    bit 6,h
+    ret nz
+    bit 7,h                             ; the step leaves the character row: H = &80-&83 (down) or &38-&3B (up)
+    jr nz,pysDown
+    ld a,h                              ; up from line 0 (y >> 5 = 0 and row 0): stay. The stock line routine overshoots the view by a pixel; in the linear buffer that went into the
+    and 3                               ; free tail below &A000, here line -1 would be the end of the screen page's gap, which holds the circle code
+    jr nz,pysGo
+    ld a,l
+    and 0xC0
+    jr nz,pysGo
+    ld a,h
+    add a,8
+    ld h,a
+    ret
+pysDown:
+    ld a,h                              ; down from line 127 (y >> 5 = 3 and row 15): stay (line 128 would be the first line of the dashboard)
+    and 3
+    cp 3
+    jr nz,pysGo
+    ld a,l
+    and 0xC0
+    cp 0xC0
+    jr nz,pysGo
+    ld a,h
+    sub 8
+    ld h,a
+    ret
+pysGo:
+    set 6,h                             ; one block back (H = &40 + (y & 7) * 8 + (y >> 5)), the character row below or above: L +- &40, the carry into H as the stock step did
+    res 7,h
+    ld a,l
+pysAdd40:
+    add a,0x40
+    ld l,a
+    ret nc
+pysInc:
+    inc h
+    ret
+    ASSERT pysAdd8 == DD_YSADD8 && pysAdd40 == DD_YSADD40 && pysInc == DD_YSINC, "the patch addresses in direct_draw.inc do not match plotYStep"
+
+; The planet, the sun and the range circle are drawn with the screen variants of the disc code (the flag the charts use), clipped to the view: from line 0 (cutoff 0) down to line 127 (the stop
+; value &10 is line 128). SUB_ram_e74c (the explosion) uses the same two values.
+directCircleSetup:
+    ld a,1
+    ld (CirclewheretoDrawFlag),a
+    xor a
+    ld (circleCutoffFromTop),a
+    ld a,0x10
+    ld (todoCircleParHeight),a
+    ret
+
+    ASSERT $ <= DD_LINEDOWN, "directCircleSetup runs into scrLineDown"
+    DS DD_LINEDOWN - $
+
+; HL = the address of a pixel one line further down (the plotter's step without the patching): used by the Trumble sprites.
+scrLineDown:
+    ld a,h
+    add a,8
+    ld h,a
+    bit 6,h
+    ret nz
+    set 6,h
+    res 7,h
+    ld a,l
+    add a,0x40
+    ld l,a
+    ret nc
+    inc h
+    ret
+
+; Replaces ClearBitmap (the 0x0F background): rows of 62 bytes (columns 2-61) of the 128 view lines, 29 pushes and one direct word per line. The margin columns are never touched.
+; An interrupt pushes its return address at SP-2, so SP must never rest at a place whose lower neighbour is not rewritten: mid-line that is the rest of the line, and for the last
+; word SP is moved to a scratch slot (clsSafe) before the line's first two bytes are written directly.
+clearViewDirect:
+    push af                             ; ClearBitmap only changed B and DE: callers may keep anything else (the alternate set included) across it
+    push bc
+    push hl
+    push ix
+    exx
+    push bc
+    push de
+    push hl
+    exx
+    ld (clsSP),sp
+    ld hl,0x4002                        ; line 0, column 2
+    ld ix,0x403E                        ; line 0, column 62 (the SP start of the pushes)
+    ld bc,0x0040
+    ld e,8                              ; blocks of 16 lines (1 KB each, 2 KB apart)
+    exx
+    ld de,0x0F0F                        ; the fill word, in the alternate set
+    exx
+cvBlock:
+    ld d,16
+cvRow:
+    exx
+    ld sp,ix
+    DUP 29
+    push de
+    EDUP
+    ld sp,clsSafe + 2                   ; an interrupt now pushes into the scratch slot
+    exx
+    ld (hl),0x0F                        ; columns 2, 3
+    inc l
+    ld (hl),0x0F
+    dec l
+    add hl,bc
+    add ix,bc
+    dec d
+    jr nz,cvRow
+    ld bc,0x0400                        ; the next block starts 2 KB after the previous one: the rows have advanced by 1 KB already
+    add hl,bc
+    add ix,bc
+    ld bc,0x0040
+    dec e
+    jr nz,cvBlock
+    ld sp,(clsSP)
+    exx
+    pop hl
+    pop de
+    pop bc
+    exx
+    pop ix
+    pop hl
+    pop bc
+    pop af
+    ret
+clsSafe:
+    dw 0
+
+; Replaces drawViewportFrame: the top and bottom lines (columns 2-61 = &FF) and the left and right edge pixels of every line.
+drawViewportFrameDirect:
+    push ix                             ; the stock routine left IX alone
+    ld ix,0x4002
+    ld bc,0x0040
+    ld e,8
+dvfBlock:
+    ld d,16
+dvfRow:
+    set 7,(ix+0)                        ; left edge: &88
+    set 3,(ix+0)
+    set 4,(ix+59)                       ; right edge (column 61): &11
+    set 0,(ix+59)
+    ld (ix-2),0x0F                      ; lines may run into the margin columns (0, 1, 62, 63), which the old copy to the screen cropped: back to the background
+    ld (ix-1),0x0F
+    ld (ix+60),0x0F
+    ld (ix+61),0x0F
+    add ix,bc
+    dec d
+    jr nz,dvfRow
+    ld bc,0x0400
+    add ix,bc
+    ld bc,0x0040
+    dec e
+    jr nz,dvfBlock
+    pop ix
+    ld hl,0x4002                        ; line 0
+    ld de,0x4003
+    ld bc,0x003B
+    ld (hl),0xFF
+    ldir
+    ld hl,0x7BC2                        ; line 127 (block 7, row 15)
+    ld de,0x7BC3
+    ld bc,0x003B
+    ld (hl),0xFF
+    ldir
+    ret
+
+; The end of transferBuffertoScreen: the picture is on the screen already, so only the flip follows (pop af is done by dbFlipTail).
+transferDirectTail:
+    pop hl
+    pop de
+    pop bc
+    jp dbFlipTail
+
+directDrawEnd:
+    ASSERT directDrawEnd <= 0xA400, "direct_draw.asm runs into the docked discStack at &A400"

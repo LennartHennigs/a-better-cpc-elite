@@ -1,4 +1,5 @@
     INCLUDE "config.inc"
+    INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page (the 128K layout); the block below runs in RAM bank 7 at &C000
 bankCopy equ 0x98A6   ; generated: label of commonxx
 hullVertexBuf equ 0x9809   ; generated: label of commonxx
@@ -785,7 +786,13 @@ GetAddressofChardef:
     ld h,a
 dcNextStep:
     push hl
+    IFDEF DD2
+    xor a                               ; the view is the screen now: never the bitmap path
+    nop
+    nop
+    ELSE
     ld a,(flagWhichScreenToPrint)
+    ENDIF
     rla
     jr c,doDrawCharatBitmap
 doDrawChar0xc000:
@@ -854,7 +861,13 @@ smc_dcPatchAdr4:
     pop bc
     pop af
     inc hl
+    IFDEF DD2
+    xor a
+    nop
+    nop
+    ELSE
     ld a,(flagWhichScreenToPrint)
+    ENDIF
     rla
     jr c,dcNextPixelline
     ld a,d
@@ -5459,6 +5472,12 @@ cirGetBMAdress:
     jr nz,cirGetScrAddr
 ; HL = byte address in the game bitmap for pixel (C,B); A = pixel number within the byte
 getByteAddressinBitmap:
+    IFDEF DD2
+    ld a,b
+    call DD_SCRROW                      ; direct_draw.asm: the screen address of pixel line B, column 0
+    jr circgetPixelmaskinBitmap
+    DS 4
+    ELSE
     ld h,0x02
     ld l,b
     add hl,hl
@@ -5468,6 +5487,7 @@ getByteAddressinBitmap:
     add hl,hl
     add hl,hl
     add hl,hl
+    ENDIF
 circgetPixelmaskinBitmap:
     ld a,c
     srl a
@@ -8554,11 +8574,19 @@ smc_md1_patchcommands:
     ld (dvgetscrbyte),a
     ld (dh2SetnextByteadr),a
     ld a,d
+    IFDEF DD2
+    ld (DD_YSADD8),a                    ; the y step lives in direct_draw.asm (DD_YSTEP) and is patched there
+    ld (DD_YSADD40),a
+    ld a,e
+    ld (DD_YSINC),a
+    ld (DD_YSINC),a
+    ELSE
     ld (smc_dvpatchadr5),a
     ld (smc_dhpatchadr6),a
     ld a,e
     ld (smc_dvpatchadr7),a
     ld (dh2nextPixellineBlock),a
+    ENDIF
     exx
     ld a,(flagDrawLaserline)
     and a
@@ -8582,11 +8610,19 @@ LAB_ram_7d54:
     inc l
 smc_md2_patchcommands:
     ld a,h
+    IFDEF DD2
+    ld (DD_YSADD8),a
+    ld (DD_YSADD40),a
+    ld a,l
+    ld (DD_YSINC),a
+    ld (DD_YSINC),a
+    ELSE
     ld (dh1nextPixelline),a
     ld (dh3nextPixelline),a
     ld a,l
     ld (dh1nextPixellineBlock),a
     ld (dh3nextPixellineBlock),a
+    ENDIF
     ld a,d
     ld (dh1RotatePixmask+1),a
     ld (dh3RotatePixmask+1),a
@@ -8885,6 +8921,10 @@ getPixelAddrrEntrypoint1:
     sub c
 getPixelAddrrEntrypoint2:
     ld c,b
+    IFDEF DD2
+    call DD_SCRROW                      ; A = pixel line
+    DS 7
+    ELSE
     ld h,0x02
     ld l,a
     add hl,hl
@@ -8894,6 +8934,7 @@ getPixelAddrrEntrypoint2:
     add hl,hl
     add hl,hl
     add hl,hl
+    ENDIF
     ld a,c
     srl a
     srl a
@@ -9075,6 +9116,11 @@ dvRotatePixmask:
 dvgetscrbyte:
     inc l
 dvscrgetnextline:
+    IFDEF DD2
+    call DD_YSTEP
+    jr drawVerticals
+    DS 4
+    ELSE
     ld a,l
 smc_dvpatchadr5:
     add a,0x40
@@ -9083,6 +9129,7 @@ smc_dvpatchadr5:
 smc_dvpatchadr7:
     inc h
     jr drawVerticals
+    ENDIF
 drawHorizontals:
     ld a,(hl)
     or c
@@ -9093,6 +9140,10 @@ drawHorizontals:
     add a,b
     ld e,a
     jr nc,dh1RotatePixmask
+    IFDEF DD2
+    call DD_YSTEP
+    DS 4
+    ELSE
     ld a,l
 dh1nextPixelline:
     add a,0x40
@@ -9100,6 +9151,7 @@ dh1nextPixelline:
     jr nc,dh1RotatePixmask
 dh1nextPixellineBlock:
     inc h
+    ENDIF
 dh1RotatePixmask:
     rrc c
     jr nc,drawHorizontals
@@ -9126,6 +9178,11 @@ dh2RotatePixmask:
 dh2SetnextByteadr:
     inc l
 dh2nextPixelline:
+    IFDEF DD2
+    call DD_YSTEP
+    jr drawHorizontalsPixelbyte2
+    DS 4
+    ELSE
     ld a,l
 smc_dhpatchadr6:
     add a,0x40
@@ -9134,6 +9191,7 @@ smc_dhpatchadr6:
 dh2nextPixellineBlock:
     inc h
     jr drawHorizontalsPixelbyte2
+    ENDIF
 gotodrawHPB3:
     ld a,c
     cpl
@@ -9148,6 +9206,10 @@ drawHorizontalsPixelbyte3:
     add a,b
     ld e,a
     jr nc,dh3RotatePixmask
+    IFDEF DD2
+    call DD_YSTEP
+    DS 4
+    ELSE
     ld a,l
 dh3nextPixelline:
     add a,0x40
@@ -9155,6 +9217,7 @@ dh3nextPixelline:
     jr nc,dh3RotatePixmask
 dh3nextPixellineBlock:
     inc h
+    ENDIF
 dh3RotatePixmask:
     rrc c
     jr c,drawHorizontalsPixelbyte3

@@ -166,6 +166,13 @@ mxNoMove:
     ld b,0x00                         ; B = index of the Trumble being drawn
 mxDrawLoop:
     push bc
+    IFDEF DD2
+    ld a,(ix+1)                       ; destination = the screen address of pixel line y (direct_draw.asm), + x
+    call DD_SCRROW
+    ld a,(ix+0)
+    add a,l
+    ld l,a
+    ELSE
     ld a,(ix+1)                       ; destination = &A000 + y * 64 + x
     rrca
     rrca
@@ -177,6 +184,7 @@ mxDrawLoop:
     and 0x3F
     or 0xA0
     ld h,a
+    ENDIF
     ld de,mxTrShape
     call mxBlit
     pop bc
@@ -206,11 +214,18 @@ mxBlitByte:
     ld (hl),a
     inc hl
     djnz mxBlitByte
+    IFDEF DD2
+    dec hl                            ; back to the first of the 3 bytes, one pixel line down on the screen (direct_draw.asm)
+    dec hl
+    dec hl
+    call DD_LINEDOWN
+    ELSE
     ld a,l
     add a,61
     ld l,a
     jr nc,mxBlitNext
     inc h
+    ENDIF
 mxBlitNext:
     dec c
     jr nz,mxBlitRow
