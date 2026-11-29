@@ -65,6 +65,8 @@ Other numbers for orientation: a Cobra straight ahead (type 12, z `&100`) takes 
 
 ## Direct drawing (branch `direct-draw`, `DIRECT_DRAW` in `config.inc`, 2026-11-29)
 
+Summary with the numbers before and after: `docs/_direct_draw.md`.
+
 **Why.** `transferBuffertoScreen` copied 128 lines of 60 bytes (unrolled `ldi`, 49.5 ms) from the bitmap at `&A000` into the draw bank, after `drawViewportFrame` (5.3 ms); `ClearBitmap` cleared the 8 KB buffer. The page flip was real, but only the cockpit was copied by the flip (`dbCopy`, 17.6 ms).
 
 **What changed.** The view is drawn into the draw bank at `&4000` (screen layout: line y at `&4000 + (y & 7) * &800 + (y >> 3) * &40 + x`, same 64 byte rows as the buffer, only the y step differs). `direct_draw.asm` (`&A000`, behind COMMONXX): `clearViewDirect` (29 pushes plus one direct word per line; SP rests only where the interrupt's return address lands in bytes that are cleared next or in `clsSafe`), `drawViewportFrameDirect` (the frame, and the margin bytes 0, 1, 62, 63 back to `&0F`: lines may run into them, the old copy cropped them), `scrRowAddr`, `plotYStep` (the line plotter's y step, patched by `manipulate_drawroutine1/2` like the stock step), `directCircleSetup`, `scrLineDown`, `hullDrawTail`. The disc code uses its screen variant (flag `CirclewheretoDrawFlag`, cut-offs 0 and `&10`), `doDrawCharatBitmap` is never taken, the Trumble blit and the title name recolour use screen addresses. `transferBuffertoScreen` only flips. With the flag off every file is byte-identical to the bitmap build (checked with `md5`).
