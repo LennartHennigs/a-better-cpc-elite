@@ -275,6 +275,22 @@ def overwrite_file(d, secs, first, name, new, grow=False):
     return h
 
 
+def replace_file(d, secs, first, name, new):
+    """Like overwrite_file(grow=True), and when `new` no longer fits the blocks the file owns, the file is removed and added again with fresh blocks (the load and exec addresses of its
+    AMSDOS header are kept). Returns the parsed header."""
+    exts = find_extents(d, secs, first, name)
+    pos = _half_pos(secs, first, exts[0][2][0] * 2)
+    h = amsdos_header(bytes(d[pos:pos + 128]))
+    owned = sum(len(blocks) for _, _, blocks in exts) * 1024
+    if h is None or 128 + len(new) <= owned:
+        return overwrite_file(d, secs, first, name, new, grow=True)
+    nm, ext = name.upper().split(".")
+    remove_file(d, secs, first, nm, ext)
+    payload = make_header(nm, ext, h["load"], len(new), h["exec"]) + bytes(new)
+    add_payload(d, secs, first, nm, ext, payload, -(-len(payload) // 128))
+    return dict(h, length=len(new))
+
+
 if __name__ == "__main__":
     files = read_files(load_sectors(sys.argv[1]))
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else None

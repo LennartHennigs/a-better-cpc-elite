@@ -222,5 +222,12 @@ transferDirectTail:
     pop bc
     jp dbFlipTail
 
+    IFDEF DD2
+; The end of hullDraw (commonxx.asm) with the hull fill in bank 2: fillHullEntry (bank 6) has fetched the record (carry set: there is none, draw the wireframe), the fill runs from here.
+hullDrawTail:
+    jp nc,fillDrawEntry
+    jp todo_parseEdges
+    ENDIF
+
 directDrawEnd:
     ASSERT directDrawEnd <= 0xA400, "direct_draw.asm runs into the docked discStack at &A400"

@@ -7559,11 +7559,7 @@ curCfg:
 hullDummy:
     ds 8
 hullDraw:
-    IFDEF DD2
-    jp todo_parseEdges                  ; first stage of DIRECT_DRAW: the fill module still writes the old bitmap, so hulls are wireframes (replaces the call below, the rest is not reached)
-    ELSE
-    call hullFindType
-    ENDIF                   ; A = ship type 0..18 from the blueprint pointer in IY, carry if none
+    call hullFindType                   ; A = ship type 0..18 from the blueprint pointer in IY, carry if none
     jp c,todo_parseEdges
     ld (hullType),a
     ld a,(iy+3)                         ; copy 3 * vertex count bytes of buf_5860 to the resident buffer
@@ -7585,8 +7581,13 @@ hullDraw:
     mapMain                             ; back to the draw configuration (the carry of the fill survives mapMain, the stack switch and the pop)
     ld sp,(hullSaveSP)
     pop iy
+    IFDEF DD2
+    jp hullDrawTail                     ; DIRECT_DRAW: fillHullEntry only fetched the record; the fill runs here in bank 2 (hullDrawTail, in the old dashboard stash code)
+    nop                                 ; the old tail was one byte longer
+    ELSE
     ret nc
     jp todo_parseEdges                  ; carry: no record, wireframe
+    ENDIF
 bankCopy equ bankInit                   ; the first 20 bytes of the overlay on bankInit (lasersights128.asm): A = count, HL = source (window address in bank 6), DE = destination (resident)
 laserSightsHome equ bankInit + 20       ; the laser sights follow it (see lasersights128.asm)
     IFDEF SPAWN_VARIANCE
@@ -8076,7 +8077,11 @@ titleNameBlue:
 ; trampolines (the old names CAS_xxx), which run the firmware on discStack in the off-screen bitmap's first lines (unused while docked) and restore SP afterwards.
 ; Registers and flags pass through unchanged (`ld sp` changes neither).
 ; Invariant: disc access only happens docked (FileMenu), when the off-screen bitmap is not drawn into; discSP is a single slot (the trampolines never nest).
+    IFDEF DD2
+discStackTop equ 0xA600                 ; DIRECT_DRAW: the hull fill module (fillhull.asm) fills &A160-&A57F; the stack uses the last 128 bytes below the parked block
+    ELSE
 discStackTop equ 0xA500
+    ENDIF
     ASSERT discStackTop > 0xA000 && discStackTop <= 0xA600, "the disc stack must lie in the first bitmap lines, below the parked firmware data at &A600"
 discSP:
     dw 0
@@ -8322,6 +8327,9 @@ missionsFlightTail:
     DS 0xA000-$
     IFDEF DIRECT_DRAW
     INCLUDE "direct_draw.asm"
+    IFDEF DD2
+    INCLUDE "fillhull.asm"
+    ENDIF
     ENDIF
 ce2func63 equ 0x25D6   ; inside the instruction at 0x25D5 (patched or jumped into)
 ce2func74 equ 0x2688   ; inside the instruction at 0x2687 (patched or jumped into)
