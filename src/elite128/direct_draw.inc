@@ -13,6 +13,9 @@ DD_FILLEDB  equ DD_FILLTAB + 0xD00      ; the edge block (generated code): its f
 DD_RECBUF   equ 0xB700      ; the record of the hull being drawn, copied by fillFetch (at most 0x100 bytes)
 DD_FILLMOD  equ 0xB800      ; the hull fill module, copied from bank 6
 DD_FILLIMG  equ 0x4840      ; its image in bank 6: behind the 0x240 bytes of the spawn module that bankInit copies to &4600
-DD_FILLSLOT equ 0x340       ; bytes reserved for the module (and copied); tools/build_dsk128.py checks the image against it
+DD_FILLSLOT equ 0x3C0       ; bytes reserved for the module (and copied); tools/build_dsk128.py checks the image against it
 DD_CLIPLINE equ 0xA19B     ; the exact line clip (ddClipLine): SUB_ram_7c45 in common2x.asm jumps here instead of pushing DE, HL, BC
 DD_CLIPCONT equ 0xFB58     ; ddClipCont in common2x.asm (bank 7): where ddClipLine goes on; common2x.asm asserts the address
+DD_CLIPEDGE equ 0xA375      ; the hull fill's edge clip (ddClipEdge): HL, DE -> two points, out: carry or three pieces at DD_PIECES
+DD_UP       equ DD_FILLVARS + 0x2C   ; &FF: the clipped edge goes up (private to ddClipEdge)
+DD_PIECES   equ DD_FILLVARS + 0x30   ; three pieces of xa, ya, xb, yb

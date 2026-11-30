@@ -39,3 +39,10 @@ V_S1        equ FILLVARS + 0x16    ; sign work for the cull test
 V_M1        equ FILLVARS + 0x17    ; word
 V_M2        equ FILLVARS + 0x19    ; word
 V_S2        equ FILLVARS + 0x1B
+V_N0        equ FILLVARS + 0x1C    ; FILL_CLIP: the vertex numbers of the triangle being tested
+V_N1        equ FILLVARS + 0x1D
+V_N2        equ FILLVARS + 0x1E
+V_CL        equ FILLVARS + 0x1F    ; FILL_CLIP: non-zero when getVertex clamped a vertex of the triangle
+V_T0        equ FILLVARS + 0x20    ; FILL_CLIP: the true centre-relative points (x word, y word) of the three vertices
+V_T1        equ FILLVARS + 0x24
+V_T2        equ FILLVARS + 0x28

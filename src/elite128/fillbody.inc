@@ -23,6 +23,12 @@ fhNoKey:
     ld d,(hl)                   ; byte 3: pattern << 5 | group
     inc hl
     ld (V_TRIP),hl
+    IFDEF FILL_CLIP
+    ld (V_N0),a                 ; the vertex numbers (a face with a clamped vertex is filled from the true points)
+    ld (V_N1),bc
+    ld hl,V_CL
+    ld (hl),0
+    ENDIF
     push de                     ; D = pattern/group
     ld de,V_X0
     call getVertex              ; vertex A (v0): sets Z=0 / carry when off view
@@ -99,10 +105,18 @@ gvXok:
     cp VIEW_X0                  ; keep inside the viewport frame (the frame is drawn into the bitmap first, a fill would paint over it)
     jr nc,gvXlo
     ld a,VIEW_X0
+    IFDEF FILL_CLIP
+    ld hl,V_CL
+    inc (hl)
+    ENDIF
 gvXlo:
     cp VIEW_X1 + 1
     jr c,gvXhi
     ld a,VIEW_X1
+    IFDEF FILL_CLIP
+    ld hl,V_CL
+    inc (hl)
+    ENDIF
 gvXhi:
     ld (de),a
     inc de
@@ -123,10 +137,18 @@ gvYok:
     cp VIEW_Y0
     jr nc,gvYlo
     ld a,VIEW_Y0
+    IFDEF FILL_CLIP
+    ld hl,V_CL
+    inc (hl)
+    ENDIF
 gvYlo:
     cp VIEW_Y1 + 1
     jr c,gvYhi
     ld a,VIEW_Y1
+    IFDEF FILL_CLIP
+    ld hl,V_CL
+    inc (hl)
+    ENDIF
 gvYhi:
     ld (de),a
     dec de                      ; DE back on x (the caller advances by name)
@@ -247,6 +269,11 @@ ft4:
     ld (V_Y),a
     ld a,c
     ld (V_YMAX),a
+    IFDEF FILL_CLIP
+    ld a,(V_CL)
+    and a
+    jp nz,ftClip
+    ENDIF
     ld a,(V_X0)
     ld b,a
     ld a,(V_Y0)
@@ -274,6 +301,7 @@ ft4:
     ld a,(V_Y0)
     ld e,a
     call edge
+ftRows:
     ld a,(V_YMIN)
     call spPass
     ld a,(V_YMIN)
@@ -502,6 +530,107 @@ edSlope:
     ld a,(V_PAGE)
     ld d,a
     jp (iy)
+
+    IFDEF FILL_CLIP
+; A triangle with a clamped vertex: its edges come from ddClipEdge (direct_draw.asm) as clipped pieces, the rest of the fill is the same. The edge pieces cover the rows 1-125, so the
+; last row (VIEW_Y1) is left out when the triangle reaches it (its table entries would be stale).
+ftClip:
+    ld a,(V_YMAX)
+    cp VIEW_Y1
+    jr c,fcY
+    ld a,VIEW_Y1 - 1
+    ld (V_YMAX),a
+fcY:
+    ld a,(V_N0)
+    ld de,V_T0
+    call trueXY
+    ld a,(V_N1)
+    ld de,V_T1
+    call trueXY
+    ld a,(V_N2)
+    ld de,V_T2
+    call trueXY
+    ld hl,V_T0
+    ld de,V_T1
+    call clipEdge
+    ld hl,V_T1
+    ld de,V_T2
+    call clipEdge
+    ld hl,V_T2
+    ld de,V_T0
+    call clipEdge
+    jp ftRows
+
+; HL -> point P, DE -> point Q: the three pieces of the clipped edge (in the direction of the edge) go to edge
+clipEdge:
+    call DD_CLIPEDGE
+    ret c
+    ld a,3
+    ld hl,DD_PIECES
+ceLoop:
+    push af
+    push hl
+    ld b,(hl)
+    inc hl
+    ld c,(hl)
+    inc hl
+    ld d,(hl)
+    inc hl
+    ld e,(hl)
+    call edge
+    pop hl
+    ld de,4
+    add hl,de
+    pop af
+    dec a
+    jr nz,ceLoop
+    ret
+
+; A = vertex number, DE = destination: the centre-relative signed x and y of the vertex as two words (VBUF: x = -xmag when flag bit 1, y = +ymag when flag bit 0).
+trueXY:
+    ld l,a
+    ld h,0
+    ld c,l
+    ld b,h
+    add hl,hl
+    add hl,bc
+    ld bc,VBUF
+    add hl,bc
+    ld a,(hl)                   ; x magnitude
+    inc hl
+    ld b,(hl)                   ; y magnitude
+    inc hl
+    ld c,(hl)                   ; flag
+    ex de,hl
+    ld e,a
+    ld d,0
+    bit 1,c
+    jr z,txPos
+    xor a
+    sub e
+    ld e,a
+    sbc a,a
+    ld d,a
+txPos:
+    ld (hl),e
+    inc hl
+    ld (hl),d
+    inc hl
+    ld e,b
+    ld d,0
+    bit 0,c
+    jr nz,tyPos
+    xor a
+    sub e
+    ld e,a
+    sbc a,a
+    ld d,a
+tyPos:
+    ld (hl),e
+    inc hl
+    ld (hl),d
+    ret
+    ENDIF
 
 ; dither patterns (even line, odd line), Mode 1 pens 0-3: solid pen 1, solid pen 2, solid pen 3, 1/3, 2/3, 1/2 checkers. Tuned by eye later.
 PATS:   db 0x0F,0x0F, 0xF0,0xF0, 0xFF,0xFF, 0x5F,0xAF, 0xF5,0xFA, 0x5A,0xA5

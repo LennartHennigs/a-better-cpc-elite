@@ -651,5 +651,166 @@ ddLim:      db 0
 ddD:        db 0
 ddDir:      db 0
 
+; The hull fill's edge clip (fillhull.asm clipEdge, only while the fill module is installed). getVertex clamps every vertex into the view, which bends the edges of a big face close up
+; (docs/_hull_clipping_plan.md). A triangle with a clamped vertex is filled from the true vertices instead: each of its three edges comes here as two signed points (x word, y word, from the
+; centre, 255 at most), is clipped to the view rows (+-62, rows 1-125) and then to the columns (+-118, 9-245) with the line clip's own routines (ddAxis, ddHalf), and the parts that lie beyond
+; a side become vertical pieces on that side (the fill's x is clamped per row, which is what clipping a polygon to a box comes to). Out: carry set = nothing to walk (a flat edge, or wholly
+; above or below the view); else DD_PIECES holds three pieces of four bytes (xa, ya, xb, yb in screen coordinates, in the direction of the edge: the upper end first when it goes up).
+; A piece with ya = yb adds nothing (the fill's edge routine returns at once). The pieces share the rows where they meet, with the same x there.
+    ASSERT $ == DD_CLIPEDGE, "ddClipEdge must sit at DD_CLIPEDGE (direct_draw.inc): the fill module calls it"
+ddClipEdge:                             ; HL -> point P (x, y words), DE -> point Q
+    push de
+    ld de,ddA + 4
+    ldi
+    ldi
+    ld de,ddA
+    ldi
+    ldi
+    pop hl
+    ld de,ddA + 6
+    ldi
+    ldi
+    ld de,ddA + 2
+    ldi
+    ldi
+    ld hl,(ddA + 2)
+    ld de,(ddA)
+    or a
+    sbc hl,de                           ; y2 - y1
+    ld a,h
+    or l
+    scf
+    ret z                               ; a flat edge
+    ld a,h
+    rla
+    sbc a,a
+    ld (DD_UP),a                        ; &FF: the edge goes up
+    ld hl,ddA
+    ld de,ddA + 4
+    ld a,62
+    call ddAxis
+    ret c                               ; no row of it on the view
+    ld hl,ddA
+    call ddSort                         ; lower end first
+    ld hl,ddA
+    ld de,ddO
+    ld bc,8
+    ldir                                ; E: the edge on the view rows
+    ld hl,ddA + 4
+    ld de,ddA
+    ld a,118
+    call ddAxis
+    jr nc,ddceMid
+    ld hl,ddO                           ; wholly beyond one side: the middle is E itself (both ends clamp to that side)
+    ld de,ddA
+    ld bc,8
+    ldir
+    jr ddceConv
+ddceMid:
+    ld hl,ddA
+    call ddSort                         ; M: the part on the columns
+ddceConv:
+    ld hl,ddO
+    ld de,ddB
+    call ddConv
+    ld hl,ddA
+    inc de
+    call ddConv
+    ld a,(DD_UP)
+    and 12
+    add a,ddIdx & 0xFF
+    ld l,a
+    ld h,ddIdx >> 8                     ; the table for an edge that goes down, or the one with the ends swapped
+    ld de,DD_PIECES
+    ld b,12
+ddcePl:
+    ld c,(hl)
+    inc hl
+    push hl
+    ld hl,ddB
+    ld a,l
+    add a,c
+    ld l,a
+    ld a,(hl)
+    ld (de),a
+    inc de
+    pop hl
+    djnz ddcePl
+    or a
+    ret
+
+ddSort:                                 ; HL -> a block like ddA (y0, y1, x0, x1 words): exchanges the two ends when y0 > y1
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
+    inc hl
+    ld c,(hl)
+    inc hl
+    ld b,(hl)                           ; DE = y0, BC = y1
+    dec hl
+    dec hl
+    dec hl
+    push hl
+    ld h,b
+    ld l,c
+    or a
+    sbc hl,de                           ; y1 - y0
+    pop hl
+    ret p
+    push hl
+    call ddSwap2
+    pop hl
+    ld de,4
+    add hl,de
+    jp ddSwap2
+
+ddConv:                                 ; HL -> y0, y1, x0, x1 words, DE -> four bytes out: y + 63 (clamped to +-62), x + 127 (clamped to +-118); DE on the last one
+    ld b,62
+    call ddCl
+    add a,63
+    ld (de),a
+    inc de
+    ld b,62
+    call ddCl
+    add a,63
+    ld (de),a
+    inc de
+    ld b,118
+    call ddCl
+    add a,127
+    ld (de),a
+    inc de
+    ld b,118
+    call ddCl
+    add a,127
+    ld (de),a
+    ret
+
+ddCl:                                   ; HL -> a word (within +-255), B = limit: A = it clamped to -B..B, HL + 2
+    ld a,(hl)
+    inc hl
+    bit 7,(hl)
+    inc hl
+    jr nz,ddclNeg
+    cp b
+    ret c
+    ld a,b
+    ret
+ddclNeg:
+    neg
+    cp b
+    jr c,ddclN
+    ld a,b
+ddclN:
+    neg
+    ret
+
+ddIdx:      db 2, 0, 2, 4, 6, 4, 7, 5, 3, 5, 3, 1   ; the pieces from ddB (E: y0, y1, x0, x1, then M: y0, y1, x0, x1): the vertical piece on E's low end, M, the vertical piece on E's high end
+            db 2, 4, 2, 0, 7, 5, 6, 4, 3, 1, 3, 5   ; the same with the ends of each piece swapped (an edge that goes up)
+ddO:        ds 8
+ddB:        ds 8
+    ASSERT (ddB & 0xFF) < 0xF8, "ddcePl adds the index to the low byte of ddB"
+    ASSERT (ddIdx >> 8) == ((ddIdx + 12) >> 8), "the two index tables must share a page"
+
 directDrawEnd:
     ASSERT directDrawEnd <= 0xA580, "direct_draw.asm runs into the docked disc stack (&A580-&A5FF, discStackTop &A600)"

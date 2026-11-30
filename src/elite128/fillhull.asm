@@ -7,6 +7,7 @@
 ; Entry (hullDraw, after fillFetch returned carry clear): &B800. The projected vertices are in VBUF. Carry clear on return.
 ; The build passes the three resident addresses: -DHULLVBUF=hullVertexBuf -DVIEWDIRADDR=Viewdirection -DPRESSEDKEYADDR=pressedKey
     INCLUDE "direct_draw.inc"
+    DEFINE FILL_CLIP            ; fillbody.inc: a triangle with a clamped vertex is filled from the true vertices (ddClipEdge)
     ORG DD_FILLMOD
     MODULE fh
 FILLVARS    equ DD_FILLVARS
