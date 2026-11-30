@@ -10,6 +10,7 @@ Helpers for building, checking and analysing the project. Each script has a head
 | `build_original.sh`, `build_expanded.sh` | the two `make` disks, written to `build/` |
 | `build_cheat.sh`, `build_showship.sh` | tokenise the BASIC programs of `src/cheats/` and build the trainer and viewer disks (in `work/`) |
 | `build_readme.md` | template for `build/README.md` |
+| `image_map.py` | room left in every resident tail, flight image and docked overlay of the 64K and 128K builds, as Markdown (`--write docs/_image_map.md`) |
 | `symfile.py` | `read_sym(path, *wanted)`: a sjasmplus `--sym` file as `{label: address}`; `assemble(src, flags)`: assemble into a temp dir, returns `(labels, raw image)` (used by `build_dsk.py`, `build_dsk128.py`, `cheat128.py`, `check_moved_labels.py`, `relo_numbers.py`, `mk_showship.py`, `mk_viewer128.py`, `hullfill.py`) |
 | `dskx.py`, `add_files.py`, `hide_files.py` | list/extract, add, delete and rename (`OLD.EXT>NEW`, header included) files on DSK images, hide files (never write to `disks/`) |
 | `loading_label.py` | write "64" or "128" next to the ELITE logo of `PICTURE.BIN` in the CPC ROM font (read from `work/xray/roms/os6128.rom` at build time); `build_expanded.sh` and `build_dsk128.py` call it |
