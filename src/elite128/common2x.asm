@@ -1,6 +1,9 @@
     INCLUDE "config.inc"
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page (the 128K layout); the block below runs in RAM bank 7 at &C000
+peDrawAll equ 0xA49B   ; generated: label of commonxx
+peHold equ 0xA480   ; generated: label of commonxx
+peStart equ 0xA473   ; generated: label of commonxx
 bankCopy equ 0x98A6   ; generated: label of commonxx
 hullVertexBuf equ 0x9809   ; generated: label of commonxx
 mxBankFlight equ 0x9C83   ; generated: label of commonxx
@@ -2655,7 +2658,11 @@ LAB_ram_5137:
     jr z,LAB_ram_51ae
     sub 0x20
     jp nz,LAB_ram_51e0
+    IFDEF PARTICLE_EXPLOSION
+    call peHold                         ; explode.asm: while the cloud lives this ends the entity's turn, else res 5,(ix+32)
+    ELSE
     res 5,(ix+32)
+    ENDIF
     ld (ix+30),a
     ld a,0xC0
     ld (ix+29),a
@@ -5295,6 +5302,10 @@ scnShipsloop:
     ld a,(ix+34)
     and a
     jr z,notinScannerRange
+    IFDEF PARTICLE_EXPLOSION
+    bit 5,(ix+32)
+    jr nz,notinScannerRange             ; an exploding ship is no blip (its slot lives on for the cloud, explode.asm)
+    ENDIF
     ld a,(ix+1)
     cp 0x40
     jr nc,notinScannerRange
@@ -5800,6 +5811,9 @@ todoDrawExplosions:
     ld a,(storeEntityEnergy1)
     and a
     ret z
+    IFDEF PARTICLE_EXPLOSION
+    call peDrawAll                      ; explode.asm: the dot clouds of the slots that are exploding
+    ENDIF
     ld ix,sEntityxlo
     ld b,0x08
 LAB_ram_688f:
@@ -5838,7 +5852,11 @@ LAB_ram_68c1:
     jr nz,LAB_ram_68c1
     ld a,(CirclePixelMask)
     ld (0x28B5),a
+    IFDEF PARTICLE_EXPLOSION
+    call peStart                        ; explode.asm: res 4,(ix+32), and the cloud starts
+    ELSE
     res 4,(ix+32)
+    ENDIF
 LAB_ram_68df:
     ld de,0x0027
     add ix,de

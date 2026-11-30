@@ -1,7 +1,8 @@
     INCLUDE "config.inc"
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
-titleSpawn equ 0xFF71   ; generated: label of common2x
+LAB_ram_51fb equ 0xD0FC   ; generated: label of common2x
+titleSpawn equ 0xFF78   ; generated: label of common2x
 LAB_ram_43a0 equ 0xC2A0   ; generated: label of common2x
 LAB_ram_475e equ 0xC660   ; generated: label of common2x
 drawHorLineAt0xd880 equ 0xC58C   ; generated: label of common2x
@@ -24,14 +25,14 @@ CommanderStatus equ 0xC749   ; generated: label of common2x
 CountDownNumberForHyperspace equ 0xCAD3   ; generated: label of common2x
 DataonPlanet equ 0xC1CF   ; generated: label of common2x
 DistanceToPlanet equ 0xC03A   ; generated: label of common2x
-DockingSequence equ 0xF129   ; generated: label of common2x
-DrawSpaceDust equ 0xEB3E   ; generated: label of common2x
+DockingSequence equ 0xF130   ; generated: label of common2x
+DrawSpaceDust equ 0xEB45   ; generated: label of common2x
 DrawTargetReticule equ 0xC133   ; generated: label of common2x
-InitVariables equ 0xF26D   ; generated: label of common2x
+InitVariables equ 0xF274   ; generated: label of common2x
 Inventory equ 0xC942   ; generated: label of common2x
-LAB_ram_57d0 equ 0xD6D2   ; generated: label of common2x
-LAB_ram_6718 equ 0xE61C   ; generated: label of common2x
-MainStackNStrings equ 0xF39B   ; generated: label of common2x
+LAB_ram_57d0 equ 0xD6D1   ; generated: label of common2x
+LAB_ram_6718 equ 0xE621   ; generated: label of common2x
+MainStackNStrings equ 0xF3A2   ; generated: label of common2x
 MapCrossHairDown equ 0xC060   ; generated: label of common2x
 MapCrossHairLeft equ 0xC073   ; generated: label of common2x
 MapCrossHairRight equ 0xC083   ; generated: label of common2x
@@ -40,24 +41,24 @@ MarketPrices equ 0xC70D   ; generated: label of common2x
 RecenteronDockedPlanet equ 0xC094   ; generated: label of common2x
 SUB_ram_4bd2 equ 0xCAD4   ; generated: label of common2x
 SetTableBegintoAofHL equ 0xC0AA   ; generated: label of common2x
-SpawnMyRemains equ 0xF8C5   ; generated: label of common2x
+SpawnMyRemains equ 0xF8CC   ; generated: label of common2x
 ThargonMissionFinished equ 0xC8DD   ; generated: label of common2x
-UpdateIndicatorBars equ 0xDFA3   ; generated: label of common2x
-UpdateScanner equ 0xE43D   ; generated: label of common2x
-Witchspace equ 0xEFC5   ; generated: label of common2x
-add_sign_mag_bytes equ 0xD964   ; generated: label of common2x
-adrOfCoordinatesTable equ 0xEAF3   ; generated: label of common2x
-approx_sqrt_16bit equ 0xD192   ; generated: label of common2x
+UpdateIndicatorBars equ 0xDFA2   ; generated: label of common2x
+UpdateScanner equ 0xE43C   ; generated: label of common2x
+Witchspace equ 0xEFCC   ; generated: label of common2x
+add_sign_mag_bytes equ 0xD963   ; generated: label of common2x
+adrOfCoordinatesTable equ 0xEAFA   ; generated: label of common2x
+approx_sqrt_16bit equ 0xD191   ; generated: label of common2x
 aspMissionState equ 0xCF4F   ; generated: label of common2x
 bountyforShip equ 0xC9B1   ; generated: label of common2x
-buf_5860 equ 0xD762   ; generated: label of common2x
-chkAltitude equ 0xE0B2   ; generated: label of common2x
-chkLocalJump equ 0xEA5E   ; generated: label of common2x
-chkManualDocking equ 0xE5DD   ; generated: label of common2x
+buf_5860 equ 0xD761   ; generated: label of common2x
+chkAltitude equ 0xE0B1   ; generated: label of common2x
+chkLocalJump equ 0xEA65   ; generated: label of common2x
+chkManualDocking equ 0xE5E2   ; generated: label of common2x
 chkPlotOnChart equ 0xCF1D   ; generated: label of common2x
-cirGetBMAdress equ 0xE583   ; generated: label of common2x
-cirGetScrAddr equ 0xE5A2   ; generated: label of common2x
-cleanShipSlots equ 0xF282   ; generated: label of common2x
+cirGetBMAdress equ 0xE588   ; generated: label of common2x
+cirGetScrAddr equ 0xE5A7   ; generated: label of common2x
+cleanShipSlots equ 0xF289   ; generated: label of common2x
 copyCharset equ 0xCE24   ; generated: label of common2x
 countShipsLaunchedByStation equ 0xCF5E   ; generated: label of common2x
 damageToFrontShield equ 0xCF5B   ; generated: label of common2x
@@ -67,38 +68,38 @@ dh3nextPixelline equ 0xFF6A   ; generated: label of common2x
 doDrawChar0xc000 equ 0xC3D1   ; generated: label of common2x
 drawFrame equ 0xC548   ; generated: label of common2x
 drawHorLineofFrame equ 0xC590   ; generated: label of common2x
-drawIntroShip equ 0xD526   ; generated: label of common2x
-drawPlanetnSun equ 0xE68D   ; generated: label of common2x
+drawIntroShip equ 0xD525   ; generated: label of common2x
+drawPlanetnSun equ 0xE692   ; generated: label of common2x
 drawReticule equ 0xCEE8   ; generated: label of common2x
 drawTitleBoxframe equ 0xC554   ; generated: label of common2x
-dust54 equ 0xEE5D   ; generated: label of common2x
-dustByte6BFD equ 0xEB01   ; generated: label of common2x
-dustPitch equ 0xEAF0   ; generated: label of common2x
-dustPixelMask equ 0xEAFF   ; generated: label of common2x
-dustVar10 equ 0xEAF9   ; generated: label of common2x
-dustVar5 equ 0xEAFC   ; generated: label of common2x
-dustVar9 equ 0xEAF7   ; generated: label of common2x
+dust54 equ 0xEE64   ; generated: label of common2x
+dustByte6BFD equ 0xEB08   ; generated: label of common2x
+dustPitch equ 0xEAF7   ; generated: label of common2x
+dustPixelMask equ 0xEB06   ; generated: label of common2x
+dustVar10 equ 0xEB00   ; generated: label of common2x
+dustVar5 equ 0xEB03   ; generated: label of common2x
+dustVar9 equ 0xEAFE   ; generated: label of common2x
 ecmActiveFlag equ 0xCF59   ; generated: label of common2x
 flagEnergyBombActivated equ 0xCF53   ; generated: label of common2x
 flagWhichScreenToPrint equ 0xC44E   ; generated: label of common2x
-force_loading_busy_state equ 0xE5C9   ; generated: label of common2x
+force_loading_busy_state equ 0xE5CE   ; generated: label of common2x
 gcMaxY equ 0xCEE7   ; generated: label of common2x
 gcMinY equ 0xCEE6   ; generated: label of common2x
-getByteAddressinBitmap equ 0xE589   ; generated: label of common2x
+getByteAddressinBitmap equ 0xE58E   ; generated: label of common2x
 getMoneyinHLDE equ 0xC109   ; generated: label of common2x
-getRandomNumber equ 0xFA45   ; generated: label of common2x
-gfxdataScanner equ 0xDD33   ; generated: label of common2x
+getRandomNumber equ 0xFA4C   ; generated: label of common2x
+gfxdataScanner equ 0xDD32   ; generated: label of common2x
 handleEntitys equ 0xCF68   ; generated: label of common2x
-handleLaser equ 0xFA60   ; generated: label of common2x
-handle_chart_cursor_keys equ 0xE655   ; generated: label of common2x
+handleLaser equ 0xFA67   ; generated: label of common2x
+handle_chart_cursor_keys equ 0xE65A   ; generated: label of common2x
 heResume equ 0xCF6B   ; generated: label of common2x
-hullDrawResume equ 0xD6D5   ; generated: label of common2x
-loc_604A equ 0xDF4C   ; generated: label of common2x
-minus_de_plus_hl_div_2 equ 0xF61B   ; generated: label of common2x
-moveSpaceStation equ 0xE751   ; generated: label of common2x
-moveSunNPlanet equ 0xE743   ; generated: label of common2x
-mult_b_c_msb equ 0xD974   ; generated: label of common2x
-normalize_position_vector equ 0xD114   ; generated: label of common2x
+hullDrawResume equ 0xD6D4   ; generated: label of common2x
+loc_604A equ 0xDF4B   ; generated: label of common2x
+minus_de_plus_hl_div_2 equ 0xF622   ; generated: label of common2x
+moveSpaceStation equ 0xE756   ; generated: label of common2x
+moveSunNPlanet equ 0xE748   ; generated: label of common2x
+mult_b_c_msb equ 0xD973   ; generated: label of common2x
+normalize_position_vector equ 0xD113   ; generated: label of common2x
 placeCrossHairPrintDistance equ 0xC03D   ; generated: label of common2x
 printBoardedByMessage equ 0xC880   ; generated: label of common2x
 printCharAtLocationXY equ 0xC3A9   ; generated: label of common2x
@@ -123,15 +124,15 @@ storePresPlanetY equ 0xCF4C   ; generated: label of common2x
 sub_4622 equ 0xC522   ; generated: label of common2x
 text_rng equ 0xC4E6   ; generated: label of common2x
 todoActiveSlots equ 0xCF57   ; generated: label of common2x
-todoDrawExplosions equ 0xE788   ; generated: label of common2x
+todoDrawExplosions equ 0xE78D   ; generated: label of common2x
 todoLaserVar3 equ 0xCF5A   ; generated: label of common2x
-todoOverheating equ 0xE716   ; generated: label of common2x
-todoSunRadius equ 0xE68C   ; generated: label of common2x
-todo_CleanScanCounter equ 0xE428   ; generated: label of common2x
+todoOverheating equ 0xE71B   ; generated: label of common2x
+todoSunRadius equ 0xE691   ; generated: label of common2x
+todo_CleanScanCounter equ 0xE427   ; generated: label of common2x
 todo_SomethingwithDigits equ 0xC0C1   ; generated: label of common2x
-todo_parseEdges equ 0xDC69   ; generated: label of common2x
+todo_parseEdges equ 0xDC68   ; generated: label of common2x
 todo_stringpointer equ 0xC598   ; generated: label of common2x
-todoclearCounter equ 0xF277   ; generated: label of common2x
+todoclearCounter equ 0xF27E   ; generated: label of common2x
 tokenToPrint equ 0xC9B0   ; generated: label of common2x
 txt_hpos equ 0xCF4D   ; generated: label of common2x
 ; Elite (Amstrad CPC) COMMONXX.BIN, stock build: generated by tools/disasm_stock.py
@@ -8391,6 +8392,9 @@ missionsFlightTail:
     DS 0xA000-$
     IFDEF DIRECT_DRAW
     INCLUDE "direct_draw.asm"
+    IFDEF PARTICLE_EXPLOSION
+    INCLUDE "explode.asm"
+    ENDIF
     ENDIF
 ce2func63 equ 0x25D6   ; inside the instruction at 0x25D5 (patched or jumped into)
 ce2func74 equ 0x2688   ; inside the instruction at 0x2687 (patched or jumped into)
