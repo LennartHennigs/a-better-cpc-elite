@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""128K docking approach: no empty frame between the last picture of the station and the docking tunnel. NOT in `run_all.py`: it FAILS today, the gap is a known open item (TODO_128K.md). A first fix (docking in the frame that accepts the approach, a call at the end of `handleEntitys`) passed this test but left the first docked screen corrupted in play (reverted 2026-11-30), so after any change also look at output/dock128_docked.png.
+"""128K docking approach: no empty frame between the last picture of the station and the docking tunnel. Fixed by a 0x30 z margin for stations in `TryScoopGood` (2026-11-30). An earlier fix (a docking call at the end of `handleEntitys`) passed this test but left the first docked screen corrupted in play (reverted), so after any change also look at output/dock128_docked.png.
 
 usage (from work/xray, absolute script path):
   PATH=$HOME/.local/bin:$PATH ~/.local/share/uv/tools/cpcxray/bin/python -I .../tools/tests/test_dock128.py [SPEED]
