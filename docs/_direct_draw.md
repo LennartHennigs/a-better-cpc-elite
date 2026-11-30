@@ -25,7 +25,7 @@ That is about 41 ms per frame, about 22% more frames per second in the launch sc
 | | Before | Now |
 |---|---|---|
 | `&A000-&BFFF` (8 KB) | bitmap, 0 free | not a bitmap any more |
-| Permanent free, docked-safe | 0 | **957 bytes** (`&A1C3-&A57F`) |
+| Permanent free, docked-safe | 0 | **339 bytes** (`&A42D-&A57F`; 957 before the exact line clip took 618) |
 | Glue (old copy loop, `ClearBitmap` and frame bodies) | 0 free | **about 224 bytes** free (`glueFreeA/B/C`) |
 | Flight-only space in bank 2 | none | about 1.25 KB (`&BB05-&BFFF`), must be re-installable |
 | Fill tables and module | tables in bank 6 | tables 4.5 KB and module 0.77 KB in bank 2 (flight only), image 0.77 KB in bank 6 |
@@ -54,6 +54,10 @@ The regression suite passes 10 of 10 (`run_all.py --emu128`); with the flag off,
 ## Planet at the bottom edge (2026-11-30)
 
 Found by the user in RVM: a planet below the view did not rise into it, it appeared suddenly. Cause: the stock screen variant of the disc code ends a scanline run when the row of its right end is outside lines 2-125 (`circlecalcDetailsRightSide`, written for the charts); the bitmap variant allowed the whole buffer. A cap at the bottom of the view starts at line 127, so the run ended at once and nothing was drawn. Fix: `ddRowCheck` allows lines 0-127 in the flight views (view direction below 4), the charts keep 2-125. The whole-line fillers (`ce2func46` and `ce2func53` in `commonxx.asm`) now clamp their line count to the view like the bitmap build did (`ddUpAddr`, `ddClampUp`, `ddClampDown`); without it a disc that reached below line 127 would run into the dashboard. `tools/tests/test_discs128.py` calls the disc routine for 320 placements on both builds: before the fix 52 differed (nothing drawn where the bitmap build drew a cap), now none. The station seen from very close (user report, same day, `Bildschirmfoto 12.18.38`: the view filled with two big areas and a straight edge, the last frame before docking empty) is not reproduced yet: stations spawned at 0x400-0x2800 look the same on both builds; it needs an RVM state.
+
+## Line clip (2026-11-30)
+
+The user saw lines "randomly off" (laser fire from the enemy's gun to the view edge) and a distorted station entry; the bitmap build shows the same line when leaving the station in the rear view, so the cause is the stock clipper `SUB_ram_7c45`. The skoolkit notes call it a tuned, approximate clipper: it lets some lines run a few pixels past the edge. In the bitmap layout the wrap landed on the margin or the next line; in the screen layout a wrap past column 0 or 63 lands 24 lines away. `ddClipLine` clips exactly (see `CHANGELOG_128K.md`); `test_lines128.py` checks 800 drawings against the ideal line (the stock clipper fails about one in five). The docking distortion (video 13.27.06, 0:15 the entry sliver, 0:16 empty) is not explained by this: the user did not see it on the bitmap disk when docking, only the line when leaving. Open.
 
 ## Open
 
