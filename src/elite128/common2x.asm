@@ -3610,9 +3610,6 @@ LAB_ram_57b2:
     pop bc
     ret
 LAB_ram_57bc:
-    push iy
-    call SUB_ram_761a
-    pop iy
     ld hl,(varCoordinate)
     add hl,hl
     ld b,0x1F
@@ -3628,6 +3625,9 @@ hullDrawResume:
     xor a
 LAB_ram_57d6:
     ld (varCoordinate),a
+    push iy                             ; the ship calculation table is built here, not when the hull is queued: the flush draws the queue far to near and the table holds only the ship built last
+    call SUB_ram_761a
+    pop iy
     ld a,0xFD
     ld (todoCounterNextVertice),a
     call parseFaces

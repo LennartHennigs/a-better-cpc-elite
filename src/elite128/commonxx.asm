@@ -31,7 +31,7 @@ DrawSpaceDust equ 0xEB45   ; generated: label of common2x
 DrawTargetReticule equ 0xC133   ; generated: label of common2x
 InitVariables equ 0xF274   ; generated: label of common2x
 Inventory equ 0xC942   ; generated: label of common2x
-LAB_ram_57d0 equ 0xD6D1   ; generated: label of common2x
+LAB_ram_57d0 equ 0xD6CA   ; generated: label of common2x
 LAB_ram_6718 equ 0xE621   ; generated: label of common2x
 MainStackNStrings equ 0xF3A2   ; generated: label of common2x
 MapCrossHairDown equ 0xC060   ; generated: label of common2x
@@ -94,7 +94,7 @@ handleEntitys equ 0xCF68   ; generated: label of common2x
 handleLaser equ 0xFA67   ; generated: label of common2x
 handle_chart_cursor_keys equ 0xE65A   ; generated: label of common2x
 heResume equ 0xCF6B   ; generated: label of common2x
-hullDrawResume equ 0xD6D4   ; generated: label of common2x
+hullDrawResume equ 0xD6CD   ; generated: label of common2x
 loc_604A equ 0xDF4B   ; generated: label of common2x
 minus_de_plus_hl_div_2 equ 0xF622   ; generated: label of common2x
 moveSpaceStation equ 0xE756   ; generated: label of common2x
