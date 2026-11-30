@@ -4,11 +4,11 @@
 usage (from work/xray, absolute script path):
   PATH=$HOME/.local/bin:$PATH ~/.local/share/uv/tools/cpcxray/bin/python -I .../tools/tests/test_dock128.py [SPEED]
 Needs output/flight128.sna (tools/tests/test_flight128.py 3) and disk/elite128.dsk. Stages the station straight ahead (nose towards us, roof up, side right, no roll: the slot faces the
-player), sets the player's speed (default 30) and runs frame by frame. At each frame the station's z, `flagCorrectOrientation` (set by the collision test when the approach is right) and the
+player), sets the player's speed (default 30) and runs frame by frame. At each frame the station's z and the
 number of pixels of pen 2 or 3 in the view (the station; stars and the crosshair are pen 0; the empty view has about 6300 for the label and the frame) are printed; `EnterStation` is watched
 with a breakpoint. The last frame drawn before the game enters the station must still show the station: at least 80% of the pixels of the best of the five frames before it. The sequence
 used to be slot filling the view, one empty frame with stars (the station already too close to draw, the collision test accepting the approach in the same frame), tunnel.
-Prints `ALL OK` or `FAIL`; saves output/dock128_NN.png for the last frames.
+Prints `ALL OK` or `FAIL`.
 """
 import asyncio
 import json
@@ -100,8 +100,8 @@ async def main():
             await c("registers_set", {"values": {k: saved[k] for k in ("af", "bc", "de", "hl", "ix", "iy", "sp", "pc", "af_", "bc_", "de_", "hl_") if k in saved}})
             for addr in (C2["EnterStation"], SYM["handleEntitys"], SYM["mxFlightDraw"]):
                 await c("breakpoint_add", {"address": addr, "kind": "pc"})
-            log = []      # (frame, z, flag, station pixels) of each drawn frame
-            entered, z, flag, frame = None, 0, "?", -1
+            log = []      # (frame, z, station pixels) of each drawn frame
+            entered, z, frame = None, 0, -1
             for _ in range(3 * MAXFRAMES):
                 rep = await c("run", {"max_us": 10_000_000, "timeout_s": 60})
                 assert isinstance(rep, dict) and rep.get("reason") == "breakpoint", rep
@@ -109,21 +109,16 @@ async def main():
                 if pc == C2["EnterStation"]:
                     entered = frame
                     break
-                if pc == SYM["handleEntitys"]:      # the start of a frame: where the station is, and has the collision test accepted the approach?
+                if pc == SYM["handleEntitys"]:      # the start of a frame: where the station is
                     frame += 1
                     zb = await rd(ix + 6, 2)
                     z = zb[0] | zb[1] << 8
-                    flag = (await rd(C2["flagCorrectOrientation"], 1)).hex()
-                    if os.environ.get("DUMP") and frame % 10 == 0:
-                        print("   slot", (await rd(ix, 39)).hex(" "), flush=True)
                 elif pc == SYM["mxFlightDraw"]:      # the frame is drawn (in the draw bank at &4000)
                     px = station_pixels(await rd(0x4000, 0x4000))
-                    log.append((frame, z, flag, px))
-                    print(f"frame {frame:2d}: station z &{z:04X}, flagCorrectOrientation {flag}, station pixels {px}", flush=True)
-            await c("screen_image", {"path": "output/dock128_last.png"})
+                    log.append((frame, z, px))
+                    print(f"frame {frame:2d}: station z &{z:04X}, station pixels {px}", flush=True)
     print("entered the station at frame", entered)
-    ok = entered is not None and len(log) > 6 and log[-1][3] >= 0.8 * max(px for _, _, _, px in log[-6:-1])
-    print("last drawn frame:", log[-1] if log else None)
+    ok = entered is not None and len(log) > 6 and log[-1][2] >= 0.8 * max(px for _, _, px in log[-6:-1])
     print("ALL OK" if ok else "FAIL")
     sys.exit(0 if ok else 1)
 
