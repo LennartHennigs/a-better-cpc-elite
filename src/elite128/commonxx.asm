@@ -1708,13 +1708,22 @@ ce2func46lineinScreenMem:
     push bc
     ld b,a
     ld c,0xF8
+    IFDEF DIRECT_DRAW
+    call ddUpAddr                       ; direct_draw.asm: a start below the view is moved to line 127 (the screen has the dashboard and the gap there, the bitmap ended)
+    ELSE
     call cirGetScrAddr
+    ENDIF
     pop bc
     push bc
     ld (stack2),sp
+    IFDEF DIRECT_DRAW
+    call ddClampUp                      ; clamps the line count to lines 0-127 and leaves for ce2func49 when none is left (replaces dec b / inc b / jr z)
+    nop
+    ELSE
     dec b
     inc b
     jr z,ce2func49
+    ENDIF
     ld sp,hl
 ce2func47FillCompleteLinesScrMem:
     ld sp,hl
@@ -1782,13 +1791,22 @@ ce2func53:
     push bc
     ld b,a
     ld c,0xF8
+    IFDEF DIRECT_DRAW
+    call ddDownAddr                     ; direct_draw.asm: remembers the first line for the clamp
+    ELSE
     call cirGetScrAddr
+    ENDIF
     pop bc
     push bc
     ld (stack2),sp
+    IFDEF DIRECT_DRAW
+    call ddClampDown                    ; clamps the line count to lines 0-127 and leaves for ce2func56 when none is left (replaces dec b / inc b / jr z)
+    nop
+    ELSE
     dec b
     inc b
     jr z,ce2func56
+    ENDIF
 ce2func54FillScreenLineWithFF:
     ld sp,hl
     ld de,0xFFFF
@@ -2146,11 +2164,16 @@ cdr3:
     rlca
     rlca
     rlca
+    IFDEF DIRECT_DRAW
+    jp ddRowCheck                     ; direct_draw.asm: in the flight views the whole view, lines 0-127, as the bitmap's edge check allowed (the charts keep lines 2-125)
+    DS 6
+    ELSE
     cp 0x7E
     jr nc,cdr2
     cp 0x02
     jr c,cdr2
     ret
+    ENDIF
 ; Clip check for the left edge of a disc scanline: steps the address back one column and range-checks it
 circlecalcDetailsLeftSide:
     ld a,(CirclewheretoDrawFlag)

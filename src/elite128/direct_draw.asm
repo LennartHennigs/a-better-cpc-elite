@@ -231,5 +231,81 @@ hullDrawTail:
     jp nc,DD_FILLMOD
     jp todo_parseEdges
 
+; The disc fillers (ce2func46.. upwards, ce2func53.. downwards: commonxx.asm) run B lines from the line in A and stopped at the bitmap's edge; in the screen layout a disc that reaches
+; past line 127 went on into the dashboard and the gap below it, where the squares table, the circle code and variables live (the planet vanished, the station fill went wrong, the game reset).
+; They now clamp the count to the view, 0-127, as the bitmap clamps did. HL (the line's address), DE and C are the fillers' own; the pushed copy of BC is restored at their end.
+ddUpAddr:                               ; B = first line (the fill goes up from it); returns HL = its address as cirGetScrAddr; a start below line 127 is moved to 127 and the lines skipped counted
+    ld a,b
+    cp 128
+    jr c,dduFirst
+    sub 127
+    ld b,127
+    jr dduSet
+dduFirst:
+    xor a
+dduSet:
+    ld (ddSkip),a
+    ld a,b
+    ld (ddLine),a
+    jp cirGetScrAddr
+ddClampUp:                              ; B = lines wanted; leaves B = lines inside the view (at most line + 1 going up, less the skipped ones); none: on to ce2func49
+    ld a,(ddSkip)
+    ld e,a
+    ld a,b
+    sub e
+    jr c,ddcuNone
+    jr z,ddcuNone
+    ld b,a
+    ld a,(ddLine)
+    inc a
+    cp b
+    jr nc,ddcuOk
+    ld b,a
+ddcuOk:
+    ld a,b
+    and a
+    ret nz
+ddcuNone:
+    jp ce2func49
+ddDownAddr:                             ; B = first line (the fill goes down from it)
+    ld a,b
+    ld (ddLine),a
+    jp cirGetScrAddr
+ddClampDown:                            ; B = lines wanted; leaves at most 128 - line; none (a start below the view): on to ce2func56
+    ld a,(ddLine)
+    cp 128
+    jr nc,ddcdNone
+    neg
+    add a,128
+    cp b
+    jr nc,ddcdOk
+    ld b,a
+ddcdOk:
+    ld a,b
+    and a
+    ret nz
+ddcdNone:
+    jp ce2func56
+ddRowCheck:                             ; A = the line of a disc scanline's end (cdr3): ret to go on, cdr2 to give the run up
+    push af
+    ld a,(Viewdirection)
+    cp 4
+    jr c,ddrFlight
+    pop af                              ; charts: lines 2-125, as the stock code
+    cp 0x7E
+    jp nc,cdr2
+    cp 0x02
+    jp c,cdr2
+    ret
+ddrFlight:
+    pop af                              ; flight: lines 0-127 (a line above the view is address-wrapped to 128 or more)
+    cp 0x80
+    jp nc,cdr2
+    ret
+ddSkip:
+    db 0
+ddLine:
+    db 0
+
 directDrawEnd:
     ASSERT directDrawEnd <= 0xA400, "direct_draw.asm runs into the docked discStack at &A400"
