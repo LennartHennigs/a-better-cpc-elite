@@ -43,6 +43,14 @@ So the memory gain is about 1.2 KB permanent, far short of the 7 KB first pitche
 
 The regression suite passes 10 of 10 (`run_all.py --emu128`); with the flag off, the four code files are byte-identical to the bitmap build.
 
+## Checks of 2026-11-30
+
+- With `DIRECT_DRAW` off the build is byte-identical to the disk built just before the branch (`COMMONXX`, `COMMON2X`, `LARGEAXX`, `MUSIQUEX`, `INDICATO`: same hashes). By hand; nothing in `check_src128.sh` guards it.
+- `tools/tests/test_scenes128.py` and `compare_scenes128.py` ran the same script on both builds. The seven docked screens (main, galactic and local chart, planet data, market, status, inventory) are identical pixel for pixel. In flight the first scene differs only in the Cobra and the dust (60 pixels, the Cobra's turn depends on the frame count); the dashboard matches exactly.
+- Chart round trip in flight (key 5, back with key 1, then the hull fill reinstalls its tables over the dashboard stash `&AE00-&BDFF`): the dashboard stays intact in both builds. The flip copies the whole page on return, so nothing reads the stash afterwards.
+- The scanner blip moves by one pixel line after a view change, in both builds, in the same order of states: it follows game time, not the drawing. Not a defect.
+- Not checkable in cpcxray: docking from flight. `EnterStation` calls `drawDashboard`, which copies from the stash when the byte at `&4000` is not `&0F`; with the fill tables in the stash that would draw garbage. Reaching it needs a stray pixel in column 0 of line 0 at that moment, which the y clamp and the margin restore make very unlikely. Dock for real in RVM (`TODO_128K.md`).
+
 ## Open
 
-Particle explosions, a dock and launch cycle, the soak test, and play-testing on RVM and real CPC and CPC+ hardware. Not yet merged to `main`; decide first whether `DIRECT_DRAW` is on in the default build.
+Particle explosions, a real dock (see above), the soak test, and play-testing on RVM and real CPC and CPC+ hardware. Not yet merged to `main`; decide first whether `DIRECT_DRAW` is on in the default build.

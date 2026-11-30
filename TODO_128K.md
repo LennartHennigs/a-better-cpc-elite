@@ -7,6 +7,7 @@ Open work for the 128K build, cleaned up 2026-11-21 (first written 2026-11-20 by
 ### Direct drawing (branch `direct-draw`)
 
 - [ ] Play-test in RVM and on a real CPC and CPC+: the flip latch (`dbWaitLatch`), tearing, the margins. cpcxray cannot show a CRTC race. Decide whether `DIRECT_DRAW` is on in `main`'s default build before merging.
+- [ ] **Dock in RVM with a hull on screen** (docking computer or by hand): `EnterStation` calls `drawDashboard`, which copies from the stash at `&AE00` when the byte at `&4000` is not `&0F`; in flight that stash holds the fill tables after the first hull draw. Only a stray pixel in column 0 of line 0 reaches it (the plotter clamps y; the frame restores the margin), so the risk is small, but cpcxray cannot dock (see `src/elite128/CLAUDE.md`).
 - [ ] Not tested yet: particle explosions, a real dock and launch cycle (the fill tables are reinstalled), Trumble sprites near the bottom of the view (`scrLineDown` has no clamp), laser and ECM lines in game, the 10-minute soak (`test_soak128.py 10`).
 - [ ] Use the free space (`&A19C-&A57F`, 996 bytes permanent; about 224 bytes in the old copy loop, `ClearBitmap` and `drawViewportFrame`; flight-only `&BB05-&BFFF`) for the next features; more by computing the column and mask tables (about 0.75 KB) or moving the dashboard stash into bank 6.
 - [ ] Frame routine: about 10 ms against 5 ms for the old one (`drawViewportFrameDirect`, mostly the margin stores); see the notes in `docs/_128k_speedup.md`.
