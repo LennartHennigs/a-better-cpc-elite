@@ -52,6 +52,7 @@ Helpers for building, checking and analysing the project. Each script has a head
 | File | Does |
 |---|---|
 | `spectrum_map.py`, `spectrum_data_map.py`, `apply_spectrum_names.py`, `gen_spectrum_map_doc.py` | match the CPC code to the ZX Spectrum disassembly and carry names over; regenerate `work/spectrum_map/` and `docs_other/_spectrum_map.md` with `python3 -I tools/spectrum_map.py && ... spectrum_data_map.py && ... gen_spectrum_map_doc.py`. Take only names and addresses from the Spectrum source, write comments in our own words and mark matches `; ZX Spectrum: name (&ADDR)` |
+| `clip_model.py` | model of an arithmetic line clip (ratio of the increments in 8.8, limits 119 and 63) checked against the ideal clip on 600 lines: the basis for replacing the approximate Spectrum clipper (`docs/_todo_notes.md`, "Line plotter overshoot") |
 | `cdt_direct_decode.py`, `unexepack.py`, `sparkx.py` | tape block decoder, DOS EXEPACK unpacker, SparkFS archive extractor |
 
 Other folders: `bin/` (the locally built RASM, untracked), `rename_maps/` (maps used by `rename_labels.py`), `proto_fill/` (filled-ship prototype), `tests/`.
