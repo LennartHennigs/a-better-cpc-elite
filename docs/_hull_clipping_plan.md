@@ -22,6 +22,15 @@ Written 2026-11-30. Problem: close to a big hull (the station at docking, but an
 
 **Phase 4, tests and docs.** A picture check for the station and one big ship at three distances against a Python reference (`tools/clip_model.py` extended to polygons), results into `docs/_direct_draw.md`, `docs/_memory_map_128k.md`, `CHANGELOG_128K.md`; then the 64K item (`TODO.md`).
 
+## Results (2026-11-30)
+
+**Phase 0** (stock fill, the staged station, 23 triangles a frame): at z = &600 / &400 / &300 / &220 / &1A0 the fill drew 8.0 / 8.2 / 8.1 / 5.6 / 4.0 and culled 14.0 / 13.8 / 11.2 / 16.4 / 18.0. At z = &300 and closer every triangle drawn had a clamped vertex (6.0, 6.9, 4.6 a frame).
+
+**Phase 1 (cull on the true coordinates): dropped.** Built and measured: 8.0 / 8.2 / 8.6 / 6.9 / 4.6 drawn, i.e. 0.6 to 1.3 triangles a frame more at z = &220 and closer, the pictures equal the stock ones, the module grew from 773 to 925 bytes and the frame took 3 to 4 % longer with the test always on. H1 (degenerate culls) holds only a little. The patch is kept in `work/phase1_truecull.patch` (local). In the random test below the stock cull also loses the same 9 of 142 triangles.
+
+**Phase 2 (a fill that clips): done.** H2 is the main effect. The edge walker stays as it is; a triangle with a clamped vertex (a counter in `getVertex`, `V_CL`) is filled from the true vertices: `trueXY` reads the centre-relative signed coordinates from `VBUF`, `ddClipEdge` (`direct_draw.asm`, permanent, 285 bytes with its data) clips each of the three edges to the view rows (+-62) and columns (+-118) with the line clip's own `ddAxis`/`ddHalf`, and turns the parts beyond a side into vertical pieces on that side; `clipEdge` (module) walks the three pieces with `edge`. The vertex coordinates are the saturated 8-bit ones, exact below 255; at z = &220 and closer almost no vertex is saturated (0 to 2.5 of about 18 a frame), so Phase 3 is not needed there.
+Check: `tools/tests/test_fillclip128.py` puts 150 random triangles (vertices from the view to 254 pixels out) through the module and compares every row with the exact clipped triangle: stock build 127 of 133 triangles with more than 2 rows off (10,324 rows), this build 0 of 133 (0 rows). Cost: module 773 to 957 bytes (slot `DD_FILLSLOT` &3C0, the staging block is full), permanent bank 2 free 523 to 238 bytes; triangles without a clamped vertex take the old path, so no time is lost there. Known limits: rows 1-125 only (row 126 is left out when a clipped face reaches it), a face wholly beyond a side leaves a one pixel column on that side, the cull still uses the clamped vertices (9 of 142 test triangles missing).
+
 ## Risks and rules
 
 - Every change keeps `check_src128.sh` and `run_all.py --emu128` green; the fill module keeps its signature check and the `ASSERT` on its slot.

@@ -25,10 +25,10 @@ That is about 41 ms per frame, about 22% more frames per second in the launch sc
 | | Before | Now |
 |---|---|---|
 | `&A000-&BFFF` (8 KB) | bitmap, 0 free | not a bitmap any more |
-| Permanent free, docked-safe | 0 | **523 bytes** (`&A375-&A57F`; 957 before the exact line clip, which is 474 bytes with its data) |
+| Permanent free, docked-safe | 0 | **238 bytes** (`&A492-&A57F`; 957 before the exact line clip (474 bytes with its data) and the hull fill's edge clip (285 bytes)) |
 | Glue (old copy loop, `ClearBitmap` and frame bodies) | 0 free | **about 224 bytes** free (`glueFreeA/B/C`) |
 | Flight-only space in bank 2 | none | about 1.25 KB (`&BB05-&BFFF`), must be re-installable |
-| Fill tables and module | tables in bank 6 | tables 4.5 KB and module 0.77 KB in bank 2 (flight only), image 0.77 KB in bank 6 |
+| Fill tables and module | tables in bank 6 | tables 4.5 KB and module 0.93 KB in bank 2 (flight only), image 0.93 KB in bank 6 |
 
 So the memory gain is about 1.2 KB permanent, far short of the 7 KB first pitched, because the fill and its tables moved into that area.
 
@@ -58,6 +58,10 @@ Found by the user in RVM: a planet below the view did not rise into it, it appea
 ## Line clip (2026-11-30)
 
 The user saw lines "randomly off" (laser fire from the enemy's gun to the view edge) and a distorted station entry; the bitmap build shows the same line when leaving the station in the rear view, so the cause is the stock clipper `SUB_ram_7c45`. The skoolkit notes call it a tuned, approximate clipper: it lets some lines run a few pixels past the edge. In the bitmap layout the wrap landed on the margin or the next line; in the screen layout a wrap past column 0 or 63 lands 24 lines away. `ddClipLine` clips exactly (see `CHANGELOG_128K.md`); `test_lines128.py` checks 800 drawings against the ideal line (the stock clipper fails about one in five). The user saw the same off-angle line on the bitmap disk when leaving the station in the rear view, so the line is the stock clipper (plan on `main`: `TODO.md`, `docs/_todo_notes.md` "Line plotter overshoot", updated 2026-11-30). The distorted station entry on docking (video 13.27.06: 0:15 the entry sliver, 0:16 empty) is open and is probably stock too; not caused by direct drawing as far as known.
+
+## Hull fill clipping (2026-11-30)
+
+Close to a big hull (the station at docking) `getVertex` clamped every vertex into the view, so the edges of the filled faces bent and the entry slot skewed. A triangle with a clamped vertex is now filled from the true vertices: `ddClipEdge` (`direct_draw.asm` at `DD_CLIPEDGE`) clips each edge to the view rows and columns with the line clip's routines and turns the parts beyond a side into vertical pieces; the module walks the pieces with its own `edge`. Plan, measurements and limits: `docs/_hull_clipping_plan.md`; check: `tools/tests/test_fillclip128.py` (150 random triangles against an exact clip: stock 127 of 133 triangles off, now 0). Triangles inside the view take the old path.
 
 ## Open
 
