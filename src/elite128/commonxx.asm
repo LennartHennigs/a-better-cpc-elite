@@ -1,7 +1,7 @@
     INCLUDE "config.inc"
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
-titleSpawn equ 0xFF77   ; generated: label of common2x
+titleSpawn equ 0xFF71   ; generated: label of common2x
 LAB_ram_43a0 equ 0xC2A0   ; generated: label of common2x
 LAB_ram_475e equ 0xC660   ; generated: label of common2x
 drawHorLineAt0xd880 equ 0xC58C   ; generated: label of common2x

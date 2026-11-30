@@ -42,6 +42,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "work/elite128"
+MAX_TRIS = (0x100 - 2) // 4        # a hull record is 4 * ntri + 2 bytes and fillFetch copies it into RECBUF (DD_RECBUF, 0x100 bytes; the length is an 8 bit sum)
 spec = importlib.util.spec_from_file_location("gen", ROOT / "tools/proto_fill/gen.py")
 gen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gen)
@@ -217,7 +218,7 @@ def fit(stock, pts_a, facets, label):
     q = [tuple(int(round(c * k)) for c in p) for p in tp]
     assert all(abs(c) <= 255 for p in q for c in p), label
     tris, ngroups = triangles(facets, tp)
-    assert ngroups <= 31 and len(tris) < 256
+    assert ngroups <= 31 and len(tris) <= MAX_TRIS
     return q, tris, ngroups, (perm, sg), err, k
 
 
@@ -227,7 +228,7 @@ def stock_fit(m, a, label):
     q, tris = b["verts"], b["tris"]
     assert all(abs(c) <= 255 for p in q for c in p) and len(q) <= 28, (label, len(q))
     ngroups = len({t[4] for t in tris})
-    assert ngroups <= 31 and len(tris) < 256, (label, ngroups, len(tris))
+    assert ngroups <= 31 and len(tris) <= MAX_TRIS, (label, ngroups, len(tris))
     if b["stats"]["convex"]:
         CONVEX.add(label)
     return q, tris, ngroups, ((0, 1, 2), (1, 1, 1)), 0.0, 1.0
@@ -302,7 +303,7 @@ def constrictor():
         b = hullfill.build(*hullfill.parse_asm_blueprint(FESSOR_HULL, "constrictor"), label="shipdatConstrictor")
         q, tris = b["verts"], b["tris"]
         ngroups = len({t[4] for t in tris})
-        assert len(q) <= 28 and ngroups <= 31 and len(tris) < 256, (len(q), ngroups, len(tris))
+        assert len(q) <= 28 and ngroups <= 31 and len(tris) <= MAX_TRIS, (len(q), ngroups, len(tris))
         if b["stats"]["convex"]:
             CONVEX.add("shipdatConstrictor")
         title = "based on Fessor's Constrictor hull: his header and vertices, the triangles built from his edges and faces (tools/hullfill.py)"
@@ -352,7 +353,7 @@ def pack_hulls():
         b = hullfill.build(verts, edges, faces, label=f"shipdat{name}")
         q, tris = b["verts"], b["tris"]
         ngroups = len({t[4] for t in tris})
-        assert len(q) <= 28 and ngroups <= 31 and len(tris) < 256, (name, len(q), ngroups, len(tris))
+        assert len(q) <= 28 and ngroups <= 31 and len(tris) <= MAX_TRIS, (name, len(q), ngroups, len(tris))
         if b["stats"]["convex"]:
             CONVEX.add(f"shipdat{name}")
         head = lines[i0 + 1:iv]

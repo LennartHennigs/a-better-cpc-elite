@@ -8587,7 +8587,6 @@ smc_md1_patchcommands:
     ld (DD_YSADD40),a
     ld a,e
     ld (DD_YSINC),a
-    ld (DD_YSINC),a
     ELSE
     ld (smc_dvpatchadr5),a
     ld (smc_dhpatchadr6),a
@@ -8622,7 +8621,6 @@ smc_md2_patchcommands:
     ld (DD_YSADD8),a
     ld (DD_YSADD40),a
     ld a,l
-    ld (DD_YSINC),a
     ld (DD_YSINC),a
     ELSE
     ld (dh1nextPixelline),a

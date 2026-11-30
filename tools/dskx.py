@@ -277,7 +277,7 @@ def overwrite_file(d, secs, first, name, new, grow=False):
 
 def replace_file(d, secs, first, name, new):
     """Like overwrite_file(grow=True), and when `new` no longer fits the blocks the file owns, the file is removed and added again with fresh blocks (the load and exec addresses of its
-    AMSDOS header are kept). Returns the parsed header."""
+    AMSDOS header are kept). Returns the parsed header. The re-added file has no attribute bits (not System/hidden): hide the image again afterwards (tools/hide_files.py)."""
     exts = find_extents(d, secs, first, name)
     pos = _half_pos(secs, first, exts[0][2][0] * 2)
     h = amsdos_header(bytes(d[pos:pos + 128]))
