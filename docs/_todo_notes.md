@@ -124,3 +124,14 @@ Plan and estimate, 2026-11-22; deferred. A new item in the equipment menu: in fl
 **Checks.** cpcxray: buy the item (cash drops, flag set, saved and reloaded), press the key at a spawned hostile and at a trader, `screen_text` after 2 s and before; ship leaves or dies during the scan; no item bought = no effect; `test_flip128.py` (banks equal), `run_all.py --emu128`, frame time unchanged without the key.
 
 **Effort.** About 1.5 to 2 days: half a day for menu, flag and save round trip; one to one and a half for the flight part, the flip-safe print and the tests. Risks: the flip, the resident hook bytes, pack-dependent names.
+
+## Elite Legend 128K
+
+Found 2026-11-30: https://zx-pk.ru/threads/33861-elite-legend-128k.html (forum zx-pk.ru, "New games for the ZX Spectrum"; 88 pages, about 880 posts, 2021-10-30 to 2025). Author `LW` (Orsk). Described as "a rework of the original version" for the 128K Spectrum (AY preferred, General Sound in the TR-DOS version): five new stations, more than twenty new goods, more than fifteen new ships, new equipment and weapons, a freight and passenger market, changing ships, several new missions ("Hunt for the Constrictor", "Supernova", "Retribution" among them), scanner modes (key B), a demo mode, an "Easy gameplay" option, a progressive enemy fire rate by rating, an ESM system that can be destroyed, an ore processor, targetlets (Thargon computer), reputation and legal status rules.
+
+Versions: v1.01 2021-11-04 ... v1.08 2022-10-31 (mission "Retribution"), v1.09 2024-12-13 (trade, transport and legal status fixes). Downloads (attachments on page 1, need the browser session of the site; the forum shows a "checking your browser" page first): `Elite_Legend_128K_Eng/Rus.trd.zip`, `.tap.zip`, `.hdd.zip`, the v1.09 TRD pair, and `EliteLegend_Info.txt/.pdf/.doc.zip` (the manual, which a forum member asked for on day one).
+
+Source: none published. LW on page 21: "no source will be there"; on page 61 a Sam Coupe porter says they would like the source and would otherwise disassemble it; page 82 asks again whether it will be published. What can be read: the posts (saved under `work/ext_legend128/` as JSON), the Info manual, and the binary (a disassembly is possible; the game is a rework of the stock 128K Spectrum Elite, the closest annotated relative of our code is `work/ext_msx/skoolkit`).
+
+Plan: (1) a summary of the thread in English (`docs/_elite_legend.md`, with the source URL as the rules ask); (2) with the user's go-ahead download the v1.09 English TRD and `EliteLegend_Info.txt` into `work/ext_legend128/` and read the manual; (3) list the features worth porting next to the Elite 3 list; (4) look at the code only for ideas, in our own words, nothing copied.
+
