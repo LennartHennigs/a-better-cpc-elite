@@ -166,7 +166,7 @@ The notes live in `docs/`, one file per topic (`docs/_*.md`); the main ones:
 - `docs/_missions_built.md` the implemented missions (spoilers), `docs/_missions.md` the research on the other versions (spoilers)
 - `docs/_savegame.md` the save format, `docs/_cheats.md` the trainer, save tools and the ship viewer
 - `docs/_open_questions.md` what is unverified, with how to settle it
-- `CHANGELOG.md` what changed and why, `TODO.md` what is open, `CLAUDE.md` working notes for the tooling
+- `VERSIONS.md` the released disks, `CHANGELOG.md` what changed and why, `TODO.md` what is open, `CLAUDE.md` working notes for the tooling
 
 ## Credits and sources
 
