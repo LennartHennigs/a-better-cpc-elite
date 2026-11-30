@@ -25,7 +25,7 @@ That is about 41 ms per frame, about 22% more frames per second in the launch sc
 | | Before | Now |
 |---|---|---|
 | `&A000-&BFFF` (8 KB) | bitmap, 0 free | not a bitmap any more |
-| Permanent free, docked-safe | 0 | **2 bytes** (`&A57E-&A57F`; 957 before the exact line clip (474 bytes with its data), the hull fill's edge clip (254 bytes) and the explosion cloud (`explode.asm`, 267 bytes)) |
+| Permanent free, docked-safe | 0 | **8 bytes** (`&A578-&A57F`; 957 before the exact line clip (474 bytes with its data), the hull fill's edge clip (254 bytes) and the explosion cloud (`explode.asm`, 261 bytes)) |
 | Glue (old copy loop, `ClearBitmap` and frame bodies) | 0 free | **about 224 bytes** free (`glueFreeA/B/C`) |
 | Flight-only space in bank 2 | none | about 1.25 KB (`&BB05-&BFFF`), must be re-installable |
 | Fill tables and module | tables in bank 6 | tables 4.5 KB and module 0.93 KB in bank 2 (flight only), image 0.93 KB in bank 6 |

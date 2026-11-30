@@ -147,7 +147,7 @@ Compile switch `SPAWN_VARIANCE` (`config.inc`). `spawnShip` (resident glue) ends
 
 ## Particle explosions (`PARTICLE_EXPLOSION`, branch `direct-draw`)
 
-`explode.asm` (included by `commonxx.asm` behind `direct_draw.asm`, `&A473-&A57D`; variables at `&A640`) keeps a killed ship in the exploding state for 13 frames and draws a cloud of dots around the cached ring centre. Hooks in `common2x.asm`: `peHold` (update loop, bit 5 alone), `peDrawAll` and `peStart` (`todoDrawExplosions`), and a bit 5 test in `UpdateScanner`. The cached centre: `ix+28` x magnitude, `ix+29` y magnitude, `ix+30` flags (bit 0 right, bit 1 up). Counter in `ix+9`, signature `&A5` in `ix+10`. Test: `tools/tests/test_explode128.py`. Switch off (`config.inc`): the disk is byte-identical to the build before it.
+`explode.asm` (included by `commonxx.asm` behind `direct_draw.asm`, `&A473-&A577`; variables at `&A640`) keeps a killed ship in the exploding state for 13 frames and draws a cloud of dots around the cached ring centre. Hooks in `common2x.asm`: `peHold` (update loop, bit 5 alone), `peDrawAll` and `peStart` (`todoDrawExplosions`), and a bit 5 test in `UpdateScanner`. The cached centre: `ix+28` x magnitude, `ix+29` y magnitude, `ix+30` flags (bit 0 right, bit 1 up). Counter in `ix+9`, signature `&A5` in `ix+10`. Test: `tools/tests/test_explode128.py`. Switch off (`config.inc`): the disk is byte-identical to the build before it.
 
 ## Direct drawing (`DIRECT_DRAW`, branch `direct-draw`)
 
