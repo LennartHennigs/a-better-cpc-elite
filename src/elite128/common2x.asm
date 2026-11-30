@@ -2750,7 +2750,7 @@ LAB_ram_51fb:
     dec a
     jp nz,LAB_ram_50d7
     call hullFlush                      ; 128K build: draws the queued hulls far to near, then xor a / ld (flagEnergyBombActivated),a
-    nop
+    call chkManualDocking               ; the collision test above has just accepted the approach: dock in this frame, before the picture is shown (the station is too close to be drawn by now and the frame would be empty); the main loop calls it too, for the docking computer
     ld a,(entityMassLocked)
     and a
     ret nz
@@ -5556,6 +5556,9 @@ force_loading_busy_state:
     ret
 ; Docking check: enter the station if the orientation flag is set, else test the docking computer
 chkManualDocking:
+    ld a,(todoLaunchFlag)
+    and a
+    ret nz                              ; no docking while launching (the main loop skips its call then; handleEntitys calls it too)
     ld a,(flagCorrectOrientation)
     and a
     jr z,chkCanDockStation
