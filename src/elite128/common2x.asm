@@ -7959,6 +7959,14 @@ LAB_ram_7898:
     ld h,(ix+4)
     sbc hl,de
     ret nc
+    bit 2,(ix+38)                       ; a station accepts the approach 0x30 earlier along z (x, y unchanged): the hull is still drawn in the frame that docks, no empty frame before the tunnel
+    jr z,tsgZ
+    ld a,e
+    add a,0x30
+    ld e,a
+    jr nc,tsgZ
+    inc d
+tsgZ:
     and a
     ld l,(ix+6)
     ld h,(ix+7)

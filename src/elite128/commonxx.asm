@@ -1,9 +1,9 @@
     INCLUDE "config.inc"
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
-ddClipCont equ 0xFB5F   ; generated: label of common2x
+ddClipCont equ 0xFB6C   ; generated: label of common2x
 LAB_ram_51fb equ 0xD0FC   ; generated: label of common2x
-titleSpawn equ 0xFF78   ; generated: label of common2x
+titleSpawn equ 0xFF85   ; generated: label of common2x
 LAB_ram_43a0 equ 0xC2A0   ; generated: label of common2x
 LAB_ram_475e equ 0xC660   ; generated: label of common2x
 drawHorLineAt0xd880 equ 0xC58C   ; generated: label of common2x
@@ -42,7 +42,7 @@ MarketPrices equ 0xC70D   ; generated: label of common2x
 RecenteronDockedPlanet equ 0xC094   ; generated: label of common2x
 SUB_ram_4bd2 equ 0xCAD4   ; generated: label of common2x
 SetTableBegintoAofHL equ 0xC0AA   ; generated: label of common2x
-SpawnMyRemains equ 0xF8CC   ; generated: label of common2x
+SpawnMyRemains equ 0xF8D9   ; generated: label of common2x
 ThargonMissionFinished equ 0xC8DD   ; generated: label of common2x
 UpdateIndicatorBars equ 0xDFA2   ; generated: label of common2x
 UpdateScanner equ 0xE43C   ; generated: label of common2x
@@ -88,10 +88,10 @@ gcMaxY equ 0xCEE7   ; generated: label of common2x
 gcMinY equ 0xCEE6   ; generated: label of common2x
 getByteAddressinBitmap equ 0xE58E   ; generated: label of common2x
 getMoneyinHLDE equ 0xC109   ; generated: label of common2x
-getRandomNumber equ 0xFA4C   ; generated: label of common2x
+getRandomNumber equ 0xFA59   ; generated: label of common2x
 gfxdataScanner equ 0xDD32   ; generated: label of common2x
 handleEntitys equ 0xCF68   ; generated: label of common2x
-handleLaser equ 0xFA67   ; generated: label of common2x
+handleLaser equ 0xFA74   ; generated: label of common2x
 handle_chart_cursor_keys equ 0xE65A   ; generated: label of common2x
 heResume equ 0xCF6B   ; generated: label of common2x
 hullDrawResume equ 0xD6CD   ; generated: label of common2x
