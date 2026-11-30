@@ -9,7 +9,7 @@ Needs output/flight128.sna (tools/tests/test_flight128.py 3) and disk/elite128.d
  - picture: at frame 2 of the cloud, at `mxFlightDraw` (the cloud is in the draw bank), the pixels of pen 0 (the star colour the dots use) are counted per quadrant of the view and the
    count of the frame before the kill is taken off: the new dots must lie in the quadrant of the ship, at least 12 of them and twice as many as in any other quadrant (a mirrored
    sign in the centre of the cloud fails this).
-Screenshots output/explode128_<quadrant>_NN.png. Prints `ALL OK` or `FAIL`.
+Screenshots output/explode128_<quadrant>.png. VIEW=1 (tools/tests/test_explode128rear.py) does the same in the rear view. Prints `ALL OK` or `FAIL`.
 """
 import asyncio
 import json
@@ -24,11 +24,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from symfile import read_sym      # noqa: E402
 
-SYM = read_sym(os.environ.get("SYM128", ROOT / "work/elite128/c128.sym"), "handleEntitys", "lookforFreeSlot", "spawnShip", "setDirectionofEntity", "mxFlightDraw")
+SYM = read_sym(os.environ.get("SYM128", ROOT / "work/elite128/c128.sym"), "handleEntitys", "lookforFreeSlot", "spawnShip", "setDirectionofEntity", "mxFlightDraw", "Viewdirection")
 TRAP = 0x9F00
 TYPE = int(sys.argv[1], 0) if len(sys.argv) > 1 else 11
 X, Y, Z = 0x0180, 0x00C0, 0x0400
 FRAMES = 20
+VIEW = int(os.environ.get("VIEW", "0"))      # 0 front, 1 rear: the ships are put behind the player (z sign set) and the picture is mirrored left to right
 PICTURE_FRAME = 2
 QUADRANTS = [("right_up", 1, 1), ("left_up", -1, 1), ("right_down", 1, -1), ("left_down", -1, -1)]
 
@@ -90,13 +91,14 @@ async def main():
             saved = await c("registers_get")
             await c("breakpoint_add", {"address": TRAP, "kind": "pc"})
             await c("memory_write", {"address": 0x1C2F, "data": "00 FF 80  00 00 00  B6 7C 01"})      # planet far to the left
+            await c("memory_write", {"address": SYM["Viewdirection"], "data": "%02X" % VIEW})
             for name, sx, sy in QUADRANTS:
                 await call(SYM["lookforFreeSlot"])
                 ix = (await c("registers_get"))["ix"]
                 await call(SYM["spawnShip"], a=TYPE, ix=ix)
                 ix = (await c("registers_get"))["ix"]
                 for off, val in ((0, X & 255), (1, X >> 8), (2, 0x80 if sx < 0 else 0), (3, Y & 255), (4, Y >> 8), (5, 0x80 if sy < 0 else 0),      # magnitude and sign byte, not two's complement
-                                 (6, Z & 255), (7, Z >> 8), (8, 0), (27, 0), (37, 0x7F)):
+                                 (6, Z & 255), (7, Z >> 8), (8, 0x80 if VIEW else 0), (27, 0), (37, 0x7F)):
                     await c("memory_write", {"address": ix + off, "data": "%02X" % val})
                 flag = (await c("memory_read", {"address": ix + 32, "length": 1}))["hex"]
                 await c("memory_write", {"address": ix + 32, "data": "%02X" % (int(flag, 16) & ~0xC0)})
@@ -116,11 +118,11 @@ async def main():
                     trace.append((st[0], st[2]))
                     if n == PICTURE_FRAME:
                         after = await draw_screen()
-                        await c("screen_image", {"path": f"output/explode128_{name}.png"})
+                        await c("screen_image", {"path": f"output/explode128{'_rear' if VIEW else ''}_{name}.png"})
                 held = sum(1 for t in trace if t[0] & 0x20 and t[1])
                 ended = any(t[1] == 0 for t in trace)
                 new = {q: after[q] - before[q] for q in after}
-                want = (int(sx > 0), int(sy > 0))
+                want = (int((sx > 0) != bool(VIEW)), int(sy > 0))      # the rear view shows the right hand side of the world on the left
                 others = max(v for q, v in new.items() if q != want)
                 ok = 12 <= held <= 16 and ended and new[want] >= 12 and new[want] >= 2 * others
                 print(f"{name:11s}: slot held {held} frames, ended {ended}; new pen 0 pixels (right, up) {new}; wanted {want}: {'ok' if ok else 'FAIL'}", flush=True)
