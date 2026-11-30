@@ -46,7 +46,7 @@ The crossing edges cost about 2000 NOP each (about 1100 fixed work, about 750 fo
 - **Division by the reciprocal tables, or multiply first and divide in 9 steps:** about 150 to 250 NOP a cut, 12 to 19 cuts a frame, so 2 to 5 ms at best, and it changes the rounding of the shared line clip. Not built.
 - **Writing the pieces directly (no index table):** about 150 NOP an edge, 2.5 ms a frame, byte neutral, a cross-module change. Not built.
 - **Shared edges** (the two triangles of a quad clip their diagonal twice) could be cached: not measured.
-Together the safe ones come to about 8 to 10 ms of the 37 ms (to about +7%), the 5% gate needs a smaller clip by design (a polygon clip per triangle with the outcodes computed once per vertex), which is a rewrite of about 150 more bytes. Left as it is until play-testing says the 10% in the closest frames matters.
+Together the safe ones come to about 8 to 10 ms of the 37 ms (to about +7%), the 5% gate needs a smaller clip by design (a polygon clip per triangle with the outcodes computed once per vertex), which is a rewrite of about 150 more bytes. Decision (user, 2026-11-30): keep the clip as it is, +10% in the closest frames; the polygon-clip rewrite stays an option if play-testing says otherwise.
 
 Known limits: rows 1-125 only (row 126 is left out when a clipped face reaches it), a face wholly beyond a side leaves a one pixel column on that side, the cull still uses the clamped vertices (9 of 142 test triangles missing).
 
