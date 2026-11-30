@@ -372,15 +372,14 @@ def build_stock(m, a, label=None):
 
 
 if __name__ == "__main__":
-    import subprocess
-    import tempfile
+    import sys
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
-    with tempfile.TemporaryDirectory() as d:
-        out, sym = Path(d) / "c.bin", Path(d) / "c.sym"
-        subprocess.run([str(Path.home() / ".local/bin/sjasmplus"), f"--raw={out}", f"--sym={sym}", str(root / "src/elite/commonxx.asm")], check=True, capture_output=True)
-        img = bytes(0x1A40) + out.read_bytes()
-        labels = {l.split()[0].rstrip(":"): int(l.split()[-1], 16) for l in sym.read_text().splitlines() if l.split() and l.split()[0].lower().startswith("shipdat")}
+    sys.path.insert(0, str(root / "tools"))
+    from symfile import assemble
+    labels, raw = assemble(root / "src/elite/commonxx.asm")
+    img = bytes(0x1A40) + raw
+    labels = {n: a for n, a in labels.items() if n.lower().startswith("shipdat")}
     print(f"{'hull':24} faces outlines exact/hull  details triangles spread")
     for name, a in sorted(labels.items(), key=lambda kv: kv[1]):
         v, e, f = parse_blueprint(img, a)

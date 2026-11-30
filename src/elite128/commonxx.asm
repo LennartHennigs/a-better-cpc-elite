@@ -1,6 +1,9 @@
     INCLUDE "config.inc"
+    INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
-titleSpawn equ 0xFF77   ; generated: label of common2x
+ddClipCont equ 0xFB6C   ; generated: label of common2x
+LAB_ram_51fb equ 0xD0FC   ; generated: label of common2x
+titleSpawn equ 0xFF85   ; generated: label of common2x
 LAB_ram_43a0 equ 0xC2A0   ; generated: label of common2x
 LAB_ram_475e equ 0xC660   ; generated: label of common2x
 drawHorLineAt0xd880 equ 0xC58C   ; generated: label of common2x
@@ -23,14 +26,14 @@ CommanderStatus equ 0xC749   ; generated: label of common2x
 CountDownNumberForHyperspace equ 0xCAD3   ; generated: label of common2x
 DataonPlanet equ 0xC1CF   ; generated: label of common2x
 DistanceToPlanet equ 0xC03A   ; generated: label of common2x
-DockingSequence equ 0xF129   ; generated: label of common2x
-DrawSpaceDust equ 0xEB3E   ; generated: label of common2x
+DockingSequence equ 0xF130   ; generated: label of common2x
+DrawSpaceDust equ 0xEB45   ; generated: label of common2x
 DrawTargetReticule equ 0xC133   ; generated: label of common2x
-InitVariables equ 0xF26D   ; generated: label of common2x
+InitVariables equ 0xF274   ; generated: label of common2x
 Inventory equ 0xC942   ; generated: label of common2x
-LAB_ram_57d0 equ 0xD6D2   ; generated: label of common2x
-LAB_ram_6718 equ 0xE61C   ; generated: label of common2x
-MainStackNStrings equ 0xF39B   ; generated: label of common2x
+LAB_ram_57d0 equ 0xD6CA   ; generated: label of common2x
+LAB_ram_6718 equ 0xE621   ; generated: label of common2x
+MainStackNStrings equ 0xF3A2   ; generated: label of common2x
 MapCrossHairDown equ 0xC060   ; generated: label of common2x
 MapCrossHairLeft equ 0xC073   ; generated: label of common2x
 MapCrossHairRight equ 0xC083   ; generated: label of common2x
@@ -39,24 +42,24 @@ MarketPrices equ 0xC70D   ; generated: label of common2x
 RecenteronDockedPlanet equ 0xC094   ; generated: label of common2x
 SUB_ram_4bd2 equ 0xCAD4   ; generated: label of common2x
 SetTableBegintoAofHL equ 0xC0AA   ; generated: label of common2x
-SpawnMyRemains equ 0xF8C5   ; generated: label of common2x
+SpawnMyRemains equ 0xF8D9   ; generated: label of common2x
 ThargonMissionFinished equ 0xC8DD   ; generated: label of common2x
-UpdateIndicatorBars equ 0xDFA3   ; generated: label of common2x
-UpdateScanner equ 0xE43D   ; generated: label of common2x
-Witchspace equ 0xEFC5   ; generated: label of common2x
-add_sign_mag_bytes equ 0xD964   ; generated: label of common2x
-adrOfCoordinatesTable equ 0xEAF3   ; generated: label of common2x
-approx_sqrt_16bit equ 0xD192   ; generated: label of common2x
+UpdateIndicatorBars equ 0xDFA2   ; generated: label of common2x
+UpdateScanner equ 0xE43C   ; generated: label of common2x
+Witchspace equ 0xEFCC   ; generated: label of common2x
+add_sign_mag_bytes equ 0xD963   ; generated: label of common2x
+adrOfCoordinatesTable equ 0xEAFA   ; generated: label of common2x
+approx_sqrt_16bit equ 0xD191   ; generated: label of common2x
 aspMissionState equ 0xCF4F   ; generated: label of common2x
 bountyforShip equ 0xC9B1   ; generated: label of common2x
-buf_5860 equ 0xD762   ; generated: label of common2x
-chkAltitude equ 0xE0B2   ; generated: label of common2x
-chkLocalJump equ 0xEA5E   ; generated: label of common2x
-chkManualDocking equ 0xE5DD   ; generated: label of common2x
+buf_5860 equ 0xD761   ; generated: label of common2x
+chkAltitude equ 0xE0B1   ; generated: label of common2x
+chkLocalJump equ 0xEA65   ; generated: label of common2x
+chkManualDocking equ 0xE5E2   ; generated: label of common2x
 chkPlotOnChart equ 0xCF1D   ; generated: label of common2x
-cirGetBMAdress equ 0xE583   ; generated: label of common2x
-cirGetScrAddr equ 0xE5A2   ; generated: label of common2x
-cleanShipSlots equ 0xF282   ; generated: label of common2x
+cirGetBMAdress equ 0xE588   ; generated: label of common2x
+cirGetScrAddr equ 0xE5A7   ; generated: label of common2x
+cleanShipSlots equ 0xF289   ; generated: label of common2x
 copyCharset equ 0xCE24   ; generated: label of common2x
 countShipsLaunchedByStation equ 0xCF5E   ; generated: label of common2x
 damageToFrontShield equ 0xCF5B   ; generated: label of common2x
@@ -66,38 +69,38 @@ dh3nextPixelline equ 0xFF6A   ; generated: label of common2x
 doDrawChar0xc000 equ 0xC3D1   ; generated: label of common2x
 drawFrame equ 0xC548   ; generated: label of common2x
 drawHorLineofFrame equ 0xC590   ; generated: label of common2x
-drawIntroShip equ 0xD526   ; generated: label of common2x
-drawPlanetnSun equ 0xE68D   ; generated: label of common2x
+drawIntroShip equ 0xD525   ; generated: label of common2x
+drawPlanetnSun equ 0xE692   ; generated: label of common2x
 drawReticule equ 0xCEE8   ; generated: label of common2x
 drawTitleBoxframe equ 0xC554   ; generated: label of common2x
-dust54 equ 0xEE5D   ; generated: label of common2x
-dustByte6BFD equ 0xEB01   ; generated: label of common2x
-dustPitch equ 0xEAF0   ; generated: label of common2x
-dustPixelMask equ 0xEAFF   ; generated: label of common2x
-dustVar10 equ 0xEAF9   ; generated: label of common2x
-dustVar5 equ 0xEAFC   ; generated: label of common2x
-dustVar9 equ 0xEAF7   ; generated: label of common2x
+dust54 equ 0xEE64   ; generated: label of common2x
+dustByte6BFD equ 0xEB08   ; generated: label of common2x
+dustPitch equ 0xEAF7   ; generated: label of common2x
+dustPixelMask equ 0xEB06   ; generated: label of common2x
+dustVar10 equ 0xEB00   ; generated: label of common2x
+dustVar5 equ 0xEB03   ; generated: label of common2x
+dustVar9 equ 0xEAFE   ; generated: label of common2x
 ecmActiveFlag equ 0xCF59   ; generated: label of common2x
 flagEnergyBombActivated equ 0xCF53   ; generated: label of common2x
 flagWhichScreenToPrint equ 0xC44E   ; generated: label of common2x
-force_loading_busy_state equ 0xE5C9   ; generated: label of common2x
+force_loading_busy_state equ 0xE5CE   ; generated: label of common2x
 gcMaxY equ 0xCEE7   ; generated: label of common2x
 gcMinY equ 0xCEE6   ; generated: label of common2x
-getByteAddressinBitmap equ 0xE589   ; generated: label of common2x
+getByteAddressinBitmap equ 0xE58E   ; generated: label of common2x
 getMoneyinHLDE equ 0xC109   ; generated: label of common2x
-getRandomNumber equ 0xFA45   ; generated: label of common2x
-gfxdataScanner equ 0xDD33   ; generated: label of common2x
+getRandomNumber equ 0xFA59   ; generated: label of common2x
+gfxdataScanner equ 0xDD32   ; generated: label of common2x
 handleEntitys equ 0xCF68   ; generated: label of common2x
-handleLaser equ 0xFA60   ; generated: label of common2x
-handle_chart_cursor_keys equ 0xE655   ; generated: label of common2x
+handleLaser equ 0xFA74   ; generated: label of common2x
+handle_chart_cursor_keys equ 0xE65A   ; generated: label of common2x
 heResume equ 0xCF6B   ; generated: label of common2x
-hullDrawResume equ 0xD6D5   ; generated: label of common2x
-loc_604A equ 0xDF4C   ; generated: label of common2x
-minus_de_plus_hl_div_2 equ 0xF61B   ; generated: label of common2x
-moveSpaceStation equ 0xE751   ; generated: label of common2x
-moveSunNPlanet equ 0xE743   ; generated: label of common2x
-mult_b_c_msb equ 0xD974   ; generated: label of common2x
-normalize_position_vector equ 0xD114   ; generated: label of common2x
+hullDrawResume equ 0xD6CD   ; generated: label of common2x
+loc_604A equ 0xDF4B   ; generated: label of common2x
+minus_de_plus_hl_div_2 equ 0xF622   ; generated: label of common2x
+moveSpaceStation equ 0xE756   ; generated: label of common2x
+moveSunNPlanet equ 0xE748   ; generated: label of common2x
+mult_b_c_msb equ 0xD973   ; generated: label of common2x
+normalize_position_vector equ 0xD113   ; generated: label of common2x
 placeCrossHairPrintDistance equ 0xC03D   ; generated: label of common2x
 printBoardedByMessage equ 0xC880   ; generated: label of common2x
 printCharAtLocationXY equ 0xC3A9   ; generated: label of common2x
@@ -122,15 +125,15 @@ storePresPlanetY equ 0xCF4C   ; generated: label of common2x
 sub_4622 equ 0xC522   ; generated: label of common2x
 text_rng equ 0xC4E6   ; generated: label of common2x
 todoActiveSlots equ 0xCF57   ; generated: label of common2x
-todoDrawExplosions equ 0xE788   ; generated: label of common2x
+todoDrawExplosions equ 0xE78D   ; generated: label of common2x
 todoLaserVar3 equ 0xCF5A   ; generated: label of common2x
-todoOverheating equ 0xE716   ; generated: label of common2x
-todoSunRadius equ 0xE68C   ; generated: label of common2x
-todo_CleanScanCounter equ 0xE428   ; generated: label of common2x
+todoOverheating equ 0xE71B   ; generated: label of common2x
+todoSunRadius equ 0xE691   ; generated: label of common2x
+todo_CleanScanCounter equ 0xE427   ; generated: label of common2x
 todo_SomethingwithDigits equ 0xC0C1   ; generated: label of common2x
-todo_parseEdges equ 0xDC69   ; generated: label of common2x
+todo_parseEdges equ 0xDC68   ; generated: label of common2x
 todo_stringpointer equ 0xC598   ; generated: label of common2x
-todoclearCounter equ 0xF277   ; generated: label of common2x
+todoclearCounter equ 0xF27E   ; generated: label of common2x
 tokenToPrint equ 0xC9B0   ; generated: label of common2x
 txt_hpos equ 0xCF4D   ; generated: label of common2x
 ; Elite (Amstrad CPC) COMMONXX.BIN, stock build: generated by tools/disasm_stock.py
@@ -751,6 +754,35 @@ transferBuffertoScreen:
     push bc
     push de
     push hl
+    IFDEF DIRECT_DRAW
+    jp transferDirectTail               ; direct_draw.asm: nothing to copy, flip
+glueFreeA:                              ; the old copy loop (176 bytes): holds the flip latch below, the rest is free for resident code
+; A flip writes the new start address, but the video chip takes it only at the next frame start. The next clear must not touch the screen bank that is still on show. In flight the
+; scanner and indicator work after the flip takes far longer than a frame; the title, the death and the tunnel loops clear at once, so clearViewDirect waits here.
+dbPend:                                 ; 1 from the flip (dbFlip6, bank 6) until the first interrupt that sees the vertical sync
+    db 0
+dbVsyncHook:                            ; setDashboardInks (the vsync interrupt) jumps here instead of running its first two instructions
+    xor a
+    ld (framecounterNStack),a
+    ld (dbPend),a
+    jp setDashboardInksResume
+dbWaitLatch:                            ; at most 8 interrupts (26 ms), so that a missing vsync cannot hang the game
+    ld a,(dbPend)
+    and a
+    ret z
+    ld b,8
+    ei
+dbwLoop:
+    halt
+    ld a,(dbPend)
+    and a
+    ret z
+    djnz dbwLoop
+    ret
+glueFreeA2:
+    DS 176 - (glueFreeA2 - glueFreeA)
+    ASSERT $ == glueFreeA + 176, "the old copy loop was 176 bytes"
+    ELSE
     ld hl,0xA000
     ld de,SCREEN
     ld a,0x10
@@ -792,6 +824,7 @@ tfScrMemNextLine:
     pop de
     pop bc
     jp dbFlipTail                       ; 128K build: pop af, then flip the screens (dbFlip6 in bank 6) and return
+    ENDIF
 tbmLoopCounter:
     db "O"
 ; Redraw the dashboard if the screen's first byte is not 0x0F, i.e. the dashboard is not yet on screen
@@ -908,6 +941,12 @@ unusedViewBorderCol:
     ENDIF
 ; Clear the whole screen bitmap to 0x0F0F by pushing words down from &C000, keeping SP in clsSP
 ClearBitmap:
+    IFDEF DIRECT_DRAW
+    jp clearViewDirect                  ; direct_draw.asm: clears the view in the draw screen bank
+    nop                                 ; (the 4 bytes of ld (clsSP),sp)
+glueFreeB:                              ; the old body, 31 bytes, free for resident code
+    DS 31
+    ELSE
     ld (clsSP),sp
     ld sp,0xC000
     ld de,0x0F0F
@@ -919,6 +958,7 @@ LAB_ram_1ffd:
     djnz LAB_ram_1ffd
     ld sp,(clsSP)
     ret
+    ENDIF
 clsSP:
     db "O",0xDF
 cloakTick:
@@ -1003,6 +1043,13 @@ goBoardByMessage:
     jp loc_1CC2
 ; Draw the border of the 3D viewport: top and bottom lines filled, then the left and right edge pixels
 drawViewportFrame:
+    IFDEF DIRECT_DRAW
+    jp drawViewportFrameDirect          ; direct_draw.asm
+    nop
+    nop
+glueFreeC:                              ; the old body, 37 bytes, free for resident code
+    DS 37
+    ELSE
     ld a,0xFF
     ld de,0xA002
     ld bc,0x003C
@@ -1027,6 +1074,7 @@ dvwpfloop:
     inc hl
     djnz dvwpfloop
     ret
+    ENDIF
 ; Fill BC bytes starting at DE with A, preserving all registers
 FillmemoryRegionDEwithA:
     push bc
@@ -1106,8 +1154,13 @@ circle_run_down:
 CircleEntrypoint1:
     ld a,0x01
     ld (circlevar3),a
+    IFDEF DIRECT_DRAW
+    call directCircleSetup              ; direct_draw.asm: screen variant of the disc code (replaces xor a / ld (CirclewheretoDrawFlag),a)
+    nop
+    ELSE
     xor a
     ld (CirclewheretoDrawFlag),a
+    ENDIF
 CircleEntrypoint2:
     ld bc,(circleOffsetY)
     ld (storeCircleOffsetY1),bc
@@ -1657,13 +1710,22 @@ ce2func46lineinScreenMem:
     push bc
     ld b,a
     ld c,0xF8
+    IFDEF DIRECT_DRAW
+    call ddUpAddr                       ; direct_draw.asm: a start below the view is moved to line 127 (the screen has the dashboard and the gap there, the bitmap ended)
+    ELSE
     call cirGetScrAddr
+    ENDIF
     pop bc
     push bc
     ld (stack2),sp
+    IFDEF DIRECT_DRAW
+    call ddClampUp                      ; clamps the line count to lines 0-127 and leaves for ce2func49 when none is left (replaces dec b / inc b / jr z)
+    nop
+    ELSE
     dec b
     inc b
     jr z,ce2func49
+    ENDIF
     ld sp,hl
 ce2func47FillCompleteLinesScrMem:
     ld sp,hl
@@ -1731,13 +1793,22 @@ ce2func53:
     push bc
     ld b,a
     ld c,0xF8
+    IFDEF DIRECT_DRAW
+    call ddDownAddr                     ; direct_draw.asm: remembers the first line for the clamp
+    ELSE
     call cirGetScrAddr
+    ENDIF
     pop bc
     push bc
     ld (stack2),sp
+    IFDEF DIRECT_DRAW
+    call ddClampDown                    ; clamps the line count to lines 0-127 and leaves for ce2func56 when none is left (replaces dec b / inc b / jr z)
+    nop
+    ELSE
     dec b
     inc b
     jr z,ce2func56
+    ENDIF
 ce2func54FillScreenLineWithFF:
     ld sp,hl
     ld de,0xFFFF
@@ -2095,11 +2166,16 @@ cdr3:
     rlca
     rlca
     rlca
+    IFDEF DIRECT_DRAW
+    jp ddRowCheck                     ; direct_draw.asm: in the flight views the whole view, lines 0-127, as the bitmap's edge check allowed (the charts keep lines 2-125)
+    DS 6
+    ELSE
     cp 0x7E
     jr nc,cdr2
     cp 0x02
     jr c,cdr2
     ret
+    ENDIF
 ; Clip check for the left edge of a disc scanline: steps the address back one column and range-checks it
 circlecalcDetailsLeftSide:
     ld a,(CirclewheretoDrawFlag)
@@ -2229,8 +2305,14 @@ counter_colorsetting:
 flag_color0alternating:
     db 0x00
 setDashboardInks:
+    IFDEF DIRECT_DRAW
+    jp dbVsyncHook                      ; clears the flip latch too (dbPend, in the old copy loop); A = 0 on return
+    nop
+setDashboardInksResume:
+    ELSE
     xor a
     ld (framecounterNStack),a
+    ENDIF
     ld a,(Viewdirection)
     cp 0x04
     jr nc,changeAllInks
@@ -7560,8 +7642,13 @@ hullDraw:
     mapMain                             ; back to the draw configuration (the carry of the fill survives mapMain, the stack switch and the pop)
     ld sp,(hullSaveSP)
     pop iy
+    IFDEF DIRECT_DRAW
+    jp hullDrawTail                     ; DIRECT_DRAW: fillHullEntry only fetched the record; the fill runs here in bank 2 (hullDrawTail in direct_draw.asm)
+    nop                                 ; the old tail was one byte longer
+    ELSE
     ret nc
     jp todo_parseEdges                  ; carry: no record, wireframe
+    ENDIF
 bankCopy equ bankInit                   ; the first 20 bytes of the overlay on bankInit (lasersights128.asm): A = count, HL = source (window address in bank 6), DE = destination (resident)
 laserSightsHome equ bankInit + 20       ; the laser sights follow it (see lasersights128.asm)
     IFDEF SPAWN_VARIANCE
@@ -7648,7 +7735,12 @@ bankInitGo:
     IFDEF SPAWN_VARIANCE
     ld hl,STAGE+0x3000                  ; the spawn module (spawnmod.asm: code and table, 0x240 bytes at most) from a blank block to &4600
     ld de,0x4600
+    IFDEF DIRECT_DRAW
+    ASSERT DD_FILLIMG == 0x4600 + 0x0240, "the hull fill image must follow the spawn module that bankInit copies to &4600"
+    ld bc,0x0240 + DD_FILLSLOT          ; DIRECT_DRAW: the hull fill module's image (fillhull.asm) follows it, at DD_FILLIMG = &4840
+    ELSE
     ld bc,0x0240
+    ENDIF
     ldir
     ENDIF
     call fillInitEntry                              ; fillInit
@@ -8002,7 +8094,11 @@ titleNamePrint:
     inc hl
     jr titleNamePrint
 titleNameEnd:
+    IFDEF DIRECT_DRAW
+    ld hl,0x4042                    ; text row 1, column 1 on the screen: 8 pixel lines, 0x800 bytes apart
+    ELSE
     ld hl,0xA000 + 2 * 0x0100 + 2   ; text row 1, column 1 of the bitmap buffer: 8 pixel lines, 0x40 bytes apart
+    ENDIF
     ld c,8
 titleNameLine:
     ld b,60                         ; columns 1-30
@@ -8026,7 +8122,11 @@ titleNameBlue:
     ld (hl),a
     inc hl
     djnz titleNameBlue
+    IFDEF DIRECT_DRAW
+    ld de,0x0800 - 60
+    ELSE
     ld de,0x40 - 60
+    ENDIF
     add hl,de
     dec c
     jr nz,titleNameLine
@@ -8043,7 +8143,11 @@ titleNameBlue:
 ; trampolines (the old names CAS_xxx), which run the firmware on discStack in the off-screen bitmap's first lines (unused while docked) and restore SP afterwards.
 ; Registers and flags pass through unchanged (`ld sp` changes neither).
 ; Invariant: disc access only happens docked (FileMenu), when the off-screen bitmap is not drawn into; discSP is a single slot (the trampolines never nest).
+    IFDEF DIRECT_DRAW
+discStackTop equ 0xA600                 ; DIRECT_DRAW: the hull fill (fillhull.asm) lives from &A600 up, in flight only; the disc stack takes the 128 bytes below it (&A580-&A5FF)
+    ELSE
 discStackTop equ 0xA500
+    ENDIF
     ASSERT discStackTop > 0xA000 && discStackTop <= 0xA600, "the disc stack must lie in the first bitmap lines, below the parked firmware data at &A600"
 discSP:
     dw 0
@@ -8287,6 +8391,12 @@ missionsFlightTail:
     ENDIF
     ASSERT $ <= 0xA000
     DS 0xA000-$
+    IFDEF DIRECT_DRAW
+    INCLUDE "direct_draw.asm"
+    IFDEF PARTICLE_EXPLOSION
+    INCLUDE "explode.asm"
+    ENDIF
+    ENDIF
 ce2func63 equ 0x25D6   ; inside the instruction at 0x25D5 (patched or jumped into)
 ce2func74 equ 0x2688   ; inside the instruction at 0x2687 (patched or jumped into)
 loc_3A88 equ 0x3A88   ; inside the instruction at 0x3A87 (patched or jumped into)

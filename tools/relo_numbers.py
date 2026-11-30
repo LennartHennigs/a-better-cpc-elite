@@ -8,12 +8,12 @@ For every 4-digit hex literal in LO..HI in operand and `equ` positions of common
 The label table comes from assembling commonxx.asm (COMMONXX labels) with sjasmplus. Checks nothing by itself: run tools/check_src.sh / check_src128.sh afterwards.
 """
 import re
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from symfile import assemble  # noqa: E402
 d = Path(sys.argv[1])
 lo, hi = 0x3F60, 0x7D5D
 if "--lo" in sys.argv:
@@ -21,14 +21,9 @@ if "--lo" in sys.argv:
 if "--hi" in sys.argv:
     hi = int(sys.argv[sys.argv.index("--hi") + 1], 16)
 write = "--write" in sys.argv
-with tempfile.TemporaryDirectory() as tmp:
-    sym = Path(tmp) / "c.sym"
-    subprocess.run([str(Path.home() / ".local/bin/sjasmplus"), f"--sym={sym}", f"--raw={Path(tmp) / 'c.bin'}", str(d / "commonxx.asm")], capture_output=True, check=True)
-    names = {}
-    for l in sym.read_text().splitlines():
-        p = l.split()
-        if len(p) >= 3 and p[1] == "EQU":
-            names.setdefault(int(p[2], 16), []).append(p[0].rstrip(":"))
+names = {}
+for n, a in assemble(d / "commonxx.asm")[0].items():
+    names.setdefault(a, []).append(n)
 starts = sorted(a for a in names if lo - 64 <= a <= hi + 64)
 
 

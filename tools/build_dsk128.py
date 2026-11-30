@@ -22,7 +22,7 @@ import dskx  # noqa: E402
 import loading_label  # noqa: E402
 from dskx import sector_offsets  # noqa: E402
 from hide_files import hide_entries  # noqa: E402
-from symfile import read_sym  # noqa: E402
+from symfile import assemble  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "disks" / "Elite_UK_Firebird_cracked_trainer.dsk"
@@ -39,23 +39,13 @@ STAGE_FILL, STAGE_DATA = 0x0800, 0x1000          # offsets in COMMON2X (&C800, &
 
 def sliced(src, flags, lo_label, hi_label, base_addr):
     """Assemble SRC with FLAGS and slice lo_label..hi_label (labels from the symbol file); returns (address, bytes)."""
-    with tempfile.TemporaryDirectory() as tmp:
-        out, sym = Path(tmp) / "x.bin", Path(tmp) / "x.sym"
-        r = subprocess.run([str(SJASM), *flags, f"--raw={out}", f"--sym={sym}", str(SRC / src)], capture_output=True, text=True)
-        if r.returncode:
-            sys.exit(f"{src} {flags}: assemble failed\n{r.stdout[-400:]}")
-        labels = read_sym(sym, lo_label, hi_label)
-        return labels[lo_label], out.read_bytes()[labels[lo_label] - base_addr:labels[hi_label] - base_addr]
+    labels, raw = assemble(SRC / src, flags, wanted=(lo_label, hi_label))
+    return labels[lo_label], raw[labels[lo_label] - base_addr:labels[hi_label] - base_addr]
 
 
 def symbols(src, flags=()):
     """Assemble SRC (only for its symbol file) and return {label: address}."""
-    with tempfile.TemporaryDirectory() as tmp:
-        sym = Path(tmp) / "x.sym"
-        r = subprocess.run([str(SJASM), *flags, f"--raw={Path(tmp) / 'x.bin'}", f"--sym={sym}", str(SRC / src)], capture_output=True, text=True)
-        if r.returncode:
-            sys.exit(f"{src}: assemble failed\n{r.stdout[-400:]}")
-        return read_sym(sym)
+    return assemble(SRC / src, flags)[0]
 
 
 def spawn_module():
@@ -71,6 +61,13 @@ def spawn_module():
         blob = out.read_bytes()
     assert len(blob) <= 0x240, len(blob)
     print(f"spawn module: {len(blob)} of 576 bytes")
+    blob = blob.ljust(0x240, b"\0")
+    if re.search(r"^\s*DEFINE DIRECT_DRAW\b", (SRC / "config.inc").read_text(), re.M):      # DIRECT_DRAW: the hull fill module's image follows (bankInit copies 0x580 bytes to &4600, the module lands at &4840)
+        mod = (ROOT / "work/elite128/fillmod.bin").read_bytes()
+        slot = int(re.search(r"^DD_FILLSLOT\s+equ\s+(0x[0-9A-Fa-f]+)", (SRC / "direct_draw.inc").read_text(), re.M).group(1), 16)
+        assert len(mod) <= slot, f"fillmod.bin ({len(mod)} bytes) does not fit its {slot}-byte slot (DD_FILLSLOT in direct_draw.inc)"
+        print(f"hull fill module: {len(mod)} of {slot} bytes")
+        blob += mod.ljust(slot, b"\0")
     return blob
 
 
@@ -136,7 +133,7 @@ def main():
                 for off, blob in stage:
                     assert not any(new[PAGE + off:PAGE + off + len(blob)]), f"the window page is not blank at +{off:04X}"
                     new[PAGE + off:PAGE + off + len(blob)] = blob
-            h = dskx.overwrite_file(d, secs, first, f"{n}.BIN", new)
+            h = (dskx.replace_file if n == "COMMONXX" else dskx.overwrite_file)(d, secs, first, f"{n}.BIN", new)      # DIRECT_DRAW appends its routines at &A000: COMMONXX may need more blocks
             print(f"{n}.BIN: {len(new)} bytes written, header kept (load {h['load']:04X})")
             if n == "COMMON2X":      # the title music overlays 4 KB of this code block in RAM bank 7 (musiquex.asm): NOTMUSIC.BIN holds those bytes, loadNotMusique reads them back
                 slot = symbols("common2x.asm")["loc_604A"] - 0x4A - 0xC000

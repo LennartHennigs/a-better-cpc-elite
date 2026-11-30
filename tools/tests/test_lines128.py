@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""128K line routine with the exact clip (DIRECT_DRAW, src/elite128/direct_draw.asm ddClipLine): `SUB_ram_7c45` (a wire edge, pixels set in the high bit plane) for 600 lines and `drawLaserLine` (pixels cleared in the low plane) for 200, checked against the ideal line.
+
+usage (from work/xray, absolute script path):
+  PATH=$HOME/.local/bin:$PATH ~/.local/share/uv/tools/cpcxray/bin/python -I .../tools/tests/test_lines128.py disk/elite128.dsk
+At a handleEntitys stop in flight the view is cleared and a line is drawn from (H, L) to (D, E) with the sign bits in C, as the game passes them: x pixel = &7F -/+ magnitude (sign
+bit set: left), y pixel = &3F +/- magnitude (sign bit set: below). 100 lines have both ends on the view, 300 random lines with magnitudes up to 255, 200 are laser fire as `drawEnemyLaser`
+sets it up (a start point (255 - r, r) beyond the view, the end a gun vertex). Every pixel drawn on the view proper (x 8-247, y 1-126) must lie within two pixels of the ideal line; when
+the ideal line crosses it the drawn pixels must reach within three pixels of both of its ends, and when it does not, at most two pixels (a grazed corner) may be drawn.
+The stock clipper (the bitmap build too) fails this for about a fifth of the lines: it runs past the view and the pixels wrap to the other side. Prints `ALL OK` or `FAIL`.
+"""
+import asyncio
+import json
+import random
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from symfile import read_sym      # noqa: E402
+
+sym = read_sym(ROOT / "work/elite128/c128.sym", "handleEntitys", "ClearBitmap")
+_tmp = tempfile.mkdtemp(prefix="lines128_")      # c128.sym has only the common2x labels commonxx uses: assemble common2x for the line routine's (bank 7, loaded at &C000)
+subprocess.run(["sjasmplus", f"--sym={_tmp}/c2.sym", f"--raw={_tmp}/c2.bin", "common2x.asm"], cwd=ROOT / "src/elite128", check=True, capture_output=True)
+sym.update(read_sym(Path(_tmp) / "c2.sym", "drawLaserLine", "SUB_ram_7c45"))
+TRAP = 0x9F00
+DISK = sys.argv[1]
+rng = random.Random(7)
+LINES = []      # (H, L, D, E, C)
+for _ in range(100):
+    LINES.append((rng.randrange(0x78), rng.randrange(0x3F), rng.randrange(0x78), rng.randrange(0x3F), rng.randrange(16)))
+for _ in range(300):
+    LINES.append((rng.randrange(256), rng.randrange(256), rng.randrange(256), rng.randrange(256), rng.randrange(16)))
+for _ in range(200):
+    q, r = rng.randrange(4), rng.randrange(256)
+    LINES.append((255 - r, r, rng.randrange(0x78), rng.randrange(0x3F), ((~q) & 3) | (q << 2)))
+
+
+def ends(h, l, d, e, c):
+    """pixel coordinates of both ends: x = 127 -/+ magnitude (bit set: minus), y = 63 +/- magnitude (bit set: plus)"""
+    x1 = 127 + (-h if c & 2 else h)
+    y1 = 63 + (l if c & 1 else -l)
+    x2 = 127 + (-d if c & 8 else d)
+    y2 = 63 + (e if c & 4 else -e)
+    return x1, y1, x2, y2
+
+
+def clipped(x1, y1, x2, y2):
+    """Liang-Barsky against the view proper, x 8-246 (the stock plotter leaves out the right end of a line with equal x signs; columns 2-61), y 1-126 (the frame overdraws lines 0 and 127; the margin columns are not cleared between lines): the visible part or None"""
+    t0, t1 = 0.0, 1.0
+    dx, dy = x2 - x1, y2 - y1
+    for p, q in ((-dx, x1 - 8), (dx, 246 - x1), (-dy, y1 - 1), (dy, 126 - y1)):
+        if p == 0:
+            if q < 0:
+                return None
+        else:
+            t = q / p
+            if p < 0:
+                t0 = max(t0, t)
+            else:
+                t1 = min(t1, t)
+    if t0 > t1:
+        return None
+    return (x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy)
+
+
+def dist(px, py, x1, y1, x2, y2):
+    dx, dy = x2 - x1, y2 - y1
+    n = dx * dx + dy * dy
+    t = 0 if n == 0 else max(0, min(1, ((px - x1) * dx + (py - y1) * dy) / n))
+    return ((px - (x1 + t * dx)) ** 2 + (py - (y1 + t * dy)) ** 2) ** 0.5
+
+
+async def main():
+    bad = []
+    async with stdio_client(StdioServerParameters(command="cpcxray", args=["mcp", "--config", "config/cpc6128.toml"])) as (r, w):
+        async with ClientSession(r, w) as s:
+            await s.initialize()
+
+            async def c(n, a=None):
+                x = await s.call_tool(n, a or {})
+                t = "".join(getattr(i, "text", "") for i in x.content)
+                try:
+                    return json.loads(t)
+                except ValueError:
+                    return t
+
+            async def tap(key, hold=0.25, after=2.5):
+                await c("key_press", {"key": key})
+                await c("run", {"max_us": int(hold * 1e6), "timeout_s": 120})
+                await c("key_release", {"key": key})
+                await c("run", {"max_us": int(after * 1e6), "timeout_s": 120})
+
+            async def call(addr, **regs):
+                sp = (await c("registers_get"))["sp"] - 2
+                await c("memory_write", {"address": sp, "data": "%02X %02X" % (TRAP & 255, TRAP >> 8)})
+                await c("registers_set", {"values": {"sp": sp, "pc": addr, **regs}})
+                return await c("run", {"max_us": 2_000_000, "timeout_s": 60})
+
+            await c("disk_insert", {"drive": "A", "path": DISK})
+            await c("run", {"max_us": 4_000_000, "timeout_s": 60})
+            await c("type_text", {"text": 'RUN"ELITE128\n', "wait": False})
+            await c("run", {"max_us": 30_000_000, "timeout_s": 120})
+            await tap("n", 1.4, 6)
+            await tap("space", 1.4, 10)
+            await tap("1", 1.4, 14)           # launch
+            await c("breakpoint_add", {"address": sym["handleEntitys"], "kind": "pc"})
+            rep = await c("run", {"max_us": 10_000_000, "timeout_s": 60})
+            assert isinstance(rep, dict) and rep.get("reason") == "breakpoint", rep
+            await c("breakpoint_add", {"address": TRAP, "kind": "pc"})
+            jobs = [(n, ln, "SUB_ram_7c45") for n, ln in enumerate(LINES)] + [(n, ln, "drawLaserLine") for n, ln in enumerate(LINES) if n >= 400]
+            for n, (h, l, d, e, cc), entry in jobs:
+                await call(sym["ClearBitmap"])
+                await call(sym[entry], hl=(h << 8) | l, de=(d << 8) | e, bc=cc)
+                pix = []
+                for blk in range(8):
+                    v = bytes.fromhex((await c("memory_read", {"address": 0x4000 + 0x800 * blk, "length": 0x400}))["hex"])
+                    for row in range(16):
+                        y = blk + 8 * row
+                        for col in range(64):
+                            b = v[row * 64 + col]
+                            for k in range(4):
+                                if (b & (0x80 >> k)) if entry == "SUB_ram_7c45" else not (b & (0x08 >> k)):      # a wire pixel sets the high plane bit, a laser pixel clears the low plane bit of the &0F background
+                                    pix.append((col * 4 + k, y))
+                x1, y1, x2, y2 = ends(h, l, d, e, cc)
+                why = None
+                pix = [p for p in pix if 8 <= p[0] <= 247 and 1 <= p[1] <= 126]      # the view proper: the margins and the frame lines are the frame routine's
+                far = [p for p in pix if dist(p[0], p[1], x1, y1, x2, y2) > 2.0]
+                if far:
+                    why = f"{len(far)} pixels off the line, first {far[0]}"
+                cl = clipped(x1, y1, x2, y2)
+                if not why:
+                    if cl is None or (abs(cl[2] - cl[0]) < 2 and abs(cl[3] - cl[1]) < 2):
+                        if cl is None and len(pix) > 2:      # a line that grazes a corner may leave a pixel or two
+                            why = f"the line misses the view but {len(pix)} pixels were drawn"
+                    else:
+                        for ex, ey in ((cl[0], cl[1]), (cl[2], cl[3])):
+                            if not any(((p[0] - ex) ** 2 + (p[1] - ey) ** 2) ** 0.5 <= 3.0 for p in pix):
+                                why = f"nothing within 3 pixels of the visible end ({ex:.0f}, {ey:.0f})"
+                                break
+                if why:
+                    bad.append((n, (h, l, d, e, cc), (x1, y1, x2, y2), entry + ": " + why))
+    for n, args, e, why in bad[:12]:
+        print(f"FAIL line {n} HL/DE/C={args} ends {e}: {why}")
+    print(f"{len(jobs) - len(bad)} of {len(jobs)} drawings as the ideal line")
+    print("ALL OK" if not bad else "FAIL")
+    sys.exit(1 if bad else 0)
+
+
+asyncio.run(main())

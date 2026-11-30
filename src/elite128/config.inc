@@ -28,3 +28,25 @@ titleViewNames equ 0x6B80           ; and 16 bytes per name, zero terminated
     IFNDEF FLIP_NOWAIT
     DEFINE FLIP_NOWAIT
     ENDIF
+; The flight view is drawn straight into the draw screen bank (RAM bank 1 or 3 at &4000) instead of the off-screen bitmap at &A000 and the per-frame copy (branch direct-draw,
+; direct_draw.asm, fillhull.asm, docs/_128k_speedup.md): the clear, the frame, the line plotter, the characters, the discs, the Trumbles and the hull fill (from RAM bank 2) use screen
+; addresses. Comment the three lines out for the bitmap build (every file is then byte-identical to the build before the switch).
+    IFNDEF DIRECT_DRAW
+    DEFINE DIRECT_DRAW
+    ENDIF
+; Particle explosions (explode.asm, docs/_todo_notes.md): a killed ship stays for 13 frames as a growing cloud of dots instead of the one frame ring flash. Needs DIRECT_DRAW (the dots are
+; written into the screen bank). Remove the define for the ring flash only.
+    IFNDEF PARTICLE_EXPLOSION
+    DEFINE PARTICLE_EXPLOSION
+    ENDIF
+    IFDEF PARTICLE_EXPLOSION
+    IFNDEF DIRECT_DRAW
+    ASSERT 0, "PARTICLE_EXPLOSION needs DIRECT_DRAW: the dots are written into the screen bank"
+    ENDIF
+    ENDIF
+; Needs the spawn variance: the hull fill module's image rides in the block that bankInit copies for the spawn module (tools/build_dsk128.py).
+    IFDEF DIRECT_DRAW
+    IFNDEF SPAWN_VARIANCE
+    ASSERT 0, "DIRECT_DRAW needs SPAWN_VARIANCE: the hull fill module is staged behind the spawn module"
+    ENDIF
+    ENDIF

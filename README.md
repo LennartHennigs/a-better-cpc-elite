@@ -95,6 +95,8 @@ The stock game has few ship types and a quiet sky. This build fills it up, in th
 
 Besides the missions, the build has a few changes that make the game nicer to play. In the 64K build they are switches in the source (`docs/_build.md`, "Switches"), and `tools/check_src.sh` proves that without the switches the original bytes come back (apart from the CPC+ keyboard fix, which is always on). In the 128K build (`src/elite128`, `docs/_128k_version.md`) all of them are always on, there are no switches to set; a note marked **128K** says where it differs.
 
+- **Explosions as a cloud of dots (128K only, branch `direct-draw`).** A destroyed ship used to vanish in a one frame flash of rings. Now a cloud of sparks grows around it for about three seconds, like the explosions of the C64 and BBC versions (`PARTICLE_EXPLOSION` in `src/elite128/config.inc`; `docs/_todo_notes.md`).
+- **Faster frames, filled ships and all (128K only, branch `direct-draw`).** The 3D view is drawn straight into the screen instead of a buffer that was copied every frame: about 40 ms less per frame in the launch scene.
 - **Browse the ships on the "Press Space" screen.** "Cursor Left" and "Cursor Right", or the joystick, step the demo ship through eight hulls (Viper, Asp, Cobra Mk III, Fer-de-Lance, Sidewinder, Krait, Rock Hermit, Thargoid), so you can look at all of them (it only changes the demo ship, not the one you fly) (switch `TITLESEL`, in all three languages, on in the disks). In the English build the press-space screen shows the ship's name, in the ship colour, where the ELITE title stood. **128K:** all 29 hulls, drawn filled, with their names.
 - **A sight for each laser.** The pulse laser keeps the cross; the beam, military and mining lasers get their own sights (two bracketed bars, four diagonals, bars with a dot), as on the C64 and Atari ST, and there is no sight without a laser (`-DENHANCED`, `lasersights.asm`, all three languages). Not on the mission disk: the missions fill the free flight memory it would need (English only without `-DMISSIONS`). **128K:** always, with the missions too (it is an overlay copied over the boot code, so it needs no free flight memory; `src/elite128/lasersights128.asm`).
 - **Stars stay behind the planet and sun.** The stars used to be drawn over the planet and sun discs, so they shone through them. Now they only appear against empty space (switch `STAR_OCCLUDE`, in all three languages). Ships are still wireframes, so you see stars between their edges, as in the original. **128K:** yes.
@@ -167,7 +169,7 @@ The notes live in `docs/`, one file per topic (`docs/_*.md`); the main ones:
 - `docs/_missions_built.md` the implemented missions (spoilers), `docs/_missions.md` the research on the other versions (spoilers)
 - `docs/_savegame.md` the save format, `docs/_cheats.md` the trainer, save tools and the ship viewer
 - `docs/_open_questions.md` what is unverified, with how to settle it
-- `CHANGELOG.md` what changed and why, `TODO.md` what is open, `CLAUDE.md` working notes for the tooling
+- `VERSIONS.md` the released disks, `CHANGELOG.md` what changed and why, `TODO.md` what is open, `CLAUDE.md` working notes for the tooling
 
 ## Credits and sources
 

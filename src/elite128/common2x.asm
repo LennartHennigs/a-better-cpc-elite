@@ -1,5 +1,9 @@
     INCLUDE "config.inc"
+    INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page (the 128K layout); the block below runs in RAM bank 7 at &C000
+peDrawAll equ 0xA49B   ; generated: label of commonxx
+peHold equ 0xA480   ; generated: label of commonxx
+peStart equ 0xA473   ; generated: label of commonxx
 bankCopy equ 0x98A6   ; generated: label of commonxx
 hullVertexBuf equ 0x9809   ; generated: label of commonxx
 mxBankFlight equ 0x9C83   ; generated: label of commonxx
@@ -785,7 +789,13 @@ GetAddressofChardef:
     ld h,a
 dcNextStep:
     push hl
+    IFDEF DIRECT_DRAW
+    xor a                               ; the view is the screen now: never the bitmap path
+    nop
+    nop
+    ELSE
     ld a,(flagWhichScreenToPrint)
+    ENDIF
     rla
     jr c,doDrawCharatBitmap
 doDrawChar0xc000:
@@ -854,7 +864,13 @@ smc_dcPatchAdr4:
     pop bc
     pop af
     inc hl
+    IFDEF DIRECT_DRAW
+    xor a
+    nop
+    nop
+    ELSE
     ld a,(flagWhichScreenToPrint)
+    ENDIF
     rla
     jr c,dcNextPixelline
     ld a,d
@@ -2642,7 +2658,11 @@ LAB_ram_5137:
     jr z,LAB_ram_51ae
     sub 0x20
     jp nz,LAB_ram_51e0
+    IFDEF PARTICLE_EXPLOSION
+    call peHold                         ; explode.asm: while the cloud lives this ends the entity's turn, else res 5,(ix+32)
+    ELSE
     res 5,(ix+32)
+    ENDIF
     ld (ix+30),a
     ld a,0xC0
     ld (ix+29),a
@@ -3590,9 +3610,6 @@ LAB_ram_57b2:
     pop bc
     ret
 LAB_ram_57bc:
-    push iy
-    call SUB_ram_761a
-    pop iy
     ld hl,(varCoordinate)
     add hl,hl
     ld b,0x1F
@@ -3608,6 +3625,9 @@ hullDrawResume:
     xor a
 LAB_ram_57d6:
     ld (varCoordinate),a
+    push iy                             ; the ship calculation table is built here, not when the hull is queued: the flush draws the queue far to near and the table holds only the ship built last
+    call SUB_ram_761a
+    pop iy
     ld a,0xFD
     ld (todoCounterNextVertice),a
     call parseFaces
@@ -5282,6 +5302,10 @@ scnShipsloop:
     ld a,(ix+34)
     and a
     jr z,notinScannerRange
+    IFDEF PARTICLE_EXPLOSION
+    bit 5,(ix+32)
+    jr nz,notinScannerRange             ; an exploding ship is no blip (its slot lives on for the cloud, explode.asm)
+    ENDIF
     ld a,(ix+1)
     cp 0x40
     jr nc,notinScannerRange
@@ -5459,6 +5483,12 @@ cirGetBMAdress:
     jr nz,cirGetScrAddr
 ; HL = byte address in the game bitmap for pixel (C,B); A = pixel number within the byte
 getByteAddressinBitmap:
+    IFDEF DIRECT_DRAW
+    ld a,b
+    call DD_SCRROW                      ; direct_draw.asm: the screen address of pixel line B, column 0
+    jr circgetPixelmaskinBitmap
+    DS 4
+    ELSE
     ld h,0x02
     ld l,b
     add hl,hl
@@ -5468,6 +5498,7 @@ getByteAddressinBitmap:
     add hl,hl
     add hl,hl
     add hl,hl
+    ENDIF
 circgetPixelmaskinBitmap:
     ld a,c
     srl a
@@ -5780,6 +5811,9 @@ todoDrawExplosions:
     ld a,(storeEntityEnergy1)
     and a
     ret z
+    IFDEF PARTICLE_EXPLOSION
+    call peDrawAll                      ; explode.asm: the dot clouds of the slots that are exploding
+    ENDIF
     ld ix,sEntityxlo
     ld b,0x08
 LAB_ram_688f:
@@ -5818,7 +5852,11 @@ LAB_ram_68c1:
     jr nz,LAB_ram_68c1
     ld a,(CirclePixelMask)
     ld (0x28B5),a
+    IFDEF PARTICLE_EXPLOSION
+    call peStart                        ; explode.asm: res 4,(ix+32), and the cloud starts
+    ELSE
     res 4,(ix+32)
+    ENDIF
 LAB_ram_68df:
     ld de,0x0027
     add ix,de
@@ -7921,6 +7959,14 @@ LAB_ram_7898:
     ld h,(ix+4)
     sbc hl,de
     ret nc
+    bit 2,(ix+38)                       ; a station accepts the approach 0x30 earlier along z (x, y unchanged): the hull is still drawn in the frame that docks, no empty frame before the tunnel
+    jr z,tsgZ
+    ld a,e
+    add a,0x30
+    ld e,a
+    jr nc,tsgZ
+    inc d
+tsgZ:
     and a
     ld l,(ix+6)
     ld h,(ix+7)
@@ -8405,9 +8451,14 @@ LAB_ram_7c46:
     and d
     inc a
     ret z
+    IFDEF DIRECT_DRAW
+    jp DD_CLIPLINE                      ; direct_draw.asm: clips the line to the view exactly (flight views), then pushes DE, HL, BC and goes on at ddClipCont
+    ELSE
     push de
     push hl
     push bc
+    ENDIF
+ddClipCont:                             ; where ddClipLine (direct_draw.asm, bank 2) goes on: it jumps here through an equ line that sync_equs.py keeps
     ld a,c
     and 0x0C
     ld b,a
@@ -8554,11 +8605,18 @@ smc_md1_patchcommands:
     ld (dvgetscrbyte),a
     ld (dh2SetnextByteadr),a
     ld a,d
+    IFDEF DIRECT_DRAW
+    ld (DD_YSADD8),a                    ; the y step lives in direct_draw.asm (DD_YSTEP) and is patched there
+    ld (DD_YSADD40),a
+    ld a,e
+    ld (DD_YSINC),a
+    ELSE
     ld (smc_dvpatchadr5),a
     ld (smc_dhpatchadr6),a
     ld a,e
     ld (smc_dvpatchadr7),a
     ld (dh2nextPixellineBlock),a
+    ENDIF
     exx
     ld a,(flagDrawLaserline)
     and a
@@ -8582,11 +8640,18 @@ LAB_ram_7d54:
     inc l
 smc_md2_patchcommands:
     ld a,h
+    IFDEF DIRECT_DRAW
+    ld (DD_YSADD8),a
+    ld (DD_YSADD40),a
+    ld a,l
+    ld (DD_YSINC),a
+    ELSE
     ld (dh1nextPixelline),a
     ld (dh3nextPixelline),a
     ld a,l
     ld (dh1nextPixellineBlock),a
     ld (dh3nextPixellineBlock),a
+    ENDIF
     ld a,d
     ld (dh1RotatePixmask+1),a
     ld (dh3RotatePixmask+1),a
@@ -8885,6 +8950,11 @@ getPixelAddrrEntrypoint1:
     sub c
 getPixelAddrrEntrypoint2:
     ld c,b
+    IFDEF DIRECT_DRAW
+    call DD_SCRROW                      ; A = pixel line
+    jr $ + 7                            ; over the padding that keeps the stock addresses
+    DS 5
+    ELSE
     ld h,0x02
     ld l,a
     add hl,hl
@@ -8894,6 +8964,7 @@ getPixelAddrrEntrypoint2:
     add hl,hl
     add hl,hl
     add hl,hl
+    ENDIF
     ld a,c
     srl a
     srl a
@@ -9075,6 +9146,11 @@ dvRotatePixmask:
 dvgetscrbyte:
     inc l
 dvscrgetnextline:
+    IFDEF DIRECT_DRAW
+    call DD_YSTEP
+    jr drawVerticals
+    DS 4
+    ELSE
     ld a,l
 smc_dvpatchadr5:
     add a,0x40
@@ -9083,6 +9159,7 @@ smc_dvpatchadr5:
 smc_dvpatchadr7:
     inc h
     jr drawVerticals
+    ENDIF
 drawHorizontals:
     ld a,(hl)
     or c
@@ -9093,6 +9170,10 @@ drawHorizontals:
     add a,b
     ld e,a
     jr nc,dh1RotatePixmask
+    IFDEF DIRECT_DRAW
+    call DD_YSTEP
+    DS 4
+    ELSE
     ld a,l
 dh1nextPixelline:
     add a,0x40
@@ -9100,6 +9181,7 @@ dh1nextPixelline:
     jr nc,dh1RotatePixmask
 dh1nextPixellineBlock:
     inc h
+    ENDIF
 dh1RotatePixmask:
     rrc c
     jr nc,drawHorizontals
@@ -9126,6 +9208,11 @@ dh2RotatePixmask:
 dh2SetnextByteadr:
     inc l
 dh2nextPixelline:
+    IFDEF DIRECT_DRAW
+    call DD_YSTEP
+    jr drawHorizontalsPixelbyte2
+    DS 4
+    ELSE
     ld a,l
 smc_dhpatchadr6:
     add a,0x40
@@ -9134,6 +9221,7 @@ smc_dhpatchadr6:
 dh2nextPixellineBlock:
     inc h
     jr drawHorizontalsPixelbyte2
+    ENDIF
 gotodrawHPB3:
     ld a,c
     cpl
@@ -9148,6 +9236,10 @@ drawHorizontalsPixelbyte3:
     add a,b
     ld e,a
     jr nc,dh3RotatePixmask
+    IFDEF DIRECT_DRAW
+    call DD_YSTEP
+    DS 4
+    ELSE
     ld a,l
 dh3nextPixelline:
     add a,0x40
@@ -9155,6 +9247,7 @@ dh3nextPixelline:
     jr nc,dh3RotatePixmask
 dh3nextPixellineBlock:
     inc h
+    ENDIF
 dh3RotatePixmask:
     rrc c
     jr c,drawHorizontalsPixelbyte3

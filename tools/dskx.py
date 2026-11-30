@@ -235,20 +235,37 @@ def add_file(d, secs, first, name, ext, data, load):
     return add_payload(d, secs, first, name, ext, payload, -(-len(payload) // 128))
 
 
-def overwrite_file(d, secs, first, name, new):
+def overwrite_file(d, secs, first, name, new, grow=False):
     """Replace the contents of the existing file `name` (NAME.EXT) in the image bytes `d` with `new`, keeping its AMSDOS header and record padding.
-    Exits when the header length differs from len(new). Returns the parsed header."""
+    Exits when the header length differs from len(new), unless grow=True: then a longer `new` is accepted as long as it fits the blocks the file already owns (the header
+    length and checksum and the record count of the last directory extent are updated). Returns the parsed header."""
+    exts = find_extents(d, secs, first, name)
     slots, total = [], 0
-    for _, off, blocks in find_extents(d, secs, first, name):
+    for _, off, blocks in exts:
         total += d[off + 15] * 128
         for b in blocks:
             for s in (0, 1):
                 slots.append(_half_pos(secs, first, b * 2 + s))
-    hdr = bytes(d[slots[0]:slots[0] + 128])
-    h = amsdos_header(hdr)
-    if h is None or h["length"] != len(new):
-        raise SystemExit(f"{name}: header length {h and h['length']} != built length {len(new)}")
-    data = hdr + bytes(new)
+    hdr = bytearray(d[slots[0]:slots[0] + 128])
+    h = amsdos_header(bytes(hdr))
+    if h is None:
+        raise SystemExit(f"{name}: no AMSDOS header")
+    if h["length"] != len(new):
+        if not grow:
+            raise SystemExit(f"{name}: header length {h['length']} != built length {len(new)}")
+        if len(new) < h["length"] or 128 + len(new) > len(slots) * 512:
+            raise SystemExit(f"{name}: built length {len(new)} does not fit the {len(slots) * 512 - 128} bytes the file owns (header length {h['length']})")
+        records = -(-(128 + len(new)) // 128)
+        last = exts[-1][1]
+        if d[last + 15] + records - total // 128 > 128:
+            raise SystemExit(f"{name}: the last extent cannot take {records - total // 128} more records")
+        hdr[24:26] = struct.pack("<H", len(new))
+        hdr[64:67] = struct.pack("<I", len(new))[:3]
+        hdr[67:69] = struct.pack("<H", sum(hdr[:67]) & 0xFFFF)
+        d[last + 15] += records - total // 128
+        total = records * 128
+        h = amsdos_header(bytes(hdr))
+    data = bytes(hdr) + bytes(new)
     data += b"\0" * (total - len(data))
     for k, off in enumerate(slots):
         chunk = data[k * 512:(k + 1) * 512]
@@ -256,6 +273,22 @@ def overwrite_file(d, secs, first, name, new):
             break
         d[off:off + len(chunk)] = chunk
     return h
+
+
+def replace_file(d, secs, first, name, new):
+    """Like overwrite_file(grow=True), and when `new` no longer fits the blocks the file owns, the file is removed and added again with fresh blocks (the load and exec addresses of its
+    AMSDOS header are kept). Returns the parsed header. The re-added file has no attribute bits (not System/hidden): hide the image again afterwards (tools/hide_files.py)."""
+    exts = find_extents(d, secs, first, name)
+    pos = _half_pos(secs, first, exts[0][2][0] * 2)
+    h = amsdos_header(bytes(d[pos:pos + 128]))
+    owned = sum(len(blocks) for _, _, blocks in exts) * 1024
+    if h is None or 128 + len(new) <= owned:
+        return overwrite_file(d, secs, first, name, new, grow=True)
+    nm, ext = name.upper().split(".")
+    remove_file(d, secs, first, nm, ext)
+    payload = make_header(nm, ext, h["load"], len(new), h["exec"]) + bytes(new)
+    add_payload(d, secs, first, nm, ext, payload, -(-len(payload) // 128))
+    return dict(h, length=len(new))
 
 
 if __name__ == "__main__":

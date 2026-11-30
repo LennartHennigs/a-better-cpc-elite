@@ -4,6 +4,18 @@ Open work for the 128K build, cleaned up 2026-11-21 (first written 2026-11-20 by
 
 ## Open
 
+### Direct drawing (branch `direct-draw`)
+
+- [ ] Play-test in RVM and on a real CPC and CPC+: the flip latch (`dbWaitLatch`), tearing, the margins. cpcxray cannot show a CRTC race. Decide whether `DIRECT_DRAW` is on in `main`'s default build before merging.
+- [ ] **Station close up** (user, 2026-11-30): near the station the filled hull showed wrong angles and the last frame before docking was empty. Cause found and fixed: the fill clamped the vertices into the view (stock behaviour); a triangle with a clamped vertex is now clipped (`docs/_hull_clipping_plan.md`, `test_fillhull128.py`). The empty frame before the docking tunnel (screen recording, 2026-11-30) is bypassed: stations accept the approach 0x30 earlier along z (`TryScoopGood`), so the last frame still shows the station (`test_dock128.py` passes; docking at the top of the frame as before, after the reverted mid-frame call). Played in RVM by the user (2026-11-30): works. Kept as it is at +10% frame time in the closest frames (user, 2026-11-30).
+- [x] **Dock in RVM with a hull on screen** (done by the user in RVM, 2026-11-30: a dock and a launch looked right) (docking computer or by hand): `EnterStation` calls `drawDashboard`, which copies from the stash at `&AE00` when the byte at `&4000` is not `&0F`; in flight that stash holds the fill tables after the first hull draw. Only a stray pixel in column 0 of line 0 reaches it (the plotter clamps y; the frame restores the margin), so the risk is small, but cpcxray cannot dock (see `src/elite128/CLAUDE.md`).
+- [ ] Not tested yet: Trumble sprites near the bottom of the view (`scrLineDown` has no clamp), laser and ECM lines in game, the 10-minute soak (`test_soak128.py 10`).
+- [ ] **Fill clip, a one pixel seam (found in review, 2026-11-30):** a triangle without a clamped vertex may reach column 246 and row 126 (`VIEW_X1`, `VIEW_Y1`), a clipped one stops at column 245 and row 125 (`DD_CLIPX`, `DD_CLIPY`; the last row is dropped on purpose). Two triangles of one face on different paths can differ by a pixel at a shared vertex there. Not seen on screen. If it shows: make the stock limits 245 and 125 in the direct build (the asserts in `fillhull.asm` pin the relation).
+- [ ] Use the free space (`&A473-&A57F` is nearly full: the explosion cloud took 261 of its 269 bytes, 8 left (254 went to the hull fill's edge clip before: that could move into flight-only space with its own staging block, see `docs/_hull_clipping_plan.md`); about 224 bytes in the old copy loop, `ClearBitmap` and `drawViewportFrame`; flight-only `&BB05-&BFFF`) for the next features; more by computing the column and mask tables (about 0.75 KB) or moving the dashboard stash into bank 6.
+- [x] **Disc stack depth with `DIRECT_DRAW` (review, 2026-11-30, measured):** the stack is 128 bytes (`&A580-&A5FF`, the stock one had 256). With the block `&A473-&A57F` filled with a pattern, `test_filemenu128`'s catalogue, save and load left it untouched (no byte below `&A580` written). Other disc paths (`LISTSAVE`, the loader at launch) were not measured: the explosion code sits right below the stack now.
+- [ ] Frame routine: about 10 ms against 5 ms for the old one (`drawViewportFrameDirect`, mostly the margin stores); see the notes in `docs/_128k_speedup.md`.
+- [x] Line plotter overshoot in the flight views: `ddClipLine` clips exactly (2026-11-30, `docs/_direct_draw.md` "Line clip"); the clamp in `plotYStep` and the margin restore stay for the other views. Still open on `main` (the stock bug, `docs/_todo_notes.md`): the same bisection clip could go into `SUB_ram_7c45` there if bytes are found (437 bytes here). Open, and a `main` item (`docs/_todo_notes.md` "Line plotter overshoot", plan written 2026-11-30): the station entry distortion when docking (video 2026-11-30), which the clip does not explain; the user saw the stray line on the stock bitmap build too.
+
 ### Parity with `main`
 
 - [ ] **German and French:** the 128K build is English only (the biggest gap). Tied to "one codebase for all languages" under *Later*.
@@ -11,7 +23,7 @@ Open work for the 128K build, cleaned up 2026-11-21 (first written 2026-11-20 by
 
 ### Gameplay and content
 
-- [ ] **Spawn variance, what is left:** hostiles, asteroids and packs are done (`SPAWN_VARIANCE`, see *Done*). Open: traders (they have AI and need a destination first), a play test (does a ship, rock or pack from the side or behind feel right? the rocks' direction is cut to 26 headings, up to about 45 degrees off), `test_spawnvar128.py` into `run_all.py --emu128`. Notes: `docs/_ship_spawning.md` "Phase 2".
+- [ ] **Spawn variance, what is left:** hostiles, asteroids and packs are done (`SPAWN_VARIANCE`, see *Done*). Open: traders (they have AI and need a destination first), a play test (does a ship, rock or pack from the side or behind feel right? the rocks' direction is cut to 26 headings, up to about 45 degrees off). Notes: `docs/_ship_spawning.md` "Phase 2".
 - [ ] **Ship scanner (buy item, deferred):** a new equipment item; a key in flight shows the type name and `(H)` of the ship in the crosshair after 2 s. About 300 to 350 bytes (module in bank 6, hook in the `bankInit` overlay), 1.5 to 2 days, 128K only. Plan: `docs/_todo_notes.md` "Ship scanner (buy item)".
 
 ### Speed
@@ -25,13 +37,10 @@ Open work for the 128K build, cleaned up 2026-11-21 (first written 2026-11-20 by
 - [ ] **Played by hand:** the branch was tested with cpcxray scripts and soaks only; play it in an emulator that shows real timing (Virtual Retro) before calling it done.
 - [ ] **Coverage:** `tools/exec_in_data.py` has not been run from the title screen and the chart views as start states (old TODO item).
 - [ ] **Unexplained crash (2026-11-21):** an RVM state (`Untitled.rvmstate`, first one) showed bank 0 overwritten with repeating byte pairs, with interrupts off in a key-delay loop on the short range chart. The second state (S flicker) was not a crash. The first one is not reproduced; the S flicker fix does not obviously explain it.
-- [ ] **Run after the 2026-11-21 review fixes:** `test_order128.py` (now reads `c128.sym`) and `test_spawnvar128.py` were not run on the new build, and `test_filemenu128.py`'s new catalogue check was not seen failing with the old broken text hook (build with the raw descriptor once and confirm it fails).
+- [ ] **Run after the 2026-11-21 review fixes:** `test_order128.py` (now reads `c128.sym`) was not run on the new build (`test_spawnvar128` and `test_filemenu128` pass in `run_all.py --emu128`, 2026-11-30), and `test_filemenu128.py`'s new catalogue check was not seen failing with the old broken text hook (build with the raw descriptor once and confirm it fails).
 
 ### Tooling cleanups (from the /simplify pass, 2026-11-21)
 
-- [ ] `tools/check_moved_labels.py` only finds raw numbers that equal a moved stock address; add the opposite pass (a label used as a number, `ld bc,LABEL`, which turned `buf_7406` into `0xF30A`), filtering the real pointer families (`Colors*`, tables, buffers, `gfx*`), and drop the one-off note in `src/elite128/CLAUDE.md`.
-- [ ] One shared `tools/sjasm.py` (assemble to a temp dir, return labels and bytes) instead of the six copies of the assemble-and-parse-`.sym` code (`cheat128.py`, `mk_viewer128.py`, `build_dsk128.py`, `check_moved_labels.py`, `relo_numbers.py`, `mk_showship.py`, `hullfill.py`).
-- [ ] Guard `main()` in `tools/mk_showship.py` with `__main__` so `mk_viewer128.py` can reuse its ship lists and `blueprint()`.
 - [ ] `tools/cheat128.py --check` assembles four files per run, once from `check_src128.sh` and once from `build_dsk128.py` (a few seconds): take the stock symbols from `ship128.stock_image()` if it gets annoying.
 - [ ] Test speed (from the second /simplify pass): `test_ship_packs.py` makes about six MCP calls per hook call (a Z80 loop that appends the record addresses to a buffer would need 3 calls per type), reloads the snapshot and reassembles for every pack (load once, assemble the seven images in parallel), and `test_parked_save128.py` saves a 128K snapshot per step to look at 3 KB (`memory_read` of `&A600-&BFFF` is enough). The shared cpcxray harness item above covers the copied `c()`, `call()`, `snap()`, `key()` and `typ()` helpers.
 - [ ] Generate the 128K address row and the keys into the tokenised programs at build time instead of pasting and checking (`cheat128.py --write` already makes the paste one command).
@@ -44,7 +53,7 @@ Open work for the 128K build, cleaned up 2026-11-21 (first written 2026-11-20 by
 ## Later, from the plan (outside the repo)
 
 - [ ] **One codebase for all languages** (`lang/<xx>/strings.txt`, a build-time tokenizer, byte-exact gates for English, German and French; 128K per language from banks 4-6). Large.
-- [ ] **Particle explosions** (`-DPARTICLE_EXPLOSION`, compile switch, off = today's behaviour; plan only) and **the 11 original BBC ships** as optional flags: the C64/BBC particle clouds in a bank 6 module behind a far-call stub, replacing the 15 rings. [full text](docs/_todo_notes.md#particle-explosions)
+- [ ] **Particle explosions, what is left:** phase 1 is built and on (`PARTICLE_EXPLOSION`, `explode.asm`, see *Done*). Open: clouds at the vertices of the ship (phase 2: project the dying ship each frame, `todo_parseVertices`), the cloud following the view while the player turns, bigger dots close up, the Constrictor, station and escape pod kills, a missile hitting a dying ship during its cloud (the scanner and `laserHit` skip it already). And **the 11 original BBC ships** as optional flags. [full text](docs/_todo_notes.md#particle-explosions)
 
 ## Deferred
 
@@ -63,6 +72,8 @@ Wanted, but not now (the work-around holds).
 
 ## Done
 
+- [x] **Particle explosions, phase 1 (2026-11-30, played by the user, star colour liked):** `PARTICLE_EXPLOSION` in `config.inc`, `src/elite128/explode.asm` and three hooks in `common2x.asm`; a killed ship is held 13 frames as a cloud of 8 to 56 dots (`tools/tests/test_explode128.py`, in `run_all --emu128`, all four quadrants). Switch off = the previous disk, byte for byte. See the open item for phase 2.
+- [x] **Tooling clean-up (2026-11-30):** `symfile.assemble(src, flags)` (labels and raw image from a temp dir) replaces the assemble-and-parse copies in `cheat128.py`, `build_dsk128.py` (`sliced`, `symbols`), `check_moved_labels.py`, `relo_numbers.py`, `mk_showship.py`, `mk_viewer128.py` and `hullfill.py` (`build/elite128.dsk` is byte-identical before and after); `mk_showship.py` runs `main()` only as a script; `check_moved_labels.py` also flags a moved label loaded into BC or an 8 bit register (none today). Left: the `gen_equs.py` and `relabel.py` assemblers have other signatures.
 - [x] **Real docking checked (2026-11-22, by the user in play):** docked both with the docking computer and by hand on the 128K build; the screen after docking was fine (no flight frame with noise, no status-page problem). That closes the open item from the cpcxray jump into `EnterStation` (2026-11-21), whose noise screen was an artefact of jumping in. The gauge panels after the next launch were not reported separately; if they ever show noise, it is a new report (`tools/tests/test_dock128.py` was never written).
 - [x] **Trainer effects played on the 128K build (2026-11-22, by the user):** energy bomb, cargo (unlimited hold), one-hit kills and the other cheats work in flight, and docking with the docking computer works too. The trainer asks "Docking computer?" now (flag at save offset 56 of the default commander; `test_tools128.py` checks it, and the 64K disk gave the same bytes in a scratch run).
 - [x] **Laser sights 3.6 ms cheaper (2026-11-21):** two-line data for the pulse and military sights, `2 + (index & 1)` lines, offset `4 * (2 * index + index / 2)`; pixel-identical, `handleLaser` to the transfer 11.4 -> 7.8 ms (`lasersights128.asm`, see `CHANGELOG_128K.md`).

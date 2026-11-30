@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import cheat128  # noqa: E402
+from symfile import assemble  # noqa: E402
 
 B128 = os.environ.get("BUILD") == "128"
 SNA_FLIGHT = "output/flight128.sna" if B128 else "output/firebird_in_flight.sna"
@@ -23,7 +23,7 @@ def addresses():
     if not B128:
         return 0x5066, 0x728D + 16
     with tempfile.TemporaryDirectory() as d:
-        labels, img = cheat128.assemble(ROOT / "src/elite128/common2x.asm", d, "c2")
+        labels, img = assemble(ROOT / "src/elite128/common2x.asm")
     dock = labels["DockingSequence"] + 120
     assert img[dock - 0xC000] == 0xAF, "DockingSequence + 120 is not the xor a after the loop any more"
     return labels["handleEntitys"], dock

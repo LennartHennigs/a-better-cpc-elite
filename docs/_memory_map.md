@@ -77,6 +77,8 @@ rely on the interrupt pushing its return address below the buffer: with SP at `&
 
 ## Free space
 
+The room in every flight image and overlay, measured: `docs/_image_map.md` (`python3 -I tools/image_map.py --write docs/_image_map.md` after any change; the table below is the layout, its numbers go stale).
+
 | Region | Bytes | Free when | Used by |
 |---|---|---|---|
 | `&9D9E-&9FFF` (end of `COMMONXX`) | 610, of which `&9FFE-&9FFF` stack | flight time (cannot hold docked-only code: it is resident always) | mission vector table (`&9D9E`), launch hook and one flight image, up to `&9FFE` (an `ASSERT` checks it) |

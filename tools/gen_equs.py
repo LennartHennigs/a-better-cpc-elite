@@ -12,10 +12,13 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from symfile import COMMONXX_INCLUDES  # noqa: E402
+
 d = Path(sys.argv[1])
 write = "--write" in sys.argv
 FLAGS = {"commonxx": [], "largeaxx": [], "common2x": [], "musiquex": []}      # flags live in src/elite128/config.inc
-FILES = {"commonxx": ["commonxx.asm", "gaps.asm", "missions_flight.asm"], "largeaxx": ["largeaxx.asm"], "common2x": ["common2x.asm"], "musiquex": ["musiquex.asm"]}
+FILES = {"commonxx": ["commonxx.asm", *COMMONXX_INCLUDES], "largeaxx": ["largeaxx.asm"], "common2x": ["common2x.asm"], "musiquex": ["musiquex.asm"]}
 SJ = str(Path.home() / ".local/bin/sjasmplus")
 
 

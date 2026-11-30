@@ -11,29 +11,17 @@ usage: python3 -I tools/cheat128.py            print the DATA row and the key
        python3 -I tools/cheat128.py --check    exit 1 when src/cheats/CHEATB.ASC (line 830) or the 128K key in EDITSAVE.ASC, LISTSAVE.ASC or CONVSAVE.ASC is stale
 As a module: trainer_row() -> list of 13 addresses, save_key() -> 104 bytes, check() -> list of problems (empty = fine).
 """
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import elitekey  # noqa: E402
-from symfile import read_sym  # noqa: E402
+from symfile import assemble  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-SJASM = Path.home() / ".local/bin/sjasmplus"
 CHEATB = ROOT / "src/cheats/CHEATB.ASC"
 SAVE_TOOLS = [ROOT / "src/cheats" / f"{n}.ASC" for n in ("EDITSAVE", "LISTSAVE", "CONVSAVE")]      # the programs that carry the four build keys
 ROW_LINE = 830
-
-
-def assemble(src, tmp, name, flags=()):
-    """sjasmplus SRC (extra flags such as -DFL_1) into TMP -> (labels, raw image)"""
-    out, sym = Path(tmp) / f"{name}.bin", Path(tmp) / f"{name}.sym"
-    r = subprocess.run([str(SJASM), "--nologo", *flags, f"--raw={out}", f"--sym={sym}", str(src)], capture_output=True, text=True)
-    if r.returncode:
-        sys.exit(f"{src}: assemble failed\n{r.stdout[-400:]}")
-    return read_sym(sym), out.read_bytes()
 
 
 def cheatb_line(number):
@@ -53,9 +41,8 @@ def uk_row():
 
 
 def trainer_row():
-    with tempfile.TemporaryDirectory() as tmp:
-        stock, stock_img = assemble(ROOT / "src/elite/commonxx.asm", tmp, "stock")
-        files = {n: assemble(ROOT / f"src/elite128/{n}.asm", tmp, n) for n in ("commonxx", "common2x")}      # name -> (labels, image)
+    stock, stock_img = assemble(ROOT / "src/elite/commonxx.asm")
+    files = {n: assemble(ROOT / f"src/elite128/{n}.asm") for n in ("commonxx", "common2x")}      # name -> (labels, image)
     # a label's real definition: COMMON2X holds what moved to bank 7 (&C000 and up), COMMONXX has an equ copy of it
     where = {}
     for n, (lab, _) in files.items():
@@ -76,9 +63,7 @@ def trainer_row():
 
 
 def save_key():
-    with tempfile.TemporaryDirectory() as tmp:
-        _, img = assemble(ROOT / "src/elite128/largeaxx.asm", tmp, "largeaxx")
-    return elitekey.find_key(img)[1]
+    return elitekey.find_key(assemble(ROOT / "src/elite128/largeaxx.asm")[1])[1]
 
 
 def row_text(row):

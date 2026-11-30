@@ -4,32 +4,23 @@
 usage: python3 -I tools/check_moved_labels.py [--all]
 Assembles src/elite and src/elite128 (flags of the missions disk), pairs labels by name, and lists every label whose address differs. Then greps the 128K sources (code lines only,
 no `equ`, no comments, no SCREEN+/STAGE+ expressions) for 4-digit hex literals equal to the STOCK address of a moved label (or label+1..+3, the usual operand byte of a self-patched
-instruction) and prints file:line. A hit is a stale operand unless the number is an immediate that only looks like an address: check each. Exit 1 when there are hits.
+instruction) and prints file:line. A hit is a stale operand unless the number is an immediate that only looks like an address: check each. Also flags `ld bc,LABEL` / `ld a,LABEL` of a moved label (a number that was a label in the disassembly). Exit 1 when there are hits.
 """
 import re
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SJ = str(Path.home() / ".local/bin/sjasmplus")
+sys.path.insert(0, str(ROOT / "tools"))
+from symfile import assemble  # noqa: E402
 FLAGS = {"commonxx": ["-DENHANCED", "-DTITLESEL", "-DMISSIONS"], "largeaxx": ["-DENHANCED", "-DFIREBIRD", "-DMISSIONS"], "common2x": ["-DENHANCED", "-DTITLESEL", "-DMISSIONS"]}
 
 
 def syms(tree):
     out = {}
-    with tempfile.TemporaryDirectory() as tmp:
-        for f, flags in FLAGS.items():
-            sym = Path(tmp) / f"{f}.sym"
-            fl = flags if tree == "elite" else []      # the 128K tree gets its flags from config.inc
-            r = subprocess.run([SJ, *fl, f"--sym={sym}", f"--raw={Path(tmp) / (f + '.bin')}", str(ROOT / "src" / tree / f"{f}.asm")], capture_output=True, text=True)
-            if not sym.exists():
-                sys.exit(f"{tree}/{f}: assemble failed\n{r.stdout[-300:]}")
-            for l in sym.read_text().splitlines():
-                m = re.match(r"(\S+): EQU 0x([0-9A-Fa-f]+)", l)
-                if m:
-                    out[(f, m.group(1))] = int(m.group(2), 16)
+    for f, flags in FLAGS.items():
+        fl = flags if tree == "elite" else []      # the 128K tree gets its flags from config.inc
+        out.update({(f, n): a for n, a in assemble(ROOT / "src" / tree / f"{f}.asm", fl)[0].items()})
     return out
 
 
@@ -62,4 +53,15 @@ for src in sorted((ROOT / "src/elite128").glob("*.asm")):
                     hits += 1
                     break
 print(f"{hits} suspicious raw operands")
-sys.exit(1 if hits else 0)
+# The opposite case: a moved label used as a NUMBER (`ld bc,buf_7406` was a constant in the disassembly, it became 0xF30A when the label moved). BC and the 8 bit registers hold numbers,
+# HL, DE, IX, IY and SP are pointers in practice (checked 2026-11-30: no moved label is loaded into BC or an 8 bit register), so only the first group is flagged.
+byname = {n: (a, b) for (f, n), a in stock.items() if (b := new.get((f, n))) is not None and b != a and a >= 0x100}
+numbers = 0
+for src in sorted((ROOT / "src/elite128").glob("*.asm")):
+    for n, line in enumerate(src.read_text().split("\n"), 1):
+        m = re.match(r"\s*(?:\w+:\s*)?ld\s+(bc|[abcdehl]),\s*([A-Za-z_]\w*)\s*$", line.split(";")[0])
+        if m and m.group(2) in byname:
+            print(f"{src.name}:{n}: {line.split(';')[0].strip()}  <- label moved {hex(byname[m.group(2)][0])} -> {hex(byname[m.group(2)][1])}: a number here must be a literal")
+            numbers += 1
+print(f"{numbers} moved labels loaded as numbers")
+sys.exit(1 if hits or numbers else 0)
