@@ -1,6 +1,6 @@
 # Direct drawing for the 128K build: proposal, measurements, changes
 
-Branch `direct-draw` (local, not pushed), flag `DIRECT_DRAW` in `src/elite128/config.inc`. Written 2026-11-29. Details of the design: `docs/_128k_speedup.md` "Direct drawing".
+Flag `DIRECT_DRAW` in `src/elite128/config.inc`. Written 2026-11-29. Details of the design: `docs/_128k_speedup.md` "Direct drawing".
 
 ## Proposal
 

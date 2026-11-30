@@ -7,7 +7,7 @@ centre, a set x sign left of it). This model works on signed centre-relative int
 beyond an edge it moves that point onto the edge along the line, with the second coordinate found from the ratio of the increments in 8.8 fixed point times the excess over the
 edge (a 16-bit ratio and a 16-bit shift; an 8-bit shift saturates and is wrong for far points), then the test starts again. It is the idea of the clipper that Elite 3 has at the stock
 address of the routine (docs/_elite3_novosibirsk.md), written independently. Result on 600 random lines: every clipped end lies within 1.5 pixels of the ideal line and the lines
-that are rejected are exactly the ones the ideal clip rejects. Z80 version: `ddClipLine` in src/elite128/direct_draw.asm (branch direct-draw), four half-plane clips with a 7-fraction-bit rounded ratio, 474 bytes with data and 800 of
+that are rejected are exactly the ones the ideal clip rejects. Z80 version: `ddClipLine` in src/elite128/direct_draw.asm, four half-plane clips with a 7-fraction-bit rounded ratio, 474 bytes with data and 800 of
 800 test lines on the ideal line (the estimate of about 300 bytes was wrong; the saving needs the stock clip code, about 550 bytes, to be deleted: docs/_todo_notes.md).
 """
 import random

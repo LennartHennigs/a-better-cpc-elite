@@ -83,7 +83,7 @@ def main():
         base, end = labs["mxOverlayBase"], labs["mxOverlayEnd"]
         out.append(f"| {t} | {what} | `&{base:04X}` | {end - base} | **{OVL_END - end}** |")
     out.append("")
-    out.append("### 128K build (`src/elite128`, branch `direct-draw` with `DIRECT_DRAW` and `PARTICLE_EXPLOSION`)\n")
+    out.append("### 128K build (`src/elite128`, with `DIRECT_DRAW` and `PARTICLE_EXPLOSION`)\n")
     out.append("Flight images, limit 608 as in 64K (flags from `config.inc`, only `-DFL_x`):\n")
     out.append("| Image | Size | Room |\n|---|---|---|")
     for t, what, size, _, _ in image_sizes("src/elite128/commonxx.asm", []):

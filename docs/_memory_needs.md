@@ -13,7 +13,7 @@ Written 2026-11-30. The room that is left in every tail, flight image and overla
 | 128K | bank 2 permanent block `&A473-&A57F` | resident always, docked and in flight: 8 bytes left (explosion cloud) |
 | 128K | bank 2 flight-only `&A600-&BFFF` | holds the hull fill tables and module; `&BB05-&BFFF` is free in flight but overwritten by every dock and launch, so it needs an install-on-demand copy like `fillFetch` |
 | 128K | bank 6 (`&4000-&7FFF` through far calls) | modules with their own stack and pixel plot: about 2.3 KB of code space (hull fill, spawn rules); the data banks 4 to 6 have about 27 KB free for data only |
-| 128K | bank 7 (`common2x.asm`, `&C000-&FFFF`) | 50 bytes before `&FFFF`, hidden in configuration C0 and C6 |
+| 128K | bank 7 (`common2x.asm`, `&C000-&FFFF`) | 44 bytes before `&FFFF`, hidden in configuration C0 and C6 |
 | 128K | overlay on `bankInit` (256 byte slot) | laser sights, music hook, spawn stubs: 6 to 14 bytes left (`docs/_memory_map_128k.md`) |
 | 128K | glue (`commonxx.asm` up to `&9C80`) | 0 free; `glueFreeA/B/C` (about 156, 31 and 37 bytes) are free with `DIRECT_DRAW` |
 
@@ -40,7 +40,7 @@ Measured on 2026-11-30 (the generated map has the live figures):
 | Feature | Build | Need | Fit today |
 |---|---|---|---|
 | Particle explosions | 64K | about 250 bytes (the 128K module is 261, the plot into the linear bitmap is a little simpler); the ring routine (100 bytes, resident) can go, and its place can hold the three small hooks (about 90 bytes), which leaves about 170 for the cloud itself | English original (608) and enhanced (454): yes. German original (280): yes; German enhanced (174): barely; French: no (193 and 26). Missions and expanded: only the images 0 (299), P (194) and R (178) have 170; S, the packs and C and T do not, and the cloud must exist in every image |
-| Docking in the accepting frame | 64K | 7 bytes in bank 7 on 128K; the 64K `handleEntitys` has a different tail (to check where a call fits) | not looked at |
+| Station z margin for docking (no empty frame before the tunnel; done on the 128K build) | 64K | 13 bytes (`TryScoopGood`; the 64K routine has the same shape, not looked at) | not looked at |
 | Ship scanner (buy item) | 128K | 300 to 350 (estimate: bank 6 module plus a hook in the `bankInit` overlay) | bank 6 has room; the overlay slot has 6 to 14 bytes |
 | Clouds at the vertices of the ship (phase 2) | 128K | about 100 to 150 more (estimate) | the permanent block has 8 bytes: it needs the cloud moved to flight-only space with its own staging block |
 | The 11 original BBC ships | 128K | about 300 resident (23 byte headers and table entries) plus about 1.5 KB of vertices and 0.9 KB of fill records in banks (estimate, `docs/_todo_notes.md`) | the data fits in banks 4 to 6; the resident part needs the `bankInit` boot code (about 330 bytes) moved to the bitmap area |

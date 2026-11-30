@@ -4,7 +4,7 @@ Open work for the 128K build, cleaned up 2026-11-21 (first written 2026-11-20 by
 
 ## Open
 
-### Direct drawing (branch `direct-draw`)
+### Direct drawing
 
 - [ ] Play-test in RVM and on a real CPC and CPC+: the flip latch (`dbWaitLatch`), tearing, the margins. cpcxray cannot show a CRTC race. Decide whether `DIRECT_DRAW` is on in `main`'s default build before merging.
 - [ ] **Station close up** (user, 2026-11-30): near the station the filled hull showed wrong angles and the last frame before docking was empty. Cause found and fixed: the fill clamped the vertices into the view (stock behaviour); a triangle with a clamped vertex is now clipped (`docs/_hull_clipping_plan.md`, `test_fillhull128.py`). The empty frame before the docking tunnel (screen recording, 2026-11-30) is bypassed: stations accept the approach 0x30 earlier along z (`TryScoopGood`), so the last frame still shows the station (`test_dock128.py` passes; docking at the top of the frame as before, after the reverted mid-frame call). Played in RVM by the user (2026-11-30): works. Kept as it is at +10% frame time in the closest frames (user, 2026-11-30).

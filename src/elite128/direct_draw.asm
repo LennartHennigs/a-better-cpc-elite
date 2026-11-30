@@ -1,4 +1,4 @@
-; DIRECT_DRAW (branch direct-draw, docs/_128k_speedup.md): the flight view is drawn straight into the draw screen bank (bank 1 or 3 at &4000, the CPU's draw configuration C1/C3)
+; DIRECT_DRAW (docs/_128k_speedup.md): the flight view is drawn straight into the draw screen bank (bank 1 or 3 at &4000, the CPU's draw configuration C1/C3)
 ; instead of the linear off-screen bitmap at &A000 and the per-frame copy transferBuffertoScreen.
 ;
 ; Included by commonxx.asm behind `IFDEF DIRECT_DRAW`, at &A000 (the file grows by this code; &A000-&A3FF is free in flight once the bitmap is gone, and free when docked: the
