@@ -61,6 +61,10 @@ Local clones live under `work/` (untracked).
 
 Only `drawing_ships.html` was fetched (2026-11-09); the other rows are chosen from its link list and titles, so check a page before relying on it.
 
+## Other Elite versions
+
+- Elite 3 / Novosibirsk Elite (ZX Spectrum, Vladimir Kladov, 1992-93; the Elite Games pages `https://www.elite-games.ru/elite/novosib.shtml` and `e3kladov.shtml`, the package `e3novwin.rar`): `docs/_elite3_novosibirsk.md`. The package is third party and stays out of the repo.
+
 ## Tools
 
 - cpcxray (https://github.com/SerErris/cpcxray): tracing emulator that writes reassemblable sjasmplus source; MCP server.

@@ -6,6 +6,7 @@ Open work first, finished items at the bottom (section *Done*). `CLAUDE.md` keep
 
 ### Game and build
 
+- [ ] Elite 3, the Novosibirsk Elite (Vladimir Kladov, ZX Spectrum, 1992-93): decide which of its features are worth porting (ship interaction, Mineral Life, Alien Computer, Cobra Mk IV, the Space Wars campaign, Thargoid interception in hyperspace as an option) and unpack the game to see how they are coded: run `ELIT3NOV.TRD` in a Spectrum emulator, dump the memory after the title, diff against the skoolkit disassembly. Analysis so far: `docs/_elite3_novosibirsk.md` (the archive and the downloaded pages stay in `work/`, third party).
 - [ ] Line plotter draws 1 to 3 lines past the view (found 2026-11-29): in the default 128K build with wireframe forced it writes at `&9F80-&9FFD`, above the bitmap, where the mission flight images end; the bottom side (`&C000+`) is unchecked, the stock 64K game did not show it in four Cobra distances. Find the cause in the clipping of `SUB_ram_7c45`, then fix or guard. [full text](docs/_todo_notes.md#line-plotter-overshoot)
 - [ ] Ship packs (`docs/_ship_packs.md`): play through jumps and launches; try hiding the pack load; Boulder and Transporter do not fit yet; check role flags and kill values against the C64 table. [full text](docs/_todo_notes.md#ship-packs)
 - [ ] Added missions are English only (no translated texts; the mission disk is built from `src/elite` only). Suggested: German first, then French. [full text](docs/_todo_notes.md#added-missions-english-only)
