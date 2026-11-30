@@ -5,6 +5,7 @@ import tempfile
 from pathlib import Path
 
 SJASM = Path.home() / ".local/bin/sjasmplus"
+COMMONXX_INCLUDES = ("gaps.asm", "missions_flight.asm", "direct_draw.asm", "explode.asm")      # files INCLUDEd by src/elite128/commonxx.asm: their labels belong to commonxx (gen_equs.py, sync_equs.py)
 
 
 def read_sym(path, *wanted):

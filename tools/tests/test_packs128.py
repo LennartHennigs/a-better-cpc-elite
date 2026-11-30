@@ -9,13 +9,18 @@ import asyncio
 import json
 import os
 import sys
+from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from symfile import assemble      # noqa: E402
+
 JUMP_COUNTER, SYSTEM_SEED, MISSION, MISSION2, TRUMBLES = 0x38DA, 0x390D, 0x38FD, 0x38FE, 0x3905
 FLIGHT_ID = 0x9DBC
-RANDOM_SEED = 0xFA56      # storedRandomSeed (common2x.asm, bank 7 at &C000+)
+RANDOM_SEED = assemble(ROOT / "src/elite128/common2x.asm")[0]["storedRandomSeed"]      # a bank 7 label moves with every size change before it (it was hard-coded at &FA56)
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 10      # launches
 SEED0 = int(os.environ.get("SEED0", "0"))      # shifts the poked seeds (another set of packs)
 

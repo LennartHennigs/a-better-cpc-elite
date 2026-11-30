@@ -19,7 +19,7 @@ from mcp.client.stdio import stdio_client
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import cheat128  # noqa: E402
+from symfile import assemble  # noqa: E402
 
 B128 = os.environ.get("BUILD") == "128"
 SNA = "output/flight128.sna" if B128 else "output/firebird_in_flight.sna"
@@ -42,11 +42,11 @@ def build(pack):
     """-> ([(address, bytes) to write into the flight snapshot], {label: address}) with pack N's flight image: the changed bytes of the 64K build against the stock file, or the 128K image slice"""
     with tempfile.TemporaryDirectory() as d:
         if B128:
-            syms, raw = cheat128.assemble(ROOT / "src/elite128/commonxx.asm", d, "c", [f"-DFL_{pack}"])
+            syms, raw = assemble(ROOT / "src/elite128/commonxx.asm", [f"-DFL_{pack}"])
             lo, hi = syms["mxFlightBase"], syms["mxFlightEnd"]
             assert hi - lo <= 0x260, (pack, hi - lo)
             return [(lo, raw[lo - 0x1A40:hi - 0x1A40])], syms
-        syms, raw = cheat128.assemble(ROOT / "src/elite/commonxx.asm", d, "c", ["-DMISSIONS", f"-DFL_{pack}"])
+        syms, raw = assemble(ROOT / "src/elite/commonxx.asm", ["-DMISSIONS", f"-DFL_{pack}"])
         return [(lo, raw[lo - 0x1A40:hi - 0x1A40]) for lo, hi in patch_ranges(raw)], syms
 
 

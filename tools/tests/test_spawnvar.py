@@ -22,7 +22,7 @@ from mcp.client.stdio import stdio_client
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import cheat128  # noqa: E402
+from symfile import assemble  # noqa: E402
 
 TRAP = 0x9F00
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 60
@@ -70,7 +70,7 @@ async def main():
 
             for image in ("0", "1", "3", "C"):
                 with tempfile.TemporaryDirectory() as d:
-                    syms, raw = cheat128.assemble(ROOT / "src/elite/commonxx.asm", d, "c", FLAGS + ([f"-DFL_{image}"] if image != "0" else []))
+                    syms, raw = assemble(ROOT / "src/elite/commonxx.asm", FLAGS + ([f"-DFL_{image}"] if image != "0" else []))
                 print(f"-- image {image}: {syms['mxFlightEnd'] - syms['mxFlightBase']} bytes", flush=True)
                 await c("sna_load", {"path": "output/firebird_in_flight.sna"})
                 await c("run", {"max_us": 4_000_000, "timeout_s": 60})

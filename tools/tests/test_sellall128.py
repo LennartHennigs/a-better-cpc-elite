@@ -10,12 +10,17 @@ Inventory (&C942), where the menu has ended. Cases: A sells every good (hold emp
 import asyncio
 import json
 import sys
+from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from symfile import assemble      # noqa: E402
+
 DISK = sys.argv[1] if len(sys.argv) > 1 else "disk/elite128.dsk"
-INVENTORY = 0xC942
+INVENTORY = assemble(ROOT / "src/elite128/common2x.asm")[0]["Inventory"]      # a bank 7 label moves with every size change before it
 HOLD = [5, 0, 3, 0, 0, 7, 0, 1, 0, 0, 0, 2, 0, 0, 0, 4, 0]     # goods 0..16
 CASES = {"a_sells_all": ("a", HOLD, True), "a_empty_hold": ("a", [0] * 17, True), "x_leaves": ("x", HOLD, False)}
 
