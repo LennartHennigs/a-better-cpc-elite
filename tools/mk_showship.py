@@ -9,13 +9,15 @@ at +12 vertices, +14 edges, +16 faces; bounty +8; speed +6; energy +7; kill scor
 4-byte edges (distance, vertex a, vertex b, two face numbers as nibbles) and 4-byte faces (normal x y z magnitudes, signs in bits 7/6/5 of byte 3), see docs/_ship_packs.md.
 Stock hulls are cut out of work/bin_stock/COMMONXX.BIN, the extra ones from an assembly of src/elite/missions_ships.asm and missions_hull.asm.
 """
-import re
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from symfile import assemble  # noqa: E402
+
 SJASM = Path.home() / ".local/bin/sjasmplus"
 OUT = ROOT / "work/showship/ships.dat"
 ASC = ROOT / "src/cheats/SHOWSHPS.ASC"
@@ -36,15 +38,6 @@ EXTRA = [
     ("CONSTRICTOR", "shipdatConstrictor"),
 ]
 HULLS = ["GECKO", "COBRAMK1", "WORM", "MORAY", "MAMBA", "ADDER", "BOA", "BOULDER", "ANACONDA", "SHUTTLE"]
-
-
-def assemble(src, defines, org, tmp):
-    raw, sym = Path(tmp) / "o.bin", Path(tmp) / "o.sym"
-    r = subprocess.run([str(SJASM), *defines, f"--raw={raw}", f"--sym={sym}", str(src)], capture_output=True, text=True)
-    if r.returncode:
-        sys.exit(f"{src}: assemble failed\n{r.stdout[-600:]}")
-    syms = {m.group(1): int(m.group(2), 16) for m in re.finditer(r"^(\w+):\s+EQU\s+0x([0-9A-Fa-f]+)", sym.read_text(), re.M)}
-    return raw.read_bytes(), syms
 
 
 def blueprint(data, off, name):
@@ -92,10 +85,10 @@ def pack(name, bp):
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
-        stock_raw, stock_syms = assemble(ROOT / "src/elite/commonxx.asm", [], 0x1A40, tmp)
+        stock_syms, _ = assemble(ROOT / "src/elite/commonxx.asm")
         wrap = Path(tmp) / "extra.asm"
         wrap.write_text("".join(f"    DEFINE HULL_{h}\n" for h in HULLS) + f'    ORG 0x8000\n    INCLUDE "{ROOT}/src/elite/missions_ships.asm"\n    INCLUDE "{ROOT}/src/elite/missions_hull.asm"\n')
-        extra_raw, extra_syms = assemble(wrap, [], 0x8000, tmp)
+        extra_syms, extra_raw = assemble(wrap)
     stock_file = (ROOT / "work/bin_stock/COMMONXX.BIN").read_bytes()
     # the default build is the stock game byte for byte (check_src.sh), either file would do; the original binary is the reference
     ships = []
@@ -166,4 +159,5 @@ def write_program(n):
     print(f"wrote {ASC} ({len(LINES)} lines)")
 
 
-main()
+if __name__ == "__main__":
+    main()

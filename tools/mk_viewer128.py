@@ -11,12 +11,14 @@ blueprint header (kill score, bounty, speed, energy) as text, like the 64K viewe
 """
 import importlib.util
 import math
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from symfile import assemble  # noqa: E402
+
 OUT = ROOT / "work/viewer128"
 NFRAMES = 12
 FRAMESZ = 104
@@ -51,18 +53,8 @@ def extra_headers():
         wrap = Path(tmp) / "extra.asm"
         hulls = "".join(f"    DEFINE HULL_{h.upper()}\n" for h in PACK_NAMES)
         wrap.write_text(hulls + f'    ORG 0x8000\n    INCLUDE "{ROOT}/src/elite/missions_ships.asm"\n    INCLUDE "{ROOT}/src/elite/missions_hull.asm"\n')
-        raw, sym = Path(tmp) / "o.bin", Path(tmp) / "o.sym"
-        r = subprocess.run([str(Path.home() / ".local/bin/sjasmplus"), f"--raw={raw}", f"--sym={sym}", str(wrap)], capture_output=True, text=True)
-        if r.returncode:
-            sys.exit("extra hulls: assemble failed\n" + r.stdout[-400:])
-        img = raw.read_bytes()
-        out = {}
-        for line in sym.read_text().splitlines():
-            p = line.split()
-            if len(p) >= 3 and p[0].endswith(":") and p[0][:-1].startswith("shipdat"):
-                a = int(p[2], 16) - 0x8000
-                out[p[0][:-1]] = img[a:a + 23]
-    return out
+        labels, img = assemble(wrap)
+    return {n: img[a - 0x8000:a - 0x8000 + 23] for n, a in labels.items() if n.startswith("shipdat")}
 
 
 def ships():

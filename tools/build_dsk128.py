@@ -22,7 +22,7 @@ import dskx  # noqa: E402
 import loading_label  # noqa: E402
 from dskx import sector_offsets  # noqa: E402
 from hide_files import hide_entries  # noqa: E402
-from symfile import read_sym  # noqa: E402
+from symfile import assemble  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "disks" / "Elite_UK_Firebird_cracked_trainer.dsk"
@@ -39,23 +39,13 @@ STAGE_FILL, STAGE_DATA = 0x0800, 0x1000          # offsets in COMMON2X (&C800, &
 
 def sliced(src, flags, lo_label, hi_label, base_addr):
     """Assemble SRC with FLAGS and slice lo_label..hi_label (labels from the symbol file); returns (address, bytes)."""
-    with tempfile.TemporaryDirectory() as tmp:
-        out, sym = Path(tmp) / "x.bin", Path(tmp) / "x.sym"
-        r = subprocess.run([str(SJASM), *flags, f"--raw={out}", f"--sym={sym}", str(SRC / src)], capture_output=True, text=True)
-        if r.returncode:
-            sys.exit(f"{src} {flags}: assemble failed\n{r.stdout[-400:]}")
-        labels = read_sym(sym, lo_label, hi_label)
-        return labels[lo_label], out.read_bytes()[labels[lo_label] - base_addr:labels[hi_label] - base_addr]
+    labels, raw = assemble(SRC / src, flags, wanted=(lo_label, hi_label))
+    return labels[lo_label], raw[labels[lo_label] - base_addr:labels[hi_label] - base_addr]
 
 
 def symbols(src, flags=()):
     """Assemble SRC (only for its symbol file) and return {label: address}."""
-    with tempfile.TemporaryDirectory() as tmp:
-        sym = Path(tmp) / "x.sym"
-        r = subprocess.run([str(SJASM), *flags, f"--raw={Path(tmp) / 'x.bin'}", f"--sym={sym}", str(SRC / src)], capture_output=True, text=True)
-        if r.returncode:
-            sys.exit(f"{src}: assemble failed\n{r.stdout[-400:]}")
-        return read_sym(sym)
+    return assemble(SRC / src, flags)[0]
 
 
 def spawn_module():
