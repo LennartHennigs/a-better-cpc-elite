@@ -6,6 +6,7 @@ Open work first, finished items at the bottom (section *Done*). `CLAUDE.md` keep
 
 ### Game and build
 
+- [ ] Elite 3, the Novosibirsk Elite (Vladimir Kladov, ZX Spectrum, 1992-93): decide which of its features are worth porting (ship interaction, Mineral Life, Alien Computer, Cobra Mk IV, the Space Wars campaign, Thargoid interception in hyperspace as an option) and unpack the game to see how they are coded: run `ELIT3NOV.TRD` in a Spectrum emulator, dump the memory after the title, diff against the skoolkit disassembly. Analysis so far: `docs/_elite3_novosibirsk.md` (the archive and the downloaded pages stay in `work/`, third party).
 - [ ] Ship packs (`docs/_ship_packs.md`): play through jumps and launches; try hiding the pack load; Boulder and Transporter do not fit yet; check role flags and kill values against the C64 table. [full text](docs/_todo_notes.md#ship-packs)
 - [ ] Added missions are English only (no translated texts; the mission disk is built from `src/elite` only). Suggested: German first, then French. [full text](docs/_todo_notes.md#added-missions-english-only)
 - [ ] French "Statut Legal" is still long: it needs 4 padding bytes that print nothing, and no code in the French message table does (`docs/_my_changes.md`).
