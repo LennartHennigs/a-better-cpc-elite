@@ -308,9 +308,12 @@ ddLine:
 ; The exact line clip (flight views). The stock clipper (common2x.asm SUB_ram_7c45, the Spectrum's tuned approximation) sometimes lets a line run past the view: a few pixels past a
 ; column edge wrapped to the other side of the screen as stray stubs (laser fire, hull edges close to the station). SUB_ram_7c45 now jumps here in place of its first three pushes.
 ; In: HL = (x1, y1), DE = (x2, y2) projected magnitudes from the centre of the view, C = sign bits (0 y1, 1 x1, 2 y2, 3 x2; a set y sign is below the centre, a set x sign left of it).
-; A point is on the view when its x magnitude is below &80 and its y magnitude below &40. When both are, the line goes on untouched. Otherwise the points become pixel coordinates
-; (x = &7F -/+ magnitude, y = &3F +/- magnitude, held in quarter pixels), the segment is clipped to x 0-254, y 0-126 by Cohen-Sutherland with the intersections found by bisection (about ten halvings, no multiply
-; or divide), and the result is turned back into magnitudes and signs, so the stock code finds both ends on the view and draws the line as it is.
+; A point is on the view when its x magnitude is below &80 and its y magnitude below &40. When both are, the line goes on untouched. Otherwise the points become signed numbers from the
+; centre and the segment is clipped against four half planes in turn, y > 63, y < -63, x > 119, x < -119 (the 240 x 127 pixels of the view): a point beyond the edge, with the other
+; end on the right side of it, is moved onto the edge along the line; the other coordinate changes by (excess * span of that coordinate) / (span of the edge's coordinate), found as a ratio
+; in 7 fraction bits (a 16 by 16 division, then a 16 by 8 multiply, both rounded). Both ends beyond the same edge: nothing to draw. The result is turned back into magnitudes and signs, so
+; the stock code finds both ends on the view and draws the line as it is. The method is the idea of the clipper in Elite 3 (docs/_elite3_novosibirsk.md), written independently; tools/clip_model.py
+; is the model, tools/tests/test_lines128.py the check.
 ; Nothing left of the line: returns to the caller of SUB_ram_7c45. Out: DE, HL, BC pushed (as the stock code did) and a jump to ddClipCont. IX, IY and the alternate registers are kept.
     ASSERT $ == DD_CLIPLINE, "ddClipLine must sit at DD_CLIPLINE (direct_draw.inc): the jump in common2x.asm uses it"
 ddClipLine:
@@ -331,90 +334,82 @@ ddclPass:
     push bc
     jp DD_CLIPCONT
 ddclWork:
-    ld (ddIn),hl                        ; ddIn: y1, x1, y2, x2 (the stock order of the sign bits 0 to 3)
-    ld (ddIn + 2),de
+    ld a,l
+    ld (ddIn),a                         ; ddIn: magnitude and place in ddA of y1, x1, y2, x2
+    ld a,h
+    ld (ddIn + 2),a
+    ld a,e
+    ld (ddIn + 4),a
+    ld a,d
+    ld (ddIn + 6),a
     ld a,c
     xor 0x0A                            ; a set bit now means plus for all four: y below the centre, x right of it
     ld c,a
     ld hl,ddIn
-    ld de,ddP                           ; ddP: y1, x1, y2, x2 as words, in quarter pixels (so that the bisection stays on the line)
     ld b,4
 ddcwLoop:
-    ld a,(hl)
+    ld a,(hl)                           ; magnitude
+    inc hl
+    ld e,(hl)                           ; place: y1 +0, y2 +2 (the y words), x1 +4, x2 +6 (the x words)
     inc hl
     push hl
-    ld l,a                              ; L = magnitude
-    ld a,b
-    and 1
-    rrca
-    rrca
-    add a,0x3F                          ; B even (y): &3F, B odd (x): &7F, the centre
-    ld h,a
-    srl c
-    ld a,h
-    jr nc,ddcwMinus
-    add a,l
+    ld d,0
+    ld hl,ddA
+    add hl,de
+    ex de,hl                            ; DE = the word
     ld l,a
     ld h,0
-    rl h                                ; centre + magnitude, nine bits
-    jr ddcwStore
-ddcwMinus:
+    srl c
+    jr c,ddcwStore
+    xor a
     sub l
     ld l,a
     sbc a,a
-    ld h,a                              ; centre - magnitude, sign extended
+    ld h,a                              ; minus: the negative number
 ddcwStore:
-    add hl,hl
-    add hl,hl
     ld a,l
     ld (de),a
     inc de
     ld a,h
     ld (de),a
-    inc de
     pop hl
     djnz ddcwLoop
-    ld hl,ddP
-    ld de,ddP + 4
-    call ddClipEnd                      ; each end in turn, against the other
+    ld hl,ddA                           ; the y words, then the x words
+    ld de,ddA + 4
+    ld a,63
+    call ddAxis
     ret c                               ; nothing of the line is on the view
-    ld hl,ddP + 4
-    ld de,ddP
-    call ddClipEnd
+    ld hl,ddA + 4
+    ld de,ddA
+    ld a,119
+    call ddAxis
     ret c
-    ld hl,ddP                           ; back to magnitudes and signs
-    ld (ddPtr),hl
-    ld bc,0x0400                        ; B = four words, C collects the sign bits from the top
-ddcdLoop:
-    ld hl,(ddPtr)
+    ld hl,ddIn
+    ld b,4
+    ld c,0                              ; C collects the sign bits from the top
+ddcbLoop:
+    push hl
+    inc hl
+    ld e,(hl)
+    ld d,0
+    ld hl,ddA
+    add hl,de
     ld e,(hl)
     inc hl
-    ld d,(hl)
-    inc hl
-    ld (ddPtr),hl
-    ex de,hl                            ; HL = a coordinate in quarter pixels
-    ld a,b
-    and 1
-    ld d,a
-    ld e,0xFA                           ; DE = 4 * centre - 2: y &00FA, x &01FA, so that the shifts below round to the nearest pixel
-    or a
-    sbc hl,de
-    sra h
-    rr l
-    sra h
-    rr l                                ; HL = pixel - centre
-    bit 7,h
-    ld a,l
-    jr z,ddcdPlus
-    neg
-    and a                               ; carry clear: minus
-    jr ddcdAcc
-ddcdPlus:
+    ld d,(hl)                           ; DE = the coordinate
+    ld a,e
+    bit 7,d
     scf
-ddcdAcc:
+    jr z,ddcbAcc                        ; plus (carry set)
+    neg                                 ; the magnitude
+    and a                               ; minus (carry clear)
+ddcbAcc:
     rr c
+    pop hl
     push af                             ; the magnitude
-    djnz ddcdLoop
+    inc hl
+    inc hl
+    djnz ddcbLoop
     ld a,c
     rrca
     rrca
@@ -435,159 +430,226 @@ ddcdAcc:
     push bc
     jp DD_CLIPCONT
 
-ddClipEnd:                              ; HL -> a point, DE -> the other end: moves the point onto the view along the line; carry set when nothing of the line is on the view
-    ld b,6
-ddceLoop:
-    call ddOut
-    ld c,a
+ddAxis:                                 ; HL -> the two words of one coordinate (the a words), DE -> the two of the other (b), A = the limit: clips the line to -limit..limit in a; carry set when nothing is left
+    ld (ddLim),a
+    ld (ddAP),hl
+    ld (ddBP),de
+    call ddHalf                         ; beyond +limit
+    ret c
+    call ddNeg                          ; the other edge becomes +limit
+    call ddHalf
+    ret c
+ddNeg:                                  ; the two a words change sign (carry clear on return)
+    ld hl,(ddAP)
+    ld b,2
+ddnLoop:
+    xor a
+    sub (hl)
+    ld (hl),a
+    inc hl
+    ld a,0
+    sbc a,(hl)
+    ld (hl),a
+    inc hl
+    djnz ddnLoop
     and a
-    ret z                               ; on the view
-    ex de,hl
-    call ddOut
-    ex de,hl
-    and c
-    jr nz,ddceFail                      ; both beyond the same edge
-    ld a,c
-    neg
-    and c                               ; the lowest edge bit
-    push bc
-    push de
-    push hl
-    call ddBisect
-    pop hl
-    pop de
-    pop bc
-    djnz ddceLoop
-ddceFail:
-    scf
     ret
 
-ddOut:                                  ; HL -> a point (y word, x word, quarter pixels): A = outcode, bit 2 y < 0, bit 3 y > 126, bit 0 x < 0, bit 1 x > 254; keeps HL, BC, DE
-    push bc
-    push de
-    push hl
-    ld c,0
+ddOver:                                 ; HL = a signed number: carry when it is above the limit
+    ld a,(ddLim)
+    sub l
+    ld a,0
+    sbc a,h                             ; the high byte of limit - HL: negative when HL is above
+    rla
+    ret
+
+ddHalf:                                 ; clips the line to a <= limit: carry set when both ends are beyond it
+    ld hl,(ddAP)
     ld e,(hl)
     inc hl
     ld d,(hl)
     inc hl
-    bit 7,d
-    jr z,ddoY1
-    set 2,c
-    jr ddoX
-ddoY1:
-    ld a,d
-    cp 2
-    jr nc,ddoYBig                       ; y >= 512
-    cp 1
-    jr nz,ddoX
+    ld c,(hl)
+    inc hl
+    ld b,(hl)                           ; DE = a of end 0, BC = a of end 1
+    ex de,hl
+    call ddOver
+    sbc a,a
+    ld d,a                              ; D = &FF when end 0 is beyond
+    ld h,b
+    ld l,c
+    call ddOver
+    sbc a,a
+    ld e,a                              ; E = &FF when end 1 is beyond
+    xor d
+    jr nz,ddhCut
     ld a,e
-    cp 0xF9                             ; y >= 505: beyond 126 pixels
-    jr c,ddoX
-ddoYBig:
-    set 3,c
-ddoX:
+    add a,1                             ; both beyond: carry; none: no carry
+    ret
+ddhCut:
+    inc d
+    dec d
+    jr nz,ddhGo
+    ld hl,(ddAP)                        ; end 1 is the one beyond: make it end 0
+    call ddSwap2
+    ld hl,(ddBP)
+    call ddSwap2
+ddhGo:                                  ; end 0 beyond the edge (E), end 1 on the right side of it (F)
+    ld hl,(ddAP)
     ld e,(hl)
     inc hl
     ld d,(hl)
-    bit 7,d
-    jr z,ddoX1
-    set 0,c
-    jr ddoEnd
-ddoX1:
-    ld a,d
-    cp 4
-    jr nc,ddoXBig                       ; x >= 1024
-    cp 3
-    jr nz,ddoEnd
-    ld a,e
-    cp 0xF9                             ; x >= 1017: beyond 254 pixels
-    jr c,ddoEnd
-ddoXBig:
-    set 1,c
-ddoEnd:
-    ld a,c
-    pop hl
-    pop de
-    pop bc
-    ret
-
-ddSmall:                                ; HL = a signed difference: carry set when it is -1, 0 or 1
     inc hl
+    ld c,(hl)
+    inc hl
+    ld b,(hl)                           ; DE = Ea, BC = Fa
+    ld a,e
+    ld hl,ddLim
+    sub (hl)
+    ld (ddD),a                          ; the excess over the edge, a byte
+    ex de,hl
+    or a
+    sbc hl,bc
+    ld (ddDa),hl                        ; the span in a
+    ld hl,(ddBP)
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
+    inc hl
+    ld c,(hl)
+    inc hl
+    ld b,(hl)                           ; DE = Eb, BC = Fb
+    ld h,b
+    ld l,c
+    or a
+    sbc hl,de                           ; the span in b towards F
     ld a,h
-    and a
-    jr nz,ddsNo
+    rla
+    sbc a,a
+    ld (ddDir),a                        ; &FF when b has to decrease
+    jr z,ddhSpan
+    xor a
+    sub l
+    ld l,a
+    ld a,0
+    sbc a,h
+    ld h,a                              ; its size
+ddhSpan:
+    ld a,h
+    rra
     ld a,l
-    cp 3
-    ret
-ddsNo:
-    and a
-    ret
-
-ddBisect:                               ; HL -> a point beyond the edge A (a mask), DE -> the other end, which is on the right side of it: moves the point along the segment to within a quarter pixel of the edge
-    ld (ddMask),a
-    ld (ddPPtr),hl
+    rra
+    ld h,a
+    ld a,0
+    rra
+    ld l,a                              ; HL = span in b * 128
+    ld de,(ddDa)
     push de
-    ld de,ddL
-    ld bc,4
-    ldir
-    pop hl
-    ld de,ddH
-    ld bc,4
-    ldir
-ddbLoop:
-    ld hl,(ddH)
-    ld de,(ddL)
+    srl d
+    rr e
+    add hl,de                           ; + half the divisor, to round
+    pop de
+    ld a,h
+    ld c,l
+    ld hl,0
+    ld b,16
+ddhDiv:                                 ; A:C / DE: the ratio, 9 integer and 7 fraction bits, in A:C
+    sla c
+    rla
+    adc hl,hl
     or a
     sbc hl,de
-    call ddSmall
-    jr nc,ddbMid
-    ld hl,(ddH + 2)
-    ld de,(ddL + 2)
-    or a
-    sbc hl,de
-    call ddSmall
-    jr c,ddbDone
-ddbMid:
-    ld hl,(ddL)
-    ld de,(ddH)
+    jr nc,ddhBit
     add hl,de
-    sra h
-    rr l
-    ld (ddM),hl
-    ld hl,(ddL + 2)
-    ld de,(ddH + 2)
+    jr ddhNext
+ddhBit:
+    inc c
+ddhNext:
+    djnz ddhDiv
+    ld d,a
+    ld e,c                              ; DE = the ratio
+    ld a,(ddD)
+    ld b,a
+    ld hl,0
+    xor a
+    ld c,8
+ddhMul:                                 ; A:HL = excess * ratio
+    add hl,hl
+    rla
+    sla b
+    jr nc,ddhSkip
     add hl,de
-    sra h
-    rr l
-    ld (ddM + 2),hl
-    ld hl,ddM
-    call ddOut
-    ld hl,ddMask
-    and (hl)
-    ld de,ddH                           ; M is on the right side: it becomes the near end
-    jr z,ddbCopy
-    ld de,ddL                           ; beyond the edge: it becomes the far end
-ddbCopy:
-    ld hl,ddM
-    ld bc,4
-    ldir
-    jr ddbLoop
-ddbDone:
-    ld hl,ddH
-    ld de,(ddPPtr)
-    ld bc,4
-    ldir
+    adc a,0
+ddhSkip:
+    dec c
+    jr nz,ddhMul
+    ld bc,64
+    add hl,bc
+    adc a,0                             ; to round
+    sla l
+    rl h
+    rla                                 ; A:H = A:H:L / 128
+    ld l,h
+    ld h,a                              ; HL = the change of b
+    ex de,hl
+    ld hl,(ddBP)
+    ld c,(hl)
+    inc hl
+    ld b,(hl)
+    dec hl
+    ld a,(ddDir)
+    and a
+    jr z,ddhAdd
+    ld a,c
+    sub e
+    ld (hl),a
+    inc hl
+    ld a,b
+    sbc a,d
+    jr ddhPut
+ddhAdd:
+    ld a,c
+    add a,e
+    ld (hl),a
+    inc hl
+    ld a,b
+    adc a,d
+ddhPut:
+    ld (hl),a
+    ld hl,(ddAP)                        ; a becomes the limit
+    ld a,(ddLim)
+    ld (hl),a
+    inc hl
+    ld (hl),0
+    xor a                               ; carry clear
     ret
 
-ddP:        ds 8
-ddL:        ds 4
-ddH:        ds 4
-ddM:        ds 4                        ; also the input bytes (ddIn) before the bisection starts
-ddMask:     db 0
-ddPPtr:     dw 0
-ddPtr:      dw 0
-ddIn        equ ddM
+ddSwap2:                                ; HL -> two words: exchanges them
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
+    inc hl
+    ld c,(hl)
+    ld (hl),e
+    inc hl
+    ld b,(hl)
+    ld (hl),d
+    dec hl
+    dec hl
+    dec hl
+    ld (hl),c
+    inc hl
+    ld (hl),b
+    ret
+
+ddIn:       db 0, 0, 0, 4, 0, 2, 0, 6   ; magnitude, place in ddA: y1, x1, y2, x2 (the place bytes are constants)
+ddA:        ds 8                        ; y1, y2, x1, x2 as signed words, from the centre
+ddAP:       dw 0
+ddBP:       dw 0
+ddDa:       dw 0
+ddLim:      db 0
+ddD:        db 0
+ddDir:      db 0
 
 directDrawEnd:
     ASSERT directDrawEnd <= 0xA580, "direct_draw.asm runs into the docked disc stack (&A580-&A5FF, discStackTop &A600)"

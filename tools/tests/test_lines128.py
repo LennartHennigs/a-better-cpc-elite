@@ -6,7 +6,7 @@ usage (from work/xray, absolute script path):
 At a handleEntitys stop in flight the view is cleared and a line is drawn from (H, L) to (D, E) with the sign bits in C, as the game passes them: x pixel = &7F -/+ magnitude (sign
 bit set: left), y pixel = &3F +/- magnitude (sign bit set: below). 100 lines have both ends on the view, 300 random lines with magnitudes up to 255, 200 are laser fire as `drawEnemyLaser`
 sets it up (a start point (255 - r, r) beyond the view, the end a gun vertex). Every pixel drawn on the view proper (x 8-247, y 1-126) must lie within two pixels of the ideal line; when
-the ideal line crosses it the drawn pixels must reach within three pixels of both of its ends, and when it does not, nothing may be drawn.
+the ideal line crosses it the drawn pixels must reach within three pixels of both of its ends, and when it does not, at most two pixels (a grazed corner) may be drawn.
 The stock clipper (the bitmap build too) fails this for about a fifth of the lines: it runs past the view and the pixels wrap to the other side. Prints `ALL OK` or `FAIL`.
 """
 import asyncio
@@ -51,10 +51,10 @@ def ends(h, l, d, e, c):
 
 
 def clipped(x1, y1, x2, y2):
-    """Liang-Barsky against the view proper, x 8-247 (columns 2-61), y 1-126 (the frame overdraws lines 0 and 127; the margin columns are not cleared between lines): the visible part or None"""
+    """Liang-Barsky against the view proper, x 8-246 (the stock plotter leaves out the right end of a line with equal x signs; columns 2-61), y 1-126 (the frame overdraws lines 0 and 127; the margin columns are not cleared between lines): the visible part or None"""
     t0, t1 = 0.0, 1.0
     dx, dy = x2 - x1, y2 - y1
-    for p, q in ((-dx, x1 - 8), (dx, 247 - x1), (-dy, y1 - 1), (dy, 126 - y1)):
+    for p, q in ((-dx, x1 - 8), (dx, 246 - x1), (-dy, y1 - 1), (dy, 126 - y1)):
         if p == 0:
             if q < 0:
                 return None
@@ -136,7 +136,7 @@ async def main():
                 cl = clipped(x1, y1, x2, y2)
                 if not why:
                     if cl is None or (abs(cl[2] - cl[0]) < 2 and abs(cl[3] - cl[1]) < 2):
-                        if cl is None and pix:
+                        if cl is None and len(pix) > 2:      # a line that grazes a corner may leave a pixel or two
                             why = f"the line misses the view but {len(pix)} pixels were drawn"
                     else:
                         for ex, ey in ((cl[0], cl[1]), (cl[2], cl[3])):
