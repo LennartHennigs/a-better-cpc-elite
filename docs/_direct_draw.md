@@ -25,7 +25,7 @@ That is about 41 ms per frame, about 22% more frames per second in the launch sc
 | | Before | Now |
 |---|---|---|
 | `&A000-&BFFF` (8 KB) | bitmap, 0 free | not a bitmap any more |
-| Permanent free, docked-safe | 0 | **996 bytes** (`&A19C-&A57F`) |
+| Permanent free, docked-safe | 0 | **957 bytes** (`&A1C3-&A57F`) |
 | Glue (old copy loop, `ClearBitmap` and frame bodies) | 0 free | **about 224 bytes** free (`glueFreeA/B/C`) |
 | Flight-only space in bank 2 | none | about 1.25 KB (`&BB05-&BFFF`), must be re-installable |
 | Fill tables and module | tables in bank 6 | tables 4.5 KB and module 0.77 KB in bank 2 (flight only), image 0.77 KB in bank 6 |
@@ -50,6 +50,10 @@ The regression suite passes 10 of 10 (`run_all.py --emu128`); with the flag off,
 - Chart round trip in flight (key 5, back with key 1, then the hull fill reinstalls its tables over the dashboard stash `&AE00-&BDFF`): the dashboard stays intact in both builds. The flip copies the whole page on return, so nothing reads the stash afterwards.
 - The scanner blip moves by one pixel line after a view change, in both builds, in the same order of states: it follows game time, not the drawing. Not a defect.
 - Not checkable in cpcxray: docking from flight. `EnterStation` calls `drawDashboard`, which copies from the stash when the byte at `&4000` is not `&0F`; with the fill tables in the stash that would draw garbage. Reaching it needs a stray pixel in column 0 of line 0 at that moment, which the y clamp and the margin restore make very unlikely. Dock for real in RVM (`TODO_128K.md`).
+
+## Planet at the bottom edge (2026-11-30)
+
+Found by the user in RVM: a planet below the view did not rise into it, it appeared suddenly. Cause: the stock screen variant of the disc code ends a scanline run when the row of its right end is outside lines 2-125 (`circlecalcDetailsRightSide`, written for the charts); the bitmap variant allowed the whole buffer. A cap at the bottom of the view starts at line 127, so the run ended at once and nothing was drawn. Fix: `ddRowCheck` allows lines 0-127 in the flight views (view direction below 4), the charts keep 2-125. The whole-line fillers (`ce2func46` and `ce2func53` in `commonxx.asm`) now clamp their line count to the view like the bitmap build did (`ddUpAddr`, `ddClampUp`, `ddClampDown`); without it a disc that reached below line 127 would run into the dashboard. `tools/tests/test_discs128.py` calls the disc routine for 320 placements on both builds: before the fix 52 differed (nothing drawn where the bitmap build drew a cap), now none. The station seen from very close (user report, same day, `Bildschirmfoto 12.18.38`: the view filled with two big areas and a straight edge, the last frame before docking empty) is not reproduced yet: stations spawned at 0x400-0x2800 look the same on both builds; it needs an RVM state.
 
 ## Open
 
