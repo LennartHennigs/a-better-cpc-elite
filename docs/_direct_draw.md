@@ -61,7 +61,7 @@ The user saw lines "randomly off" (laser fire from the enemy's gun to the view e
 
 ## Hull fill clipping (2026-11-30)
 
-Close to a big hull (the station at docking) `getVertex` clamped every vertex into the view, so the edges of the filled faces bent and the entry slot skewed. A triangle with a clamped vertex is now filled from the true vertices: `ddClipEdge` (`direct_draw.asm` at `DD_CLIPEDGE`) clips each edge to the view rows and columns with the line clip's routines and turns the parts beyond a side into vertical pieces; the module walks the pieces with its own `edge`. Plan, measurements and limits: `docs/_hull_clipping_plan.md`; check: `tools/tests/test_fillclip128.py` (150 random triangles against an exact clip: stock 127 of 133 triangles off, now 0). Triangles inside the view take the old path.
+Close to a big hull (the station at docking) `getVertex` clamped every vertex into the view, so the edges of the filled faces bent and the entry slot skewed. A triangle with a clamped vertex is now filled from the true vertices: `ddClipEdge` (`direct_draw.asm` at `DD_CLIPEDGE`) clips each edge to the view rows and columns with the line clip's routines and turns the parts beyond a side into vertical pieces; the module walks the pieces with its own `edge`. Plan, measurements and limits: `docs/_hull_clipping_plan.md`; check: `tools/tests/test_fillclip128.py` (150 random triangles against an exact clip: stock 127 of 133 triangles off, now 0). Triangles inside the view take the old path. The price is time in the frames with a close big hull: the staged station takes 9 to 11% longer a frame (z = &300: 384 to 426 ms; the plan's gate was 5%), see the plan for the figures and the ways to cut it.
 
 ## Open
 
