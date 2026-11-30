@@ -1,6 +1,7 @@
     INCLUDE "config.inc"
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
+ddClipCont equ 0xFB5F   ; generated: label of common2x
 LAB_ram_51fb equ 0xD0FC   ; generated: label of common2x
 titleSpawn equ 0xFF78   ; generated: label of common2x
 LAB_ram_43a0 equ 0xC2A0   ; generated: label of common2x

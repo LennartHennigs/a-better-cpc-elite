@@ -17,8 +17,8 @@ PE_SIG      equ 0xA5
 peCX        equ DD_FILLVARS + 0x40      ; the cloud's variables sit in the hull fill's variable page (flight only, free from +0x40)
 peCY        equ DD_FILLVARS + 0x41
 peX         equ DD_FILLVARS + 0x42
-peS         equ DD_FILLVARS + 0x43
-peSeed      equ DD_FILLVARS + 0x44
+peSeed      equ DD_FILLVARS + 0x43
+    ASSERT peCX >= DD_PIECES + 12, "the cloud's variables run into the hull fill's variables"
 
 peStart:
     res 4,(ix+32)
@@ -86,7 +86,8 @@ peCloud:
     srl a
     srl a
     inc a
-    ld (peS),a                  ; size of the cloud (calibrate)
+    ld e,a
+    ld d,0                      ; DE = the size of the cloud, kept for all the dots (nothing below changes DE)
     ld a,c
     add a,a
     sbc a,a
@@ -149,9 +150,6 @@ peSb:
 peAxis:
     push bc
     push hl
-    ld a,(peS)
-    ld e,a
-    ld d,0
     call peRnd
     call peOff                  ; A = |offset|, carry = negative
     ld b,a

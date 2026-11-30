@@ -8450,10 +8450,7 @@ LAB_ram_7c46:
     push hl
     push bc
     ENDIF
-ddClipCont:
-    IFDEF DIRECT_DRAW
-    ASSERT ddClipCont == DD_CLIPCONT, "DD_CLIPCONT in direct_draw.inc is stale: set it to the address of ddClipCont"
-    ENDIF
+ddClipCont:                             ; where ddClipLine (direct_draw.asm, bank 2) goes on: it jumps here through an equ line that sync_equs.py keeps
     ld a,c
     and 0x0C
     ld b,a

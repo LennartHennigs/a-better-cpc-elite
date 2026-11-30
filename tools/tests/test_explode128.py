@@ -78,17 +78,17 @@ async def main():
 
             async def draw_screen():
                 """the pen 0 pixels per quadrant of the frame drawn so far (stops at mxFlightDraw, where the cloud is already in the draw bank)"""
-                rep = await c("run_until", {"address": SYM["mxFlightDraw"], "max_us": 5_000_000})
+                await c("run_until", {"address": SYM["mxFlightDraw"], "max_us": 5_000_000})
                 return pen0_quadrants(await rd(0x4000, 0x4000))
 
             await c("disk_insert", {"drive": "A", "path": os.environ.get("DISK128", "disk/elite128.dsk")})
             await c("sna_load", {"path": os.environ.get("SNA", "output/flight128.sna")})
             await c("run", {"max_us": 4_000_000, "timeout_s": 60})
-            safe = (await c("breakpoint_add", {"address": SYM["handleEntitys"], "kind": "pc"}))["id"]
+            await c("breakpoint_add", {"address": SYM["handleEntitys"], "kind": "pc"})
             rep = await c("run", {"max_us": 10_000_000, "timeout_s": 60})
             assert rep.get("reason") == "breakpoint", rep
             saved = await c("registers_get")
-            trap_bp = (await c("breakpoint_add", {"address": TRAP, "kind": "pc"}))["id"]
+            await c("breakpoint_add", {"address": TRAP, "kind": "pc"})
             await c("memory_write", {"address": 0x1C2F, "data": "00 FF 80  00 00 00  B6 7C 01"})      # planet far to the left
             for name, sx, sy in QUADRANTS:
                 await call(SYM["lookforFreeSlot"])
@@ -115,7 +115,6 @@ async def main():
                     st = await rd(ix + 32, 3)
                     trace.append((st[0], st[2]))
                     if n == PICTURE_FRAME:
-                        print(f"  {name}: centre bytes ix+28..31 = {(await rd(ix + 28, 4)).hex(' ')}", flush=True)
                         after = await draw_screen()
                         await c("screen_image", {"path": f"output/explode128_{name}.png"})
                 held = sum(1 for t in trace if t[0] & 0x20 and t[1])

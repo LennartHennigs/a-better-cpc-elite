@@ -332,7 +332,7 @@ ddclPass:
     push de
     push hl
     push bc
-    jp DD_CLIPCONT
+    jp ddClipCont
 ddclWork:
     ld a,l
     ld (ddIn),a                         ; ddIn: magnitude and place in ddA of y1, x1, y2, x2
@@ -428,7 +428,7 @@ ddcbAcc:
     push de
     push hl
     push bc
-    jp DD_CLIPCONT
+    jp ddClipCont
 
 ddAxis:                                 ; HL -> the two words of one coordinate (the a words), DE -> the two of the other (b), A = the limit: clips the line to -limit..limit in a; carry set when nothing is left
     ld (ddLim),a
