@@ -7618,7 +7618,7 @@ hullDraw:
     ld sp,(hullSaveSP)
     pop iy
     IFDEF DIRECT_DRAW
-    jp hullDrawTail                     ; DIRECT_DRAW: fillHullEntry only fetched the record; the fill runs here in bank 2 (hullDrawTail, in the old dashboard stash code)
+    jp hullDrawTail                     ; DIRECT_DRAW: fillHullEntry only fetched the record; the fill runs here in bank 2 (hullDrawTail in direct_draw.asm)
     nop                                 ; the old tail was one byte longer
     ELSE
     ret nc
@@ -8119,7 +8119,7 @@ titleNameBlue:
 ; Registers and flags pass through unchanged (`ld sp` changes neither).
 ; Invariant: disc access only happens docked (FileMenu), when the off-screen bitmap is not drawn into; discSP is a single slot (the trampolines never nest).
     IFDEF DIRECT_DRAW
-discStackTop equ 0xA600                 ; DIRECT_DRAW: the hull fill module (fillhull.asm) fills &A160-&A57F; the stack uses the last 128 bytes below the parked block
+discStackTop equ 0xA600                 ; DIRECT_DRAW: the hull fill (fillhull.asm) lives from &A600 up, in flight only; the disc stack takes the 128 bytes below it (&A580-&A5FF)
     ELSE
 discStackTop equ 0xA500
     ENDIF

@@ -50,7 +50,7 @@ TT_CNT      equ 0x4F32
 ; ship type in A to RECBUF. Carry set: no record (draw a wireframe).
 FILL_TABLES equ DD_FILLTAB
 FILL_EDB    equ DD_FILLEDB          ; the edge block (generated code): its first bytes and its ret, with the first byte of the module, tell whether the tables and the module are in place
-RECBUF      equ DD_RECBUF           ; the record of the hull being drawn: ntri, flags, 4 bytes per triangle (at most 114 bytes)
+RECBUF      equ DD_RECBUF           ; the record of the hull being drawn: ntri, flags, 4 bytes per triangle (at most 0x100 bytes: 4 * ntri + 2)
 fillHull:
     jp fillFetch                ; &4000
     jp fillInit                 ; &4003
