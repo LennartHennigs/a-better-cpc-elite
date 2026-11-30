@@ -33,8 +33,8 @@ scrRowAddr:                             ; y < 128: rotating left by 3 gives (y <
 ; patch the three marked opcodes (add <-> sub, inc h <-> dec h), as they patched the stock step. Pixel line y is at H = &40 + ((y & 7) << 3) + (y >> 5), L = ((y & &18) << 3) + column: one line
 ; is +-8 on H; the step crosses into the next character row when that leaves the block (bit 6 of H clears: H + 8 reaches &80.., H - 8 falls to &38..), where H goes back by one block (set 6, res 7) and
 ; L moves one 64-byte row (the carry of that goes into H, as the stock step did).
-; STOPGAP: the clamp below and the margin restore in drawViewportFrameDirect guard against lines that run past the view, which the stock line routine does (docs/_todo_notes.md,
-; "Line plotter overshoot"). A fix of the endpoint clipping in SUB_ram_7c45 would make both unnecessary; keep them until that is done.
+; The clamp below and the margin restore in drawViewportFrameDirect guard against lines that run past the view, which the stock line routine does (docs/_todo_notes.md, "Line plotter overshoot").
+; In the flight views ddClipLine (below) now clips every line exactly, so they only matter for the other views; keep them.
 plotYStep:
     ld a,h
 pysAdd8:
@@ -307,5 +307,354 @@ ddSkip:
 ddLine:
     db 0
 
+; The exact line clip (flight views). The stock clipper (common2x.asm SUB_ram_7c45, the Spectrum's tuned approximation) sometimes lets a line run past the view: a few pixels past a
+; column edge wrapped to the other side of the screen as stray stubs (laser fire, hull edges close to the station). SUB_ram_7c45 now jumps here in place of its first three pushes.
+; In: HL = (x1, y1), DE = (x2, y2) projected magnitudes from the centre of the view, C = sign bits (0 y1, 1 x1, 2 y2, 3 x2; a set y sign is below the centre, a set x sign left of it).
+; A point is on the view when its x magnitude is below &80 and its y magnitude below &40. When both are, the line goes on untouched. Otherwise the points become pixel coordinates
+; (x = &7F -/+ magnitude, y = &3F +/- magnitude, held in quarter pixels), the segment is clipped to x 0-254, y 0-126 by Cohen-Sutherland with the intersections found by bisection (about ten halvings, no multiply
+; or divide), and the result is turned back into magnitudes and signs, so the stock code finds both ends on the view and draws the line as it is.
+; Nothing left of the line: returns to the caller of SUB_ram_7c45. Out: DE, HL, BC pushed (as the stock code did) and a jump to ddClipCont. IX, IY and the alternate registers are kept.
+    ASSERT $ == DD_CLIPLINE, "ddClipLine must sit at DD_CLIPLINE (direct_draw.inc): the jump in common2x.asm uses it"
+ddClipLine:
+    ld a,(Viewdirection)
+    cp 4
+    jr nc,ddclPass                      ; charts and docked screens: as the stock code
+    ld a,h
+    or d
+    add a,a
+    jr c,ddclWork                       ; an x magnitude of &80 or more
+    ld a,l
+    or e
+    and 0xC0
+    jr nz,ddclWork                      ; a y magnitude of &40 or more
+ddclPass:
+    push de
+    push hl
+    push bc
+    jp DD_CLIPCONT
+ddclWork:
+    ld (ddIn),hl                        ; ddIn: y1, x1, y2, x2
+    ld (ddIn + 2),de
+    ld a,c
+    ld (ddInC),a
+    cpl
+    and 2
+    ld e,a                              ; x1: plus unless the sign bit 1 is set
+    ld a,(ddIn + 1)
+    ld bc,0x007F
+    call ddPoint
+    ld (ddP1),hl
+    ld a,(ddInC)
+    and 1
+    ld e,a                              ; y1: plus when bit 0 is set
+    ld a,(ddIn)
+    ld bc,0x003F
+    call ddPoint
+    ld (ddP1 + 2),hl
+    ld a,(ddInC)
+    cpl
+    and 8
+    ld e,a                              ; x2
+    ld a,(ddIn + 3)
+    ld bc,0x007F
+    call ddPoint
+    ld (ddP2),hl
+    ld a,(ddInC)
+    and 4
+    ld e,a                              ; y2
+    ld a,(ddIn + 2)
+    ld bc,0x003F
+    call ddPoint
+    ld (ddP2 + 2),hl
+    ld a,12
+    ld (ddGuard),a
+ddclLoop:
+    ld hl,ddP1
+    call ddOut
+    ld (ddOc1),a
+    ld c,a
+    ld hl,ddP2
+    call ddOut
+    ld b,a                              ; B = outcode of point 2, C = of point 1
+    or c
+    jr z,ddclDone                       ; both on the view
+    ld a,c
+    and b
+    ret nz                              ; both beyond the same edge: nothing to draw
+    ld a,c
+    and a
+    jr z,ddclTake2
+    ld hl,ddP1
+    ld de,ddP2
+    jr ddclGo
+ddclTake2:
+    ld hl,ddP2
+    ld de,ddP1
+    ld c,b
+ddclGo:                                 ; HL = a point beyond an edge, DE = the other end, C = its outcode
+    ld a,c
+    ld b,a
+    neg
+    and b                               ; the lowest edge bit
+    call ddBisect
+    ld hl,ddGuard
+    dec (hl)
+    jr nz,ddclLoop
+    ret                                 ; no result after twelve rounds: draw nothing
+ddclDone:
+    ld hl,ddP1
+    call ddRound
+    ld hl,ddP1 + 2
+    call ddRound
+    ld hl,ddP2
+    call ddRound
+    ld hl,ddP2 + 2
+    call ddRound
+    xor a
+    ld (ddOutC),a
+    ld hl,ddP1                          ; back to magnitudes and signs
+    ld bc,0x007F
+    call ddBack
+    ld (ddRes + 1),a
+    ld a,d
+    and a
+    jr z,ddclX1
+    ld a,(ddOutC)
+    or 2
+    ld (ddOutC),a
+ddclX1:
+    ld hl,ddP1 + 2
+    ld bc,0x003F
+    call ddBack
+    ld (ddRes),a
+    ld a,d
+    and a
+    jr nz,ddclY1
+    ld a,(ddOutC)
+    or 1
+    ld (ddOutC),a
+ddclY1:
+    ld hl,ddP2
+    ld bc,0x007F
+    call ddBack
+    ld (ddRes + 3),a
+    ld a,d
+    and a
+    jr z,ddclX2
+    ld a,(ddOutC)
+    or 8
+    ld (ddOutC),a
+ddclX2:
+    ld hl,ddP2 + 2
+    ld bc,0x003F
+    call ddBack
+    ld (ddRes + 2),a
+    ld a,d
+    and a
+    jr nz,ddclY2
+    ld a,(ddOutC)
+    or 4
+    ld (ddOutC),a
+ddclY2:
+    ld hl,(ddRes)
+    ld de,(ddRes + 2)
+    ld a,(ddOutC)
+    ld c,a
+    push de
+    push hl
+    push bc
+    jp DD_CLIPCONT
+
+ddPoint:                                ; A = magnitude, BC = centre, E non-zero: HL = (BC + A) * 4, else (BC - A) * 4: the clip works in quarter pixels, so that the bisection stays on the line
+    ld l,a
+    ld h,0
+    ld a,e
+    and a
+    jr z,ddpSub
+    add hl,bc
+    jr ddpScale
+ddpSub:
+    ld a,c
+    sub l
+    ld l,a
+    ld a,b
+    sbc a,h
+    ld h,a
+ddpScale:
+    add hl,hl
+    add hl,hl
+    ret
+
+ddRound:                                ; HL -> a coordinate word in quarter pixels: replaced by the nearest whole pixel
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
+    ex de,hl
+    ld bc,2
+    add hl,bc
+    sra h
+    rr l
+    sra h
+    rr l
+    ex de,hl
+    ld (hl),d
+    dec hl
+    ld (hl),e
+    ret
+
+ddBack:                                 ; HL -> a coordinate word, BC = centre: A = the distance from the centre, D = 1 when the coordinate is below the centre value
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
+    ex de,hl
+    or a
+    sbc hl,bc
+    ld d,0
+    bit 7,h
+    jr z,ddbkPos
+    ld d,1
+    ld a,l
+    neg
+    ret
+ddbkPos:
+    ld a,l
+    ret
+
+ddOut:                                  ; HL -> a point (x lo, x hi, y lo, y hi) in quarter pixels: A = outcode, bit 0 x < 0, bit 1 x > 254, bit 2 y < 0, bit 3 y > 126; keeps HL, BC, DE
+    push bc
+    push de
+    push hl
+    ld c,0
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
+    inc hl
+    bit 7,d
+    jr z,ddoX1
+    set 0,c
+    jr ddoY
+ddoX1:
+    ld a,d
+    cp 4
+    jr nc,ddoXBig                       ; x >= 1024 (256 pixels)
+    cp 3
+    jr nz,ddoY
+    ld a,e
+    cp 0xF9                             ; x >= 1017: beyond 254 pixels
+    jr c,ddoY
+ddoXBig:
+    set 1,c
+ddoY:
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
+    bit 7,d
+    jr z,ddoY1
+    set 2,c
+    jr ddoEnd
+ddoY1:
+    ld a,d
+    cp 2
+    jr nc,ddoYBig                       ; y >= 512
+    cp 1
+    jr nz,ddoEnd
+    ld a,e
+    cp 0xF9                             ; y >= 505: beyond 126 pixels
+    jr c,ddoEnd
+ddoYBig:
+    set 3,c
+ddoEnd:
+    ld a,c
+    pop hl
+    pop de
+    pop bc
+    ret
+
+ddSmall:                                ; HL = a signed difference: carry set when it is -1, 0 or 1
+    inc hl
+    ld a,h
+    and a
+    jr nz,ddsNo
+    ld a,l
+    cp 3
+    ret
+ddsNo:
+    and a
+    ret
+
+ddBisect:                               ; HL -> a point beyond the edge A (a mask), DE -> the other end, which is on the right side of it: moves the point along the segment to within a quarter pixel of the edge
+    ld (ddMask),a
+    ld (ddPPtr),hl
+    push de
+    ld de,ddL
+    ld bc,4
+    ldir
+    pop hl
+    ld de,ddH
+    ld bc,4
+    ldir
+ddbLoop:
+    ld hl,(ddH)
+    ld de,(ddL)
+    or a
+    sbc hl,de
+    call ddSmall
+    jr nc,ddbMid
+    ld hl,(ddH + 2)
+    ld de,(ddL + 2)
+    or a
+    sbc hl,de
+    call ddSmall
+    jr c,ddbDone
+ddbMid:
+    ld hl,(ddL)
+    ld de,(ddH)
+    add hl,de
+    sra h
+    rr l
+    ld (ddM),hl
+    ld hl,(ddL + 2)
+    ld de,(ddH + 2)
+    add hl,de
+    sra h
+    rr l
+    ld (ddM + 2),hl
+    ld hl,ddM
+    call ddOut
+    ld hl,ddMask
+    and (hl)
+    jr nz,ddbOut
+    ld hl,(ddM)
+    ld (ddH),hl
+    ld hl,(ddM + 2)
+    ld (ddH + 2),hl
+    jr ddbLoop
+ddbOut:
+    ld hl,(ddM)
+    ld (ddL),hl
+    ld hl,(ddM + 2)
+    ld (ddL + 2),hl
+    jr ddbLoop
+ddbDone:
+    ld hl,ddH
+    ld de,(ddPPtr)
+    ld bc,4
+    ldir
+    ret
+
+ddIn:       ds 4
+ddInC:      db 0
+ddP1:       ds 4
+ddP2:       ds 4
+ddL:        ds 4
+ddH:        ds 4
+ddM:        ds 4
+ddRes:      ds 4
+ddOutC:     db 0
+ddOc1:      db 0
+ddMask:     db 0
+ddGuard:    db 0
+ddPPtr:     dw 0
+
 directDrawEnd:
-    ASSERT directDrawEnd <= 0xA400, "direct_draw.asm runs into the docked discStack at &A400"
+    ASSERT directDrawEnd <= 0xA580, "direct_draw.asm runs into the docked disc stack (&A580-&A5FF, discStackTop &A600)"

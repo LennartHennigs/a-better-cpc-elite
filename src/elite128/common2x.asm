@@ -8425,9 +8425,17 @@ LAB_ram_7c46:
     and d
     inc a
     ret z
+    IFDEF DIRECT_DRAW
+    jp DD_CLIPLINE                      ; direct_draw.asm: clips the line to the view exactly (flight views), then pushes DE, HL, BC and goes on at ddClipCont
+    ELSE
     push de
     push hl
     push bc
+    ENDIF
+ddClipCont:
+    IFDEF DIRECT_DRAW
+    ASSERT ddClipCont == DD_CLIPCONT, "DD_CLIPCONT in direct_draw.inc is stale: set it to the address of ddClipCont"
+    ENDIF
     ld a,c
     and 0x0C
     ld b,a
