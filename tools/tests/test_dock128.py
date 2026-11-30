@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""128K docking approach: no empty frame between the last picture of the station and the docking tunnel.
+"""128K docking approach: no empty frame between the last picture of the station and the docking tunnel. NOT in `run_all.py`: it FAILS today, the gap is a known open item (TODO_128K.md). A first fix (docking in the frame that accepts the approach, a call at the end of `handleEntitys`) passed this test but left the first docked screen corrupted in play (reverted 2026-11-30), so after any change also look at output/dock128_docked.png.
 
 usage (from work/xray, absolute script path):
   PATH=$HOME/.local/bin:$PATH ~/.local/share/uv/tools/cpcxray/bin/python -I .../tools/tests/test_dock128.py [SPEED]
@@ -8,7 +8,7 @@ player), sets the player's speed (default 30) and runs frame by frame. At each f
 number of pixels of pen 2 or 3 in the view (the station; stars and the crosshair are pen 0; the empty view has about 6300 for the label and the frame) are printed; `EnterStation` is watched
 with a breakpoint. The last frame drawn before the game enters the station must still show the station: at least 80% of the pixels of the best of the five frames before it. The sequence
 used to be slot filling the view, one empty frame with stars (the station already too close to draw, the collision test accepting the approach in the same frame), tunnel.
-Prints `ALL OK` or `FAIL`.
+Prints `ALL OK` or `FAIL`; saves output/dock128_docked.png (look at it: the pixel count does not see a corrupted dashboard).
 """
 import asyncio
 import json
@@ -117,6 +117,9 @@ async def main():
                     px = station_pixels(await rd(0x4000, 0x4000))
                     log.append((frame, z, px))
                     print(f"frame {frame:2d}: station z &{z:04X}, station pixels {px}", flush=True)
+            if entered is not None:      # let the tunnel and the docked screen finish: the first docked picture (and its dashboard area) must be clean
+                await c("run", {"max_us": 20_000_000, "timeout_s": 120})
+                await c("screen_image", {"path": "output/dock128_docked.png"})
     print("entered the station at frame", entered)
     ok = entered is not None and len(log) > 6 and log[-1][2] >= 0.8 * max(px for _, _, px in log[-6:-1])
     print("ALL OK" if ok else "FAIL")
