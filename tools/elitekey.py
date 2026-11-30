@@ -62,5 +62,7 @@ if __name__ == "__main__":
     print(f"LARGEAXX offset 0x{off:X}, key:")
     print(key.hex(" "))
     if len(sys.argv) > 2:
+        if dskx.is_original(sys.argv[2]):
+            sys.exit(f"elitekey: refusing to write {sys.argv[2]}: original disks and the project root are never written (CLAUDE.md)")
         Path(sys.argv[2]).write_bytes(key)
         print("written", sys.argv[2])

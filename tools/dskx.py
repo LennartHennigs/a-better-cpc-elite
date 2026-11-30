@@ -24,6 +24,8 @@ def is_original(path):
 
 def write_atomic(path, data):
     """Write `data` to `path` through a temporary file and os.replace, so a kill or a sync in the middle leaves the old image, not a short one. Keeps the file mode."""
+    if is_original(path):
+        raise SystemExit(f"dskx: refusing to write {path}: the original disks and the project root are never written (CLAUDE.md)")
     path = Path(path).resolve()
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_bytes(data)

@@ -51,4 +51,6 @@ def stamp(d, secs, first, disk, text):
 
 if __name__ == "__main__":
     src, text, dst = sys.argv[1:4]
+    if dskx.is_original(dst):
+        sys.exit(f"loading_label: refusing to write {dst}: original disks and the project root are never written (CLAUDE.md)")
     Path(dst).write_bytes(label(Path(src).read_bytes(), text))

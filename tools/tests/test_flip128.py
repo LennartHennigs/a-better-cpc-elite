@@ -17,7 +17,7 @@ from mcp.client.stdio import stdio_client
 
 ROOT = Path(__file__).resolve().parents[2]
 csym = {}
-for p in ("work/elite128/relo/c.sym",):
+for p in ("work/elite128/c128.sym",):
     f = ROOT / p
     if f.exists():
         for l in f.read_text().splitlines():
