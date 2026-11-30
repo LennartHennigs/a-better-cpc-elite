@@ -2,7 +2,7 @@
 ; draw configuration (C1/C3) and writes straight into the draw screen bank at &4000, which is why it cannot stay in bank 6 (C6 has no bank 1 at &4000).
 ; Not permanent: &A600-&BFFF is overwritten by docking, launch and the dashboard stash. The image (work/elite128/fillmod.bin, tools/check_src128.sh) is kept in bank 6 at &4840
 ; (staged behind the spawn module, copied there by bankInit) and fillFetch (fill.asm, bank 6) copies it, with the tables (the pages of bank 6 &5000-&5FFF, built once by fillInit), to
-; &B800 / &A700 whenever the tables' signature is gone. fillFetch also puts the record of the hull into RECBUF. So &A1C3-&A57F of COMMONXX stays free (&A580-&A5FF is the docked disc stack).
+; &B800 / &A700 whenever the tables' signature is gone. fillFetch also puts the record of the hull into RECBUF. So &A350-&A57F of COMMONXX stays free (&A580-&A5FF is the docked disc stack).
 ;
 ; Entry (hullDraw, after fillFetch returned carry clear): &B800. The projected vertices are in VBUF. Carry clear on return.
 ; The build passes the three resident addresses: -DHULLVBUF=hullVertexBuf -DVIEWDIRADDR=Viewdirection -DPRESSEDKEYADDR=pressedKey
