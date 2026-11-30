@@ -2,7 +2,7 @@
 """128K hull fill (DIRECT_DRAW): triangles that reach past the view, against an exact polygon clip.
 
 usage (from work/xray, absolute script path):
-  PATH=$HOME/.local/bin:$PATH ~/.local/share/uv/tools/cpcxray/bin/python -I .../tools/tests/test_fillclip128.py disk/elite128.dsk [N]
+  PATH=$HOME/.local/bin:$PATH ~/.local/share/uv/tools/cpcxray/bin/python -I .../tools/tests/test_fillclip128.py [disk/elite128.dsk [N]]
 Stages the station in flight (so that the fill module is installed), clears the view and runs the fill module (`fillDraw`, &B800) on one triangle at a time: three vertices written to
 the projected vertex buffer as the game keeps them (x magnitude, y magnitude, flag bits 0 = below, 1 = left; x = 127 -/+ xmag, y = 63 +/- ymag), a record of one solid triangle. N random
 triangles (default 150, seed 5) with vertices from inside the view to 254 pixels out, turned to front facing. For every row 1-125 the drawn span (high plane bit set) must lie within
@@ -26,7 +26,7 @@ from symfile import read_sym      # noqa: E402
 sym = read_sym(ROOT / "work/elite128/c128.sym", "handleEntitys", "cleanShipSlots", "lookforFreeSlot", "spawnShip", "setDirectionofEntity", "movementspeed", "posDataPlanet", "posDataSun", "ClearBitmap", "hullVertexBuf")
 TRAP = 0x9F00
 FILLMOD, RECBUF = 0xB800, 0xB700
-DISK = sys.argv[1]
+DISK = sys.argv[1] if len(sys.argv) > 1 else "disk/elite128.dsk"
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 150
 rng = random.Random(5)
 
