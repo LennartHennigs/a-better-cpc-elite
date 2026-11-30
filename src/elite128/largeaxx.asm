@@ -7,7 +7,7 @@ tblLaserNumbers equ 0x8DB1   ; generated: label of commonxx
 ActionsAtEndOfMessage equ 0xC8A0   ; generated: label of common2x
 LAB_ram_442c equ 0xC32C   ; generated: label of common2x
 colorsThargonMissionAccepted equ 0xC933   ; generated: label of common2x
-getRandomNumber equ 0xFA53   ; generated: label of common2x
+getRandomNumber equ 0xFA4C   ; generated: label of common2x
 ColorsEquipShip equ 0xC472   ; generated: label of common2x
 ColorsFilemenu equ 0xC495   ; generated: label of common2x
 ColorsMarketBuyGoods equ 0xC468   ; generated: label of common2x
