@@ -12,6 +12,7 @@ Open work for the 128K build, cleaned up 2026-11-21 (first written 2026-11-20 by
 - [ ] Not tested yet: particle explosions, Trumble sprites near the bottom of the view (`scrLineDown` has no clamp), laser and ECM lines in game, the 10-minute soak (`test_soak128.py 10`).
 - [ ] **Fill clip, a one pixel seam (found in review, 2026-11-30):** a triangle without a clamped vertex may reach column 246 and row 126 (`VIEW_X1`, `VIEW_Y1`), a clipped one stops at column 245 and row 125 (`DD_CLIPX`, `DD_CLIPY`; the last row is dropped on purpose). Two triangles of one face on different paths can differ by a pixel at a shared vertex there. Not seen on screen. If it shows: make the stock limits 245 and 125 in the direct build (the asserts in `fillhull.asm` pin the relation).
 - [ ] Use the free space (`&A473-&A57F`, 269 bytes permanent (254 went to the hull fill's edge clip: it could move into flight-only space with its own staging block, see `docs/_hull_clipping_plan.md`); about 224 bytes in the old copy loop, `ClearBitmap` and `drawViewportFrame`; flight-only `&BB05-&BFFF`) for the next features; more by computing the column and mask tables (about 0.75 KB) or moving the dashboard stash into bank 6.
+- [ ] **Disc stack depth with `DIRECT_DRAW` (review, 2026-11-30):** the stack is 128 bytes (`&A580-&A5FF`, the stock one had 256) and nobody measured how deep CAT, SAVE and LOAD go; an overrun runs into the free block `&A473-&A57F`. `test_filemenu128` passes, which covers a catalogue, a save and a load. Measure it (fill the block with a pattern, run the three, count the untouched bytes) or reserve the block.
 - [ ] Frame routine: about 10 ms against 5 ms for the old one (`drawViewportFrameDirect`, mostly the margin stores); see the notes in `docs/_128k_speedup.md`.
 - [x] Line plotter overshoot in the flight views: `ddClipLine` clips exactly (2026-11-30, `docs/_direct_draw.md` "Line clip"); the clamp in `plotYStep` and the margin restore stay for the other views. Still open on `main` (the stock bug, `docs/_todo_notes.md`): the same bisection clip could go into `SUB_ram_7c45` there if bytes are found (437 bytes here). Open, and a `main` item (`docs/_todo_notes.md` "Line plotter overshoot", plan written 2026-11-30): the station entry distortion when docking (video 2026-11-30), which the clip does not explain; the user saw the stray line on the stock bitmap build too.
 
@@ -22,7 +23,7 @@ Open work for the 128K build, cleaned up 2026-11-21 (first written 2026-11-20 by
 
 ### Gameplay and content
 
-- [ ] **Spawn variance, what is left:** hostiles, asteroids and packs are done (`SPAWN_VARIANCE`, see *Done*). Open: traders (they have AI and need a destination first), a play test (does a ship, rock or pack from the side or behind feel right? the rocks' direction is cut to 26 headings, up to about 45 degrees off), `test_spawnvar128.py` into `run_all.py --emu128`. Notes: `docs/_ship_spawning.md` "Phase 2".
+- [ ] **Spawn variance, what is left:** hostiles, asteroids and packs are done (`SPAWN_VARIANCE`, see *Done*). Open: traders (they have AI and need a destination first), a play test (does a ship, rock or pack from the side or behind feel right? the rocks' direction is cut to 26 headings, up to about 45 degrees off). Notes: `docs/_ship_spawning.md` "Phase 2".
 - [ ] **Ship scanner (buy item, deferred):** a new equipment item; a key in flight shows the type name and `(H)` of the ship in the crosshair after 2 s. About 300 to 350 bytes (module in bank 6, hook in the `bankInit` overlay), 1.5 to 2 days, 128K only. Plan: `docs/_todo_notes.md` "Ship scanner (buy item)".
 
 ### Speed
@@ -36,7 +37,7 @@ Open work for the 128K build, cleaned up 2026-11-21 (first written 2026-11-20 by
 - [ ] **Played by hand:** the branch was tested with cpcxray scripts and soaks only; play it in an emulator that shows real timing (Virtual Retro) before calling it done.
 - [ ] **Coverage:** `tools/exec_in_data.py` has not been run from the title screen and the chart views as start states (old TODO item).
 - [ ] **Unexplained crash (2026-11-21):** an RVM state (`Untitled.rvmstate`, first one) showed bank 0 overwritten with repeating byte pairs, with interrupts off in a key-delay loop on the short range chart. The second state (S flicker) was not a crash. The first one is not reproduced; the S flicker fix does not obviously explain it.
-- [ ] **Run after the 2026-11-21 review fixes:** `test_order128.py` (now reads `c128.sym`) and `test_spawnvar128.py` were not run on the new build, and `test_filemenu128.py`'s new catalogue check was not seen failing with the old broken text hook (build with the raw descriptor once and confirm it fails).
+- [ ] **Run after the 2026-11-21 review fixes:** `test_order128.py` (now reads `c128.sym`) was not run on the new build (`test_spawnvar128` and `test_filemenu128` pass in `run_all.py --emu128`, 2026-11-30), and `test_filemenu128.py`'s new catalogue check was not seen failing with the old broken text hook (build with the raw descriptor once and confirm it fails).
 
 ### Tooling cleanups (from the /simplify pass, 2026-11-21)
 
