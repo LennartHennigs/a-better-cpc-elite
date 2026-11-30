@@ -21,6 +21,8 @@ from mcp.client.stdio import stdio_client
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from symfile import read_sym      # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fillref128 import abs_xy, cross, span_at      # noqa: E402
 
 sym = read_sym(ROOT / "work/elite128/c128.sym", "handleEntitys", "cleanShipSlots", "lookforFreeSlot", "spawnShip", "setDirectionofEntity", "movementspeed", "posDataPlanet", "posDataSun", "ClearBitmap", "hullVertexBuf")
 TRAP = 0x9F00
@@ -28,10 +30,6 @@ FILLMOD, RECBUF = 0xB800, 0xB700
 DISK = sys.argv[1] if len(sys.argv) > 1 else "disk/elite128.dsk"
 MAXRATIO = float(sys.argv[2]) if len(sys.argv) > 2 else 0.01
 ZS = (0x600, 0x300, 0x220, 0x1A0)
-
-
-def abs_xy(xm, ym, f):
-    return 127 + (-xm if f & 2 else xm), 63 + (ym if f & 1 else -ym)
 
 
 def cover(tris, verts):
@@ -43,19 +41,13 @@ def cover(tris, verts):
         if any(v[2] & 0x80 for v in vs):
             continue
         p = [abs_xy(*v) for v in vs]
-        cr = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1])
-        if cr <= 0:
+        if cross(p) <= 0:
             continue
         drawn += 1
         for y in range(max(1, min(q[1] for q in p)), min(125, max(q[1] for q in p)) + 1):
-            xs = []
-            for i in range(3):
-                (xa, ya), (xb, yb) = p[i], p[(i + 1) % 3]
-                if ya != yb and min(ya, yb) <= y <= max(ya, yb):
-                    xs.append(xa + (xb - xa) * (y - ya) / (yb - ya))
-            if xs and max(xs) >= 9 and min(xs) <= 245:
-                lo, hi = max(9, round(min(xs))), min(245, round(max(xs)))
-                pix.update((x, y) for x in range(lo, hi + 1))
+            sp = span_at(p, y)
+            if sp and sp[1] >= 9 and sp[0] <= 245:
+                pix.update((x, y) for x in range(max(9, round(sp[0])), min(245, round(sp[1])) + 1))
     return pix, drawn
 
 
@@ -128,9 +120,9 @@ async def main():
                 for pose in range(3):
                     await frames(3)
                     # at a handleEntitys stop: the vertices and the record of the hull drawn in the last frame
-                    rec = await rd(RECBUF, 2)
+                    rec = await rd(RECBUF, 0x100)
                     ntri = rec[0]
-                    rec = await rd(RECBUF, 2 + 4 * ntri)
+                    rec = rec[:2 + 4 * ntri]
                     vb = await rd(sym["hullVertexBuf"], 3 * 64)
                     verts = [tuple(vb[i:i + 3]) for i in range(0, len(vb), 3)]
                     tris = [tuple(rec[2 + 4 * k:6 + 4 * k]) for k in range(ntri)]
@@ -148,6 +140,8 @@ async def main():
                             y = blk + 8 * row
                             for col in range(64):
                                 b = v[row * 64 + col]
+                                if not b:
+                                    continue
                                 for k in range(4):
                                     if b & (0x80 >> k) and 9 <= col * 4 + k <= 245 and 1 <= y <= 125:
                                         got.add((col * 4 + k, y))

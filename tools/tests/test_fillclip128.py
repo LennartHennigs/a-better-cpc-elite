@@ -22,6 +22,8 @@ from mcp.client.stdio import stdio_client
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from symfile import read_sym      # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fillref128 import abs_xy, cross, span_at      # noqa: E402
 
 sym = read_sym(ROOT / "work/elite128/c128.sym", "handleEntitys", "cleanShipSlots", "lookforFreeSlot", "spawnShip", "setDirectionofEntity", "movementspeed", "posDataPlanet", "posDataSun", "ClearBitmap", "hullVertexBuf")
 TRAP = 0x9F00
@@ -36,26 +38,6 @@ def vertex():
     lim = 119 if kind < 0.3 else 254
     limy = 63 if kind < 0.3 else 254
     return rng.randrange(lim), rng.randrange(limy), rng.randrange(4)
-
-
-def abs_xy(v):
-    xm, ym, f = v
-    return 127 + (-xm if f & 2 else xm), 63 + (ym if f & 1 else -ym)
-
-
-def cross(p):
-    (x0, y0), (x1, y1), (x2, y2) = p
-    return (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
-
-
-def span_at(p, y):
-    """(left, right) of the true triangle on the line y (a float), or None"""
-    xs = []
-    for a in range(3):
-        (xa, ya), (xb, yb) = p[a], p[(a + 1) % 3]
-        if ya != yb and min(ya, yb) <= y <= max(ya, yb):
-            xs.append(xa + (xb - xa) * (y - ya) / (yb - ya))
-    return (min(xs), max(xs)) if xs else None
 
 
 def ref_rows(p):
@@ -134,12 +116,12 @@ async def main():
             await c("breakpoint_add", {"address": TRAP, "kind": "pc"})
             for n in range(N):
                 vs = [vertex() for _ in range(3)]
-                p = [abs_xy(v) for v in vs]
+                p = [abs_xy(*v) for v in vs]
                 if cross(p) == 0:
                     continue
                 if cross(p) < 0:          # front facing is a positive cross product (clockwise on screen)
                     vs[1], vs[2] = vs[2], vs[1]
-                    p = [abs_xy(v) for v in vs]
+                    p = [abs_xy(*v) for v in vs]
                 await call(sym["ClearBitmap"])
                 await c("memory_write", {"address": sym["hullVertexBuf"], "data": " ".join("%02X %02X %02X" % v for v in vs)})
                 await c("memory_write", {"address": RECBUF, "data": "01 00 00 01 02 40"})      # one triangle, pattern 2 (solid pen 3)
@@ -149,7 +131,7 @@ async def main():
                     v = bytes.fromhex((await c("memory_read", {"address": 0x4000 + 0x800 * blk, "length": 0x400}))["hex"])
                     for row in range(16):
                         y = blk + 8 * row
-                        xs = [col * 4 + k for col in range(64) for k in range(4) if v[row * 64 + col] & (0x80 >> k)]
+                        xs = [col * 4 + k for col in range(64) if v[row * 64 + col] & 0xF0 for k in range(4) if v[row * 64 + col] & (0x80 >> k)]
                         if xs:
                             got[y] = xs
                 ref = ref_rows(p)

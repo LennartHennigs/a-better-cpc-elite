@@ -19,3 +19,5 @@ DD_CLIPCONT equ 0xFB58     ; ddClipCont in common2x.asm (bank 7): where ddClipLi
 DD_CLIPEDGE equ 0xA375      ; the hull fill's edge clip (ddClipEdge): HL, DE -> two points, out: carry or three pieces at DD_PIECES
 DD_UP       equ DD_FILLVARS + 0x2C   ; &FF: the clipped edge goes up (private to ddClipEdge)
 DD_PIECES   equ DD_FILLVARS + 0x30   ; three pieces of xa, ya, xb, yb
+DD_CLIPX    equ 118         ; the fill's edge clip keeps x within +-DD_CLIPX of the centre (127): the columns 9-245; fillhull.asm asserts the relation to VIEW_X0/VIEW_X1
+DD_CLIPY    equ 62          ; and y within +-DD_CLIPY of the centre (63): the rows 1-125 (VIEW_Y1 is 126: the fill drops its last row when it clips)

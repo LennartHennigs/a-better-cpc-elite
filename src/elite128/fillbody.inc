@@ -106,16 +106,14 @@ gvXok:
     jr nc,gvXlo
     ld a,VIEW_X0
     IFDEF FILL_CLIP
-    ld hl,V_CL
-    inc (hl)
+    ld (V_CL),a                 ; flag: a vertex was clamped (A is a view limit, never 0)
     ENDIF
 gvXlo:
     cp VIEW_X1 + 1
     jr c,gvXhi
     ld a,VIEW_X1
     IFDEF FILL_CLIP
-    ld hl,V_CL
-    inc (hl)
+    ld (V_CL),a                 ; flag: a vertex was clamped (A is a view limit, never 0)
     ENDIF
 gvXhi:
     ld (de),a
@@ -138,16 +136,14 @@ gvYok:
     jr nc,gvYlo
     ld a,VIEW_Y0
     IFDEF FILL_CLIP
-    ld hl,V_CL
-    inc (hl)
+    ld (V_CL),a                 ; flag: a vertex was clamped (A is a view limit, never 0)
     ENDIF
 gvYlo:
     cp VIEW_Y1 + 1
     jr c,gvYhi
     ld a,VIEW_Y1
     IFDEF FILL_CLIP
-    ld hl,V_CL
-    inc (hl)
+    ld (V_CL),a                 ; flag: a vertex was clamped (A is a view limit, never 0)
     ENDIF
 gvYhi:
     ld (de),a
@@ -477,6 +473,9 @@ edGo:
     ld (hl),1
 edPos:
     ld (V_DX),a
+    IFDEF FILL_CLIP
+    jr z,edVert                 ; dx = 0 (the flags are still those of the subtraction): no slope to compute
+    ENDIF
     ld a,(V_ROWS)               ; slope = |dx| * (65535 / dy) / 256 = |dx| * Rh + (|dx| * Rl) / 256
     ld l,a
     ld h,RHIP
@@ -530,6 +529,12 @@ edSlope:
     ld a,(V_PAGE)
     ld d,a
     jp (iy)
+    IFDEF FILL_CLIP
+edVert:                         ; A = 0: slope 0 (the vertical pieces of the clip)
+    ld h,a
+    ld l,a
+    jr edSlope
+    ENDIF
 
     IFDEF FILL_CLIP
 ; A triangle with a clamped vertex: its edges come from ddClipEdge (direct_draw.asm) as clipped pieces, the rest of the fill is the same. The edge pieces cover the rows 1-125, so the
@@ -603,32 +608,27 @@ trueXY:
     ld c,(hl)                   ; flag
     ex de,hl
     ld e,a
-    ld d,0
-    bit 1,c
-    jr z,txPos
-    xor a
-    sub e
-    ld e,a
-    sbc a,a
-    ld d,a
-txPos:
-    ld (hl),e
-    inc hl
-    ld (hl),d
-    inc hl
+    ld a,c
+    rra
+    rra                         ; carry = flag bit 1: left, the x is negative
+    call txW
     ld e,b
+    ld a,c
+    rra
+    ccf                         ; carry = not flag bit 0: above, the y is negative
+txW:                            ; E = magnitude, carry = negative: the word at (HL), HL + 2
     ld d,0
-    bit 0,c
-    jr nz,tyPos
+    jr nc,txS
     xor a
     sub e
     ld e,a
     sbc a,a
     ld d,a
-tyPos:
+txS:
     ld (hl),e
     inc hl
     ld (hl),d
+    inc hl
     ret
     ENDIF
 

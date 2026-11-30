@@ -40,4 +40,6 @@ fillModuleEnd:
     ENDMODULE
     ASSERT fh.fillDraw == DD_FILLMOD
     ASSERT fh.fillModuleEnd <= DD_FILLMOD + DD_FILLSLOT, "the hull fill module outgrew its slot in bank 6 (DD_FILLSLOT)"
+    ASSERT 127 - DD_CLIPX == fh.VIEW_X0 && 127 + DD_CLIPX + 1 == fh.VIEW_X1 && 63 - DD_CLIPY == fh.VIEW_Y0 && 63 + DD_CLIPY + 1 == fh.VIEW_Y1, "the clip box of ddClipEdge (DD_CLIPX, DD_CLIPY) does not match VIEW_*"
+    ASSERT fh.V_T2 + 4 <= DD_UP && DD_PIECES + 12 <= DD_FILLVARS + 0x100, "the edge clip's DD_UP and DD_PIECES overlap the fill variables"
     ASSERT DD_RECBUF + 0x100 <= DD_FILLMOD, "the record buffer runs into the module"
