@@ -60,5 +60,5 @@ Rules for `src/elite128/`, `src/viewer128/`, `tools/*128*` and `tools/tests/*128
 
 ## Housekeeping
 
-- After every change to the 128K build update `docs/_128k_version.md` and `src/elite128/README.md` (and the root `README.md` where it describes the 128K version), besides `CHANGELOG_128K.md` and `TODO_128K.md`. A user-visible feature also goes into the root `README.md` "Small improvements" marked "(128K only)" (stock features get a **128K** note).
+- After every change to the 128K build update `docs/_128k_version.md` and `src/elite128/README.md` (and the root `README.md` where it describes the 128K version), besides `CHANGELOG_128K.md` and `TODO_128K.md`. A user-visible feature also goes into the root `README.md` ("Small improvements", or "Better Skies" when it changes how space looks) marked "(128K only)" (stock features get a **128K** note).
 - Plans: `~/.claude/plans/delegated-seeking-aho.md` (128K phases, artefacts, languages, particle explosions, BBC ships, hangar); Elite-A analysis `docs/_elite_a.md`.

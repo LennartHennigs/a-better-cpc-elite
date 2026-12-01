@@ -91,15 +91,20 @@ The stock game has few ship types and a quiet sky. This build fills it up, in th
 - **Busier space, like the C64.** The spawn roll is named and tuned towards the C64 version: more hostiles per check, about 3.5 times the asteroids, escort packs of one to four (`-DTRAFFIC`, all three languages, on in the disks; the stock values stay in comments; `docs/_ship_packs.md`). **128K:** on.
 - **Hostile ships come from more directions.** In the original, pirates and Thargoids always start at one of four fixed spots in the corners ahead of you. Now they appear at a random distance and from anywhere in front of you and to the sides, but never from straight behind (`-DSPAWN_VARIANCE`, on in the English mission and expanded disks; `SPAWN_VARIANCE` in `src/elite128/config.inc` for the 128K build; `docs/_ship_spawning.md`). **128K only:** escort packs stay together and asteroids start anywhere around you, flying towards you with a small error; traders still start as before.
 
+### Better Skies
+
+The sky also looks better: the stars keep to empty space, and a destroyed ship leaves a cloud of sparks.
+
+- **Explosions as a cloud of dots (128K only).** A destroyed ship used to vanish in a one frame flash of rings. Now a cloud of sparks grows around it for about three seconds, like the explosions of the C64 and BBC versions (`PARTICLE_EXPLOSION` in `src/elite128/config.inc`; `docs/_todo_notes.md`).
+- **Stars stay behind the planet and sun.** The stars used to be drawn over the planet and sun discs, so they shone through them. Now they only appear against empty space (switch `STAR_OCCLUDE`, in all three languages). Ships are still wireframes, so you see stars between their edges, as in the original. **128K:** yes.
+
 ### Small improvements
 
 Besides the missions, the build has a few changes that make the game nicer to play. In the 64K build they are switches in the source (`docs/_build.md`, "Switches"), and `tools/check_src.sh` proves that without the switches the original bytes come back (apart from the CPC+ keyboard fix, which is always on). In the 128K build (`src/elite128`, `docs/_128k_version.md`) all of them are always on, there are no switches to set; a note marked **128K** says where it differs.
 
-- **Explosions as a cloud of dots (128K only).** A destroyed ship used to vanish in a one frame flash of rings. Now a cloud of sparks grows around it for about three seconds, like the explosions of the C64 and BBC versions (`PARTICLE_EXPLOSION` in `src/elite128/config.inc`; `docs/_todo_notes.md`).
 - **Faster frames, filled ships and all (128K only).** The 3D view is drawn straight into the screen instead of a buffer that was copied every frame: about 40 ms less per frame in the launch scene.
 - **Browse the ships on the "Press Space" screen.** "Cursor Left" and "Cursor Right", or the joystick, step the demo ship through eight hulls (Viper, Asp, Cobra Mk III, Fer-de-Lance, Sidewinder, Krait, Rock Hermit, Thargoid), so you can look at all of them (it only changes the demo ship, not the one you fly) (switch `TITLESEL`, in all three languages, on in the disks). In the English build the press-space screen shows the ship's name, in the ship colour, where the ELITE title stood. **128K:** all 29 hulls, drawn filled, with their names.
 - **A sight for each laser.** The pulse laser keeps the cross; the beam, military and mining lasers get their own sights (two bracketed bars, four diagonals, bars with a dot), as on the C64 and Atari ST, and there is no sight without a laser (`-DENHANCED`, `lasersights.asm`, all three languages). Not on the mission disk: the missions fill the free flight memory it would need (English only without `-DMISSIONS`). **128K:** always, with the missions too (it is an overlay copied over the boot code, so it needs no free flight memory; `src/elite128/lasersights128.asm`).
-- **Stars stay behind the planet and sun.** The stars used to be drawn over the planet and sun discs, so they shone through them. Now they only appear against empty space (switch `STAR_OCCLUDE`, in all three languages). Ships are still wireframes, so you see stars between their edges, as in the original. **128K:** yes.
 
 ### UI Quality of Life Improvements
 
