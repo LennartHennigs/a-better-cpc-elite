@@ -37,7 +37,7 @@ A flag-less `sjasmplus` run gives the **original bytes** (plus the one-byte CPC+
 | `TRAFFIC` | C64-like spawn odds (`SPAWN_HOSTILE_LIMIT`, `SPAWN_JUNK_WIDTH`, escort pack size); `check_src.sh` proves default = original and TRAFFIC = five bytes | `commonxx.asm` (all three trees) |
 | `MISSIONS` | added missions: stub, hooks, vector table, default flight image | `largeaxx.asm`, `commonxx.asm` |
 | `FL_C` `FL_P` `FL_T` `FL_S` `FL_R` `FL_1`-`FL_7` | with `MISSIONS`: which flight image (mission image or ship pack, `_ship_packs.md`) goes in the `COMMONXX` tail (default image if none) | `commonxx.asm` |
-| `OVL_C` `OVL_P` `OVL_T` `OVL_R` | with `MISSIONS`: which docked overlay goes after the stub | `largeaxx.asm` |
+| `OVL_C` `OVL_H` `OVL_P` `OVL_S` `OVL_T` `OVL_R` | with `MISSIONS`: which docked overlay goes after the stub | `largeaxx.asm` |
 | `FIREBIRD` | the Firebird disk's `LARGEAXX` (`&0998`: `38 19` -> `38 00`, no hold-capacity test) | `largeaxx.asm` |
 
 What each change does in the game: `_my_changes.md`.

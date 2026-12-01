@@ -106,7 +106,7 @@ Besides the missions, the build has a few changes that make the game nicer to pl
 
 - **Faster frames, filled ships and all (128K only).** The 3D view is drawn straight into the screen instead of a buffer that was copied every frame: about 40 ms less per frame in the launch scene.
 - **Browse the ships on the "Press Space" screen.** "Cursor Left" and "Cursor Right", or the joystick, step the demo ship through eight hulls (Viper, Asp, Cobra Mk III, Fer-de-Lance, Sidewinder, Krait, Rock Hermit, Thargoid), so you can look at all of them (it only changes the demo ship, not the one you fly) (switch `TITLESEL`, in all three languages, on in the disks). In the English build the press-space screen shows the ship's name, in the ship colour, where the ELITE title stood. **128K:** all 29 hulls, drawn filled, with their names.
-- **A sight for each laser.** The pulse laser keeps the cross; the beam, military and mining lasers get their own sights (two bracketed bars, four diagonals, bars with a dot), as on the C64 and Atari ST, and there is no sight without a laser (`-DENHANCED`, `lasersights.asm`, all three languages). Not on the mission disk: the missions fill the free flight memory it would need (English only without `-DMISSIONS`). **128K:** always, with the missions too (it is an overlay copied over the boot code, so it needs no free flight memory; `src/elite128/lasersights128.asm`).
+- **A sight for each laser.** The pulse laser keeps the cross; the beam, military and mining lasers get their own sights (two bracketed bars, four diagonals, bars with a dot), as on the C64 and Atari ST, and there is no sight without a laser (`-DENHANCED`, `lasersights.asm`, all three languages). On the mission disk too (the English 64K build keeps the sights in every flight image). **128K:** always, with the missions too (it is an overlay copied over the boot code, so it needs no free flight memory; `src/elite128/lasersights128.asm`).
 
 ### UI Quality of Life Improvements
 
@@ -117,7 +117,7 @@ Besides the missions, the build has a few changes that make the game nicer to pl
 - **Laser position by letter.** Buying a laser asks for the view with the keys F, B, L and R ("F Front", "B Back", "L Left", "R Right") instead of 0 to 3; the rear view is called "Back" now, in flight too (`-DENHANCED`, English only so far). **128K:** yes.
 - **Cash on the quantity line.** The buy, sell and equipment prompts show your credits at the bottom right, on the row where you type the quantity, and refresh after every purchase (`-DENHANCED`, English only so far). **128K:** yes.
 - **Improved readability.** The station screens line up: every headline starts in column 2, the status screen reads "System:", "Target:", "Fuel:", "Cash:", "Status:" and "Rating:" with the values in one column ("Legal Status" is now just "Status"), and the hyperspace countdown moved to column 6 so it no longer covers the headline (`-DENHANCED`, English only so far). **128K:** yes.
-- **Kill count on the status page.** "Rating: Competent - 300": the rank is followed by your kills (`-DENHANCED`, English, in the mission build too: `killcount.asm`, 26 bytes in every flight image). **128K:** yes (its own routine in the resident glue).
+- **Kill count on the status page.** "Rating: Competent - 300": the rank is followed by your kills (`-DENHANCED`, English, in the mission build too: `killcount.asm`, 26 bytes in the flight images; the two fullest images show the rank alone). **128K:** yes (its own routine in the resident glue).
 
 ### Enhanced Compatibility
 

@@ -28,7 +28,7 @@ Measured on 2026-11-30 (the generated map has the live figures):
 | Vector table, launch code, kill count | 64K missions | 150 in every image | tail |
 | Spawn variance | 64K missions | 125 (62 in packs 3, 4 and 7), 0 in C and T | tail, every image |
 | Hull data of a ship pack or the Constrictor | 64K missions | about 250 to 360 | its own image |
-| Laser sights | 64K enhanced | 128 | tail (not with missions: no room) |
+| Laser sights | 64K enhanced | 108 (128 block without missions) | tail, or the shared head of every flight image with missions (since 2026-12-01) |
 | Ring explosion (`todoDrawExplosions`) | 64K and 128K | 100 and 102 | resident code |
 | Direct drawing (`direct_draw.asm`) | 128K | 1139 | bank 2, `&A000-&A472` |
 | Hull fill module | 128K | 952 of a 960 byte slot | bank 6 image, copied to bank 2 `&B800` in flight |

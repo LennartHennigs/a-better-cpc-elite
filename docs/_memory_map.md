@@ -98,9 +98,9 @@ may move, because saves are XORed with the code at `EquipShip`.
 
 | What | Where | When loaded |
 |---|---|---|
-| docked stub (251 bytes) and the call from the docking sequence | `&1714` | with `LARGEAXX`, every docking |
-| docked overlay `MISSIONC/P/T/R.BIN` | `&1775` (`mxOverlayBase`) | on demand, only where something can happen (about 2 s of disk time) |
-| vector table (nine 3-byte `jp`s), id byte `mxFlightId` `&9DB9`, launch hook `mxLaunchEntry`, flight image `MFLIGHT0/C/P/T/S/R.BIN` or a ship pack `MFLIGHT1-7.BIN` (`_ship_packs.md`) | `&9D9E-&9FFE` | image chosen at every launch, loaded only if it differs from the one in RAM |
+| docked stub (404 bytes: the docking logic at `&1714`, the launch picker `mxLaunchEntry` at `&1811`, the sell-all key) and the calls from the docking and launch sequences | `&1714` | with `LARGEAXX`, every docking |
+| docked overlay `MISSIONC/H/P/S/T/R.BIN` | `&18A8` (`mxOverlayBase`) | on demand, only where something can happen (about 2 s of disk time) |
+| vector table (nine 3-byte `jp`s), id byte `mxFlightId` `&9DB9`, kill count routine `&9DBA`, flight image `MFLIGHT0/C/P/T/S/R.BIN` or a ship pack `MFLIGHT1-7.BIN` (`_ship_packs.md`) | `&9D9E-&9FFE` | image chosen at every launch, loaded only if it differs from the one in RAM |
 | mission state bytes | `&38FD` (state), `&38FE` (counter), `&3905-&3906` (Trumbles) | in the save |
 
 Details, sizes and tests: `_missions_built.md`.

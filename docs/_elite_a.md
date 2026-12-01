@@ -36,7 +36,7 @@ Data (all in the docked program):
 | Player ship types as hulls | the 15 ships | the 128K build already has Cobra III, Python, Fer-de-Lance, Asp, Viper, Sidewinder, Krait, Thargoid; Adder, Gecko, Moray, Cobra Mk I, Boa and Anaconda are in the BBC-ships plan; Iguana, Ophidian, Chameleon, Ghavial, Monitor exist only in Elite-A's own blueprints (6502 format: vertices, edges, faces; our `ship128.py` needs triangle lists, which would have to be derived from faces and edges) | medium-high |
 | Savegame | one byte for the ship type (the CPC save has 104 bytes and a code-derived XOR key) | an unused byte | low, but saves become incompatible with the stock game (already true for the mission bytes) |
 | Equipment changes (Hyperspace Unit, I.F.F., half price selling, docking fee) | small | overlay + flight hooks | low-medium each |
-| Special cargo missions | similar to our mission overlays | bank 4 overlays | medium (text per language) |
+| Special cargo missions | similar to our mission overlays | bank 4 overlays | medium (text per language) details: `_elite_a_special_cargo.md` |
 | Encyclopedia | ship cards use a rotating wireframe: we already have a filled hull renderer and the title ship display | a docked overlay program of 2-4 KB in a bank, using the hull fill | medium, nice with the filled ships |
 
 ## 4. Other key changes worth considering (cheapest value first)
