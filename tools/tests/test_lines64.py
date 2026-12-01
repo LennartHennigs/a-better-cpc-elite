@@ -2,8 +2,8 @@
 """64K line routine: `SUB_ram_7c45` (a wire edge, pixels set in the high bit plane) for 600 lines and `drawLaserLine` (pixels cleared in the low plane) for 200, drawn into the buffer at &A000 and checked against the ideal line, as tools/tests/test_lines128.py does for the 128K build.
 
 usage (from work/xray, absolute script path):
-  PATH=$HOME/.local/bin:$PATH ~/.local/share/uv/tools/cpcxray/bin/python -I .../tools/tests/test_lines64.py [clip]
-Starts from output/firebird_in_flight.sna (the stock 64K game just launched), stops at handleEntitys and calls the routines with the registers the game passes (HL = (x1, y1), DE = (x2, y2) as magnitudes, C = the sign bits).
+  PATH=$HOME/.local/bin:$PATH ~/.local/share/uv/tools/cpcxray/bin/python -I .../tools/tests/test_lines64.py [en|de|fr] [clip]
+Starts from output/firebird_in_flight.sna (the stock English game just launched; de and fr: output/flight64_de.sna and flight64_fr.sna, made by snap_flight64.py), stops at handleEntitys and calls the routines with the registers the game passes (HL = (x1, y1), DE = (x2, y2) as magnitudes, C = the sign bits).
 With `clip` every byte that the -DEXACT_CLIP build changes (the stock clipper's two blocks and the call operands that point into the moved line drawing; src/elite/exactclip.inc) is written into memory, assembled here: without it the stock clipper is tested (it fails for about a fifth of the lines).
 Same checks as the 128K test: every pixel on the view proper (x 8-247, y 1-126) within two pixels of the ideal line; the pixels reach within three pixels of both visible ends; a line that misses the view draws at most two pixels. Prints `ALL OK` or `FAIL`.
 """
@@ -22,14 +22,18 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from symfile import assemble, read_sym      # noqa: E402
 
-LAB = assemble(ROOT / "src/elite/commonxx.asm")[0]      # the default build has the stock addresses
+LANG = next((a for a in sys.argv[1:] if a in ("en", "de", "fr")), "en")
+TREE, DISK, SNA = {"en": ("src/elite", "disk/Elite_UK_Firebird_cracked_trainer.dsk", "output/firebird_in_flight.sna"),
+                   "de": ("src/elite_de", "disk/Elite_DE_cracked.dsk", "output/flight64_de.sna"),      # the snapshots of the German and French games: tools/tests/snap_flight64.py
+                   "fr": ("src/elite_fr", "disk/Elite_FR_firebird.dsk", "output/flight64_fr.sna")}[LANG]
+LAB = assemble(ROOT / TREE / "commonxx.asm")[0]      # the default build has the stock addresses
 sym = {n: LAB[n] for n in ("handleEntitys", "ClearBitmap", "SUB_ram_7c45", "drawLaserLine")}
 CLIP = "clip" in sys.argv[1:]
 HOLES = []      # (address, bytes): every byte that the -DEXACT_CLIP build changes (the clipper's two blocks and the operands that point into the moved line drawing: check_src.sh proves that is all)
 if CLIP:
     _tmp = tempfile.mkdtemp(prefix="lines64_")
     for name, flags in (("o", []), ("c", ["-DEXACT_CLIP"])):
-        subprocess.run(["sjasmplus", "--nologo", *flags, f"--raw={_tmp}/{name}.bin", "commonxx.asm"], cwd=ROOT / "src/elite", check=True, capture_output=True)
+        subprocess.run(["sjasmplus", "--nologo", *flags, f"--raw={_tmp}/{name}.bin", "commonxx.asm"], cwd=ROOT / TREE, check=True, capture_output=True)
     a, b = Path(_tmp, "c.bin").read_bytes(), Path(_tmp, "o.bin").read_bytes()
     assert len(a) == len(b)
     k = 0
@@ -115,8 +119,8 @@ async def main():
                 await c("registers_set", {"values": {"sp": sp, "pc": addr, **regs}})
                 return await c("run", {"max_us": 2_000_000, "timeout_s": 60})
 
-            await c("disk_insert", {"drive": "A", "path": "disk/Elite_UK_Firebird_cracked_trainer.dsk"})
-            await c("sna_load", {"path": "output/firebird_in_flight.sna"})
+            await c("disk_insert", {"drive": "A", "path": DISK})
+            await c("sna_load", {"path": SNA})
             await c("run", {"max_us": 1_000_000, "timeout_s": 60})
             await c("breakpoint_add", {"address": sym["handleEntitys"], "kind": "pc"})
             rep = await c("run", {"max_us": 10_000_000, "timeout_s": 60})

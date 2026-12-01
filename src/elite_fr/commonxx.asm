@@ -7341,7 +7341,7 @@ enableROM:
     ret
 ; Page the lower ROM out through the gate array (&7F8D)
 disableROM:
-    ld bc,dat_7F8D
+    ld bc,0x7F8D
     out (c),c
     ret
 ; Copy the ROM character set into &D600-&DEFF and patch a few glyphs from the charPatch tables
@@ -7777,7 +7777,7 @@ sqrt_approx_core:
     srl h
     rr l
     rra
-    ld de,dat_8000
+    ld de,0x8000
     call SUB_ram_52d4
     pop de
     call SUB_ram_52ca
@@ -8117,7 +8117,7 @@ LAB_ram_556a:
     dec hl
     bit 7,h
     jr z,LAB_ram_557c
-    ld hl,dat_8000
+    ld hl,0x8000
 LAB_ram_5577:
     neg
     ld (ix+6),a
@@ -13094,6 +13094,10 @@ ECMSetDurationofEffect:
     ld a,0x0A
     ld (ecmActiveFlag),a
     ret
+    IFDEF EXACT_CLIP
+ecHole1:                                ; free: the old line_lookup_table (the clip's variables are with its code, ../elite/exactclip_data.inc)
+    DS 84
+    ELSE
 line_lookup_table:
     db 0x00,0x04,0x02,0x03,0x00,0x04,0x06,0x05,0x00,0x08,0x02,0x01,0x00,0x08,0x06,0x07
     db 0x00,0x00,0x00,0x02,0x01,0x02,0x00,0x00,0x00,0x00,0x00,0x02,0x02,0x01,0x02,0x02
@@ -13104,6 +13108,7 @@ BYTE_ram_7c3d:
     db 0x00,0x00
 BYTE_ram_7c3f:
     db 0x00,0x00
+    ENDIF
 ; Draws one laser line; sets the draw flag then shares clipping code with SUB_ram_7c45
 drawLaserLine:
     ld a,0x01
@@ -13121,6 +13126,14 @@ LAB_ram_7c46:
     and d
     inc a
     ret z
+    IFDEF EXACT_CLIP
+ecHole2:
+    INCLUDE "../elite/exactclip.inc"
+    INCLUDE "linedraw_core.inc"
+    INCLUDE "../elite/exactclip_data.inc"
+    ASSERT $ - ecHole2 <= 673, "the exact clip, its variables and the line drawing outgrew the stock clipper's region"
+    DS 673 - ($ - ecHole2)
+    ELSE
     push de
     push hl
     push bc
@@ -13218,104 +13231,7 @@ LAB_ram_7cc8:
     call todo_calculationstuff
     call CalcPointAdressinBitmap
     jp todo_linecalchelper
-todo_drawJumpEntrypoint1:
-    pop bc
-    pop hl
-    pop de
-    ld b,c
-    call todo_calculationstuff
-    call CalcPointAdressinBitmap
-    inc h
-    inc l
-    ld d,b
-    bit 4,b
-    ld a,l
-    jr z,todo_drawJumpEntrypoint2
-    ld a,h
-todo_drawJumpEntrypoint2:
-    exx
-    cp 0x02
-    jr nc,LAB_ram_7cec
-    ld a,0x02
-LAB_ram_7cec:
-    dec a
-    ld d,a
-    exx
-    ld a,d
-    and 0x1C
-    cp 0x0E
-    jr nc,manipulate_drawroutine2
-    cp 0x06
-; Patches the line-drawing code (opcode and address bytes) to suit the line's length and slope
-manipulate_drawroutine1:
-    jr nc,LAB_ram_7d06
-    cp 0x02
-    ld hl,0x012D
-    ld de,0xC624
-    jr c,smc_md1_patchcommands
-    jr LAB_ram_7d10
-LAB_ram_7d06:
-    cp 0x0A
-    ld hl,0x092C
-    ld de,0xC624
-    jr c,smc_md1_patchcommands
-LAB_ram_7d10:
-    set 4,d
-    inc e
-smc_md1_patchcommands:
-    ld a,h
-    ld (0x81B8),a
-    ld (0x81EB),a
-    ld a,l
-    ld (dvgetscrbyte),a
-    ld (dh2SetnextByteadr),a
-    ld a,d
-    ld (smc_dvpatchadr5),a
-    ld (smc_dhpatchadr6),a
-    ld a,e
-    ld (smc_dvpatchadr7),a
-    ld (dh2nextPixellineBlock),a
-    exx
-    ld a,(flagDrawLaserline)
-    and a
-    jp nz,LAB_ram_803d
-    jp drawVerticals
-manipulate_drawroutine2:
-    cp 0x16
-    jr nc,LAB_ram_7d4a
-    cp 0x12
-    ld hl,0xC624
-    ld de,0x012D
-    jr c,smc_md2_patchcommands
-    jr LAB_ram_7d54
-LAB_ram_7d4a:
-    cp 0x1A
-    ld hl,0xC624
-    ld de,0x092C
-    jr c,smc_md2_patchcommands
-LAB_ram_7d54:
-    set 4,h
-    inc l
-smc_md2_patchcommands:
-    ld a,h
-    ld (dh1nextPixelline),a
-    ld (dh3nextPixelline),a
-    ld a,l
-    ld (dh1nextPixellineBlock),a
-dat_7F02:
-    ld (dh3nextPixellineBlock),a
-    ld a,d
-    ld (0x81D7),a
-    ld (0x820D),a
-    ld a,e
-    ld (dh1SetnextByteadr),a
-dat_7F10_2:
-    ld (dh3SetnextByteadr),a
-    exx
-    ld a,(flagDrawLaserline)
-    and a
-    jp nz,gotodrawHPB3
-    jp drawHorizontals
+    INCLUDE "linedraw_core.inc"
 LAB_ram_7d7e:
     pop hl
     push hl
@@ -13572,6 +13488,7 @@ mult_a_c:
     pop de
     ret
 ; Calls SUB_ram_5bf2 with C=0xFE, E=0 while preserving DE
+    ENDIF
 todo_anothersubbeforedraw:
     ld c,0xFE
     push de
@@ -13634,7 +13551,7 @@ gpaloop:
     ret
 todo_linecalchelper:
     push bc
-    ld hl,LAB_ram_7ea0
+    ld hl,0x8040
     ld a,b
     rra
     rra
@@ -15654,7 +15571,7 @@ irki2_11:
     and 0x7F
     or l
     jr nz,irki2_12
-    ld hl,dat_8066
+    ld hl,0x8066
     jp irki2_16
 irki2_12:
     bit 7,h
