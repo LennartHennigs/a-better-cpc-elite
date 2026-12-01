@@ -4,7 +4,7 @@
 usage (from work/xray, absolute script path):
   PATH=$HOME/.local/bin:$PATH ~/.local/share/uv/tools/cpcxray/bin/python -I .../tools/tests/test_lines64.py [clip]
 Starts from output/firebird_in_flight.sna (the stock 64K game just launched), stops at handleEntitys and calls the routines with the registers the game passes (HL = (x1, y1), DE = (x2, y2) as magnitudes, C = the sign bits).
-With `clip` the three holes of the stock clipper are overwritten in memory with the exact clip of the -DEXACT_CLIP build (src/elite/exactclip_*.inc), assembled here: without it the stock clipper is tested (it fails for about a fifth of the lines).
+With `clip` every byte that the -DEXACT_CLIP build changes (the stock clipper's two blocks and the call operands that point into the moved line drawing; src/elite/exactclip.inc) is written into memory, assembled here: without it the stock clipper is tested (it fails for about a fifth of the lines).
 Same checks as the 128K test: every pixel on the view proper (x 8-247, y 1-126) within two pixels of the ideal line; the pixels reach within three pixels of both visible ends; a line that misses the view draws at most two pixels. Prints `ALL OK` or `FAIL`.
 """
 import asyncio
@@ -25,14 +25,23 @@ from symfile import assemble, read_sym      # noqa: E402
 LAB = assemble(ROOT / "src/elite/commonxx.asm")[0]      # the default build has the stock addresses
 sym = {n: LAB[n] for n in ("handleEntitys", "ClearBitmap", "SUB_ram_7c45", "drawLaserLine")}
 CLIP = "clip" in sys.argv[1:]
-HOLES = []
-if CLIP:      # the three holes of the stock clipper, taken from the -DEXACT_CLIP build
+HOLES = []      # (address, bytes): every byte that the -DEXACT_CLIP build changes (the clipper's two blocks and the operands that point into the moved line drawing: check_src.sh proves that is all)
+if CLIP:
     _tmp = tempfile.mkdtemp(prefix="lines64_")
-    subprocess.run(["sjasmplus", "--nologo", "-DEXACT_CLIP", f"--sym={_tmp}/c.sym", f"--raw={_tmp}/c.bin", "commonxx.asm"], cwd=ROOT / "src/elite", check=True, capture_output=True)
-    raw = Path(_tmp, "c.bin").read_bytes()
-    ec = read_sym(Path(_tmp) / "c.sym", "ecHole1", "ecHole2", "ecHole3")
-    for name, size in (("ecHole1", 84), ("ecHole2", 129), ("ecHole3", 372)):
-        HOLES.append((ec[name], raw[ec[name] - 0x1A40: ec[name] - 0x1A40 + size]))
+    for name, flags in (("o", []), ("c", ["-DEXACT_CLIP"])):
+        subprocess.run(["sjasmplus", "--nologo", *flags, f"--raw={_tmp}/{name}.bin", "commonxx.asm"], cwd=ROOT / "src/elite", check=True, capture_output=True)
+    a, b = Path(_tmp, "c.bin").read_bytes(), Path(_tmp, "o.bin").read_bytes()
+    assert len(a) == len(b)
+    k = 0
+    while k < len(a):      # runs of consecutive differing bytes
+        if a[k] == b[k]:
+            k += 1
+            continue
+        m = k
+        while m < len(a) and a[m] != b[m]:
+            m += 1
+        HOLES.append((0x1A40 + k, a[k:m]))
+        k = m
 TRAP = 0x9F00
 rng = random.Random(7)
 LINES = []      # (H, L, D, E, C)

@@ -73,12 +73,32 @@ for p in "largeaxx LARGEAXX" "commonxx COMMONXX" "common2x COMMON2X" "musiquex M
     TJ=$(( $(tsym spawnJunkEndOperand) - 0x1A40 )); TH=$(( $(tsym spawnHostileOperand) - 0x1A40 )); TP=$(( $(tsym spawnPackSlot) - 0x1A40 ))
     if samelen "$OUT/$n.tr.bin" "$REF" && cmp -l "$OUT/$n.tr.bin" "$REF" | awk -v tj=$TJ -v th=$TH -v tp=$TP '{o=$1-1; seen++; if (!(o==tj || o==th || (o>=tp && o<tp+3))) bad=1} END{exit (bad || seen != 5)}'; then echo "$n -DTRAFFIC: ok (differs only in the junk end, hostile limit and escort pack size slot)"; else echo "$n -DTRAFFIC: differs outside the traffic slots, or in length"; rc=1; fi
   else echo "$n -DTRAFFIC: assemble FAILED"; rc=1; fi
-  # -DEXACT_CLIP (English, the exact line clip): differs from the original only in the three holes of the old clipper (ecHole1..3: 84, 129 and 372 bytes) and keeps the length
+  # -DEXACT_CLIP (English, the exact line clip): differs from the original only in the variables hole (ecHole1, 84 bytes) and the region of the old clipper (ecHole2, 673 bytes: the exact clip, the line drawing and the free pad) and keeps the length
   if grep -q '^ *IFDEF EXACT_CLIP' "$SRC/$n.asm"; then
     if sjasmplus -DEXACT_CLIP --raw="$OUT/$n.ec.bin" --sym="$OUT/$n.ec.sym" "$SRC/$n.asm" >/dev/null 2>&1; then
       csym() { awk -v k="$1:" '$2 == k || $1 == k { print $NF }' "$OUT/$n.ec.sym"; }
-      H1=$(( $(csym ecHole1) - 0x1A40 )); H2=$(( $(csym ecHole2) - 0x1A40 )); H3=$(( $(csym ecHole3) - 0x1A40 ))
-      if samelen "$OUT/$n.ec.bin" "$REF" && cmp -l "$OUT/$n.ec.bin" "$REF" | awk -v h1=$H1 -v h2=$H2 -v h3=$H3 '{o=$1-1; seen++; if (!((o>=h1 && o<h1+84) || (o>=h2 && o<h2+129) || (o>=h3 && o<h3+372))) bad=1} END{exit (bad || !seen)}'; then echo "$n -DEXACT_CLIP: ok (only the three clipper holes differ)"; else echo "$n -DEXACT_CLIP: DIFFERS outside the clipper holes"; rc=1; fi
+      H1=$(( $(csym ecHole1) - 0x1A40 )); H2=$(( $(csym ecHole2) - 0x1A40 ))
+      DO=$(sym todo_drawJumpEntrypoint1); DN=$(csym todo_drawJumpEntrypoint1); DL=$(( $(csym lineDrawCoreEnd) - DN ))   # the line drawing block moves: the call and jp operands that point into it change too
+      if samelen "$OUT/$n.ec.bin" "$REF" && python3 -I - "$OUT/$n.ec.bin" "$REF" $H1 $H2 $(( DO )) $(( DN )) $DL <<'PY'
+import sys
+a = open(sys.argv[1], "rb").read(); b = open(sys.argv[2], "rb").read()
+h1, h2, do, dn, dl = (int(x) for x in sys.argv[3:8])
+h1 += 0; delta = dn - do
+ok = bad = 0
+for i in range(len(a)):
+    if a[i] == b[i] or h1 <= i < h1 + 84 or h2 <= i < h2 + 673:
+        continue
+    for j in (i - 1, i):      # a 16-bit operand that pointed into the moved block and now points to the same place at its new address
+        old = b[j] | b[j + 1] << 8; new = a[j] | a[j + 1] << 8
+        if do <= old < do + dl and new == old + delta:
+            ok += 1
+            break
+    else:
+        bad += 1
+        print(f"unexpected difference at file offset &{i:X}")
+sys.exit(1 if bad or not ok else 0)
+PY
+      then echo "$n -DEXACT_CLIP: ok (only the clipper's two blocks and the operands that point into the moved line drawing differ)"; else echo "$n -DEXACT_CLIP: DIFFERS outside the clipper's blocks"; rc=1; fi
     else echo "$n -DEXACT_CLIP: assemble FAILED"; rc=1; fi
   fi
 done
