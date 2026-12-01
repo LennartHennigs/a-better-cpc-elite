@@ -40,6 +40,8 @@ Helpers for building, checking and analysing the project. Each script has a head
 |---|---|
 | `disasm_stock.py`, `disasm_locale.py` (+ `disasm_german.py`, `disasm_french.py`) | disassemble to sjasmplus source with a round-trip check; **never write into the hand-edited trees**, use a scratch directory |
 | `map_locale.py` (+ `map_german.py`, `map_french.py`), `map_labels.py` | carry names from the English tree to German and French; map Fessor's labels |
+| `legend_zesarux.py` | run the unpacked Elite Legend in headless ZEsarUX (`scripts/install-zesarux.sh`), type keys, write `ram.bin` (128 KB), `screen.png` and `state.zsf`; `python3 -I tools/legend_zesarux.py DUMPDIR OUTDIR 2 5` reaches the carrier market |
+| `legend_unpack.py` | unpack the Elite Legend 128K TR-DOS disk (third party, `work/legend_trd/`) into `mem48.bin` and `bank0-7.bin` with a tiny interpreter for its LZ unpacker; `python3 -I tools/legend_unpack.py DISK.trd OUTDIR` |
 | `relabel.py`, `rename_labels.py`, `z80dis.py`, `lstparse.py` | fold `db` runs into instructions, rename labels in all trees, the Z80 decoder and listing parser |
 | `deadcode.py`, `dbcode.py`, `db_ranges.py`, `dead_trace.py`, `exec_in_data.py`, `trace_unknowns.py`, `circle_sweep.py` | find dead or hidden code and unknown variables, statically and by running the game |
 
