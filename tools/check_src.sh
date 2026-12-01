@@ -73,12 +73,20 @@ for p in "largeaxx LARGEAXX" "commonxx COMMONXX" "common2x COMMON2X" "musiquex M
     TJ=$(( $(tsym spawnJunkEndOperand) - 0x1A40 )); TH=$(( $(tsym spawnHostileOperand) - 0x1A40 )); TP=$(( $(tsym spawnPackSlot) - 0x1A40 ))
     if samelen "$OUT/$n.tr.bin" "$REF" && cmp -l "$OUT/$n.tr.bin" "$REF" | awk -v tj=$TJ -v th=$TH -v tp=$TP '{o=$1-1; seen++; if (!(o==tj || o==th || (o>=tp && o<tp+3))) bad=1} END{exit (bad || seen != 5)}'; then echo "$n -DTRAFFIC: ok (differs only in the junk end, hostile limit and escort pack size slot)"; else echo "$n -DTRAFFIC: differs outside the traffic slots, or in length"; rc=1; fi
   else echo "$n -DTRAFFIC: assemble FAILED"; rc=1; fi
+  # -DEXACT_CLIP (English, the exact line clip): differs from the original only in the three holes of the old clipper (ecHole1..3: 84, 129 and 372 bytes) and keeps the length
+  if grep -q '^ *IFDEF EXACT_CLIP' "$SRC/$n.asm"; then
+    if sjasmplus -DEXACT_CLIP --raw="$OUT/$n.ec.bin" --sym="$OUT/$n.ec.sym" "$SRC/$n.asm" >/dev/null 2>&1; then
+      csym() { awk -v k="$1:" '$2 == k || $1 == k { print $NF }' "$OUT/$n.ec.sym"; }
+      H1=$(( $(csym ecHole1) - 0x1A40 )); H2=$(( $(csym ecHole2) - 0x1A40 )); H3=$(( $(csym ecHole3) - 0x1A40 ))
+      if samelen "$OUT/$n.ec.bin" "$REF" && cmp -l "$OUT/$n.ec.bin" "$REF" | awk -v h1=$H1 -v h2=$H2 -v h3=$H3 '{o=$1-1; seen++; if (!((o>=h1 && o<h1+84) || (o>=h2 && o<h2+129) || (o>=h3 && o<h3+372))) bad=1} END{exit (bad || !seen)}'; then echo "$n -DEXACT_CLIP: ok (only the three clipper holes differ)"; else echo "$n -DEXACT_CLIP: DIFFERS outside the clipper holes"; rc=1; fi
+    else echo "$n -DEXACT_CLIP: assemble FAILED"; rc=1; fi
+  fi
 done
 # English only: the -DMISSIONS variant (src/elite/missions_*.asm in the free tails) must keep both files the same length
 if [ "$SRC" = "$ROOT/src/elite" ]; then
   for p in "largeaxx LARGEAXX" "commonxx COMMONXX"; do
     read -r n f <<<"$p"
-    for fl in "-DMISSIONS" "-DENHANCED -DMISSIONS" "-DENHANCED -DTITLESEL -DTRAFFIC -DMISSIONS -DSPAWN_VARIANCE"; do   # the second and third are the builds that go on the disks (tools/build_dsk.py; SPAWN_VARIANCE needs MISSIONS)
+    for fl in "-DMISSIONS" "-DENHANCED -DMISSIONS" "-DENHANCED -DTITLESEL -DTRAFFIC -DMISSIONS -DSPAWN_VARIANCE -DEXACT_CLIP"; do   # the second and third are the builds that go on the disks (tools/build_dsk.py; SPAWN_VARIANCE needs MISSIONS)
       if sjasmplus $fl --raw="$OUT/$n.m.bin" "$SRC/$n.asm" >"$OUT/$n.m.log" 2>&1 && [ "$(wc -c <"$OUT/$n.m.bin")" -eq "$(wc -c <"$BIN/$f.BIN")" ]; then echo "$n $fl: ok (same length)"; else echo "$n $fl: FAILED"; tail -3 "$OUT/$n.m.log"; rc=1; fi
     done
   done

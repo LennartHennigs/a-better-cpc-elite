@@ -21,7 +21,7 @@ OVL_END = 0x1A40
 IMAGES = [("0", "default image (no mission, no pack leader)"), *[(str(n), f"ship pack {n}") for n in range(1, 8)], ("C", "Constrictor"), ("P", "plans"), ("T", "Trumbles"), ("S", "stolen ship"), ("R", "rocks (asteroids)")]
 OVERLAYS = [("C", "Constrictor"), ("P", "plans"), ("T", "Trumbles"), ("R", "rocks")]
 ENH = ["-DENHANCED", "-DTITLESEL", "-DTRAFFIC"]
-MIS = [*ENH, "-DSPAWN_VARIANCE", "-DMISSIONS"]
+MIS = [*ENH, "-DSPAWN_VARIANCE", "-DMISSIONS", "-DEXACT_CLIP"]
 
 
 def tail_free(src, flags):

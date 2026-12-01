@@ -13530,6 +13530,12 @@ ECMSetDurationofEffect:
     ld a,0x0A
     ld (ecmActiveFlag),a
     ret
+    IFDEF EXACT_CLIP
+ecHole1:
+    INCLUDE "exactclip_data.inc"
+    ASSERT $ - ecHole1 <= 84, "the exact clip's piece 1 outgrew its hole"
+    DS 84 - ($ - ecHole1)
+    ELSE
 line_lookup_table:
     db 0x00,0x04,0x02,0x03,0x00,0x04,0x06,0x05,0x00,0x08,0x02,0x01,0x00,0x08,0x06,0x07
     db 0x00,0x00,0x00,0x02,0x01,0x02,0x00,0x00,0x00,0x00,0x00,0x02,0x02,0x01,0x02,0x02
@@ -13540,6 +13546,7 @@ BYTE_ram_7c3d:
     db 0x00,0x00
 BYTE_ram_7c3f:
     db 0x00,0x00
+    ENDIF
 ; Draws one laser line; sets the draw flag then shares clipping code with SUB_ram_7c45
 drawLaserLine:
     ld a,0x01
@@ -13557,6 +13564,12 @@ LAB_ram_7c46:
     and d
     inc a
     ret z
+    IFDEF EXACT_CLIP
+ecHole2:
+    INCLUDE "exactclip_b.inc"
+    ASSERT $ - ecHole2 <= 129, "the exact clip's piece 2 outgrew its hole"
+    DS 129 - ($ - ecHole2)
+    ELSE
     push de
     push hl
     push bc
@@ -13654,6 +13667,7 @@ LAB_ram_7cc8:
     call todo_calculationstuff
     call CalcPointAdressinBitmap
     jp todo_linecalchelper
+    ENDIF
 todo_drawJumpEntrypoint1:
     pop bc
     pop hl
@@ -13750,6 +13764,12 @@ smc_md2_patchcommands:
     and a
     jp nz,gotodrawHPB3
     jp drawHorizontals
+    IFDEF EXACT_CLIP
+ecHole3:
+    INCLUDE "exactclip_c.inc"
+    ASSERT $ - ecHole3 <= 372, "the exact clip's piece 3 outgrew its hole"
+    DS 372 - ($ - ecHole3)
+    ELSE
 LAB_ram_7d7e:
     pop hl
     push hl
@@ -14003,6 +14023,7 @@ mult_a_c:
     pop de
     ret
 ; Calls SUB_ram_5bf2 with C=0xFE, E=0 while preserving DE
+    ENDIF
 todo_anothersubbeforedraw:
     ld c,0xFE
     push de

@@ -26,7 +26,7 @@ from symfile import assemble  # noqa: E402
 
 TRAP = 0x9F00
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 60
-FLAGS = ["-DENHANCED", "-DTITLESEL", "-DTRAFFIC", "-DMISSIONS", "-DSPAWN_VARIANCE"]
+FLAGS = ["-DENHANCED", "-DTITLESEL", "-DTRAFFIC", "-DMISSIONS", "-DSPAWN_VARIANCE", "-DEXACT_CLIP"]
 fails = []
 
 
