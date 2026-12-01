@@ -26,4 +26,12 @@ sellAllNext:
     call sfxForKeyInput             ; the sound of a trade (one for the whole hold; the prompt path adds a 1.6 s delay we skip)
 sellAllDone:
     jp Inventory
+; Equipment number prompt, row handler after a digit: item numbers are below 20, so only a 1 can take a second digit. Any other digit finishes at once
+; (pop hl drops the return into getInputForFunctionHL, so its caller gets the no-carry result without the wait for Return).
+eqDigitHandler:
+    ld a,(todo_storestringnumber)
+    cp 1                            ; 1: no carry, wait for a second digit or Return; the second digit comes back here as 10-19 and finishes
+    ret z
+    pop hl
+    ret
 sellAllEnd:

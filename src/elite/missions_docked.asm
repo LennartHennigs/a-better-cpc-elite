@@ -1,6 +1,6 @@
 ; Resident stub of the LARGEAXX tail (&1714-&1A3F), assembled with -DMISSIONS. It picks the active mission module, loads its overlay file
 ; (MISSIONC.BIN, MISSIONP.BIN, MISSIONT.BIN or MISSIONR.BIN) into the rest of the tail and jumps to it. The tail is reloaded with LARGEAXX at every docking, so the stub is always there.
-; Overlay layout: +0 jp moduleEntry, +3 dw missionTextTable, then the module. An overlay file is the bytes from mxOverlayBase to mxOverlayEnd of a build with
+; Overlay layout: +0 dw missionTextTable, +2 the module (the stub jumps to mxOverlayBase+2). An overlay file is the bytes from mxOverlayBase to mxOverlayEnd of a build with
 ; -DOVL_C, -DOVL_P, -DOVL_T or -DOVL_R (tools/build_dsk.py slices them by label). A module ends by `jp mxShowEnd` (message box, then back to the docking code) or `ret`.
     INCLUDE "missions_docked_defs.asm"
 
@@ -69,10 +69,9 @@ mxStageRow:                           ; A = row of mxStageTable: load module C o
     ld e,a
     add a,a
     add a,e
-    ld e,a
-    ld d,0
     ld hl,mxStageTable
-    add hl,de
+    add a,l                           ; 3 bytes per row; the table must not cross a page (ASSERT after it)
+    ld l,a
     ld a,(mxCurrentGalaxy)
     cp (hl)
     ret nz
@@ -111,7 +110,7 @@ mxLoadModule:
     call mxLoadFile
     dw mxOverlayBase
     dw mxOverlayName
-    jp mxOverlayBase
+    jp mxOverlayBase+2                ; the overlay starts with the word missionTextTable
 
 mxOverlayName:
     db "MISSION?"
@@ -129,9 +128,10 @@ mxStageTable:
     db 1,148,68
     db 2,215,84
     db 2,63,72
+    ASSERT (mxStageTable & 0xFF) < 0xE5      ; 27 bytes: the row offset is added to L only
 
 
-; Message box for string A of the module's text table (word at overlay +3): frame, view 14, colours, cursor, key, back to the docking code.
+; Message box for string A of the module's text table (word at overlay +0): frame, view 14, colours, cursor, key, back to the docking code.
 mxShowEnd:
     ld de,mxColorsMessage
     ld hl,0x0200
@@ -155,7 +155,7 @@ missionShow:
     pop af
 missionPrint:                          ; A = string number: print it at the cursor (no box); returns
     ld d,a
-    ld hl,(mxOverlayBase+3)           ; the module's missionTextTable
+    ld hl,(mxOverlayBase)           ; the module's missionTextTable
     jp mxPrintStringScan
 
     IFDEF SELL_ALL

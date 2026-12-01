@@ -17,6 +17,7 @@ the stations tell you.
 Also new:
 ESC leaves the buy, sell, and
 equipment menus.
+Equipment 2-9: no Return key.
 A sells your whole hold.
 Cash shows while you buy.
 Kills show on the status page.

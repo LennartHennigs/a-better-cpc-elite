@@ -1,6 +1,5 @@
 ; Constrictor module: offer, hints, reward. Loaded at mxOverlayBase by the stub in missions_docked.asm.
-    jp mxModuleEntry
-    dw missionTextTable
+    dw missionTextTable                ; +0: the stub reads it; the code starts at +2 (mxOverlayBase+2)
 mxModuleEntry:
     ld a,(missionState)
     and 0x03

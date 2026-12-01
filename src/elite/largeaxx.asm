@@ -565,7 +565,12 @@ eqShoppingloop:
     ld a,0x3F
     call printTokenAndToken0x20
     call snapshot_trade_state
+    IFDEF SELL_ALL
+    ld hl,eqDigitHandler            ; item numbers are below 20: only a 1 waits for a second digit (sell_all.asm)
+    ELSE
     ld hl,AndsAandReturns
+    ENDIF
+eqDigitOperand equ $ - 2
     call getInputForFunctionHL
     jr c,LAB_ram_0b9f
     call placeCursor

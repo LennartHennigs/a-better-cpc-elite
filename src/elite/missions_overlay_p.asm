@@ -3,8 +3,7 @@
 ; Delivering the plans schedules the stolen police ship (bits 4-6: 1 waiting 5-12 jumps (counter mxMissionByte2), 2 ready, 3 hunting at Birera, 4 killed, 5 paid). This module makes the offer (2 -> 3) and pays 4,000 Cr (4 -> 5).
 ; Needs the Constrictor finished (bits 0-1 = 2), 1280 kill points (killScoreHigh >= 5) and galaxy 3. Systems checked against the CPC name generator
 ; (docs/_missions.md section 3): Ceerdi galaxy 3 x 215 y 84, Birera galaxy 3 x 63 y 72.
-    jp mxModuleEntry
-    dw missionTextTable
+    dw missionTextTable                ; +0: the stub reads it; the code starts at +2 (mxOverlayBase+2)
 mxModuleEntry:
     ld a,(missionState)
     ld b,a
