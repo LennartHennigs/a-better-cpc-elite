@@ -93,9 +93,10 @@ The stock game has few ship types and a quiet sky. This build fills it up, in th
 
 ### Better Skies
 
-The sky also looks better: the stars keep to empty space, and a destroyed ship leaves a cloud of sparks.
+The sky also looks better: the stars keep to empty space, a destroyed ship leaves a cloud of sparks, and lines no longer shoot across the view.
 
 - **Explosions as a cloud of dots (128K only).** A destroyed ship used to vanish in a one frame flash of rings. Now a cloud of sparks grows around it for about three seconds, like the explosions of the C64 and BBC versions (`PARTICLE_EXPLOSION` in `src/elite128/config.inc`; `docs/_todo_notes.md`).
+- **No stray lines near the station.** When the station filled the view, the original line routine let some lines run past its edge, so long diagonals shot across the screen. Now every line is cut exactly at the edge of the view (switch `EXACT_CLIP`, English 64K disks; the 128K build has the same clip). Laser fire from beyond the view is cut properly too.
 - **Stars stay behind the planet and sun.** The stars used to be drawn over the planet and sun discs, so they shone through them. Now they only appear against empty space (switch `STAR_OCCLUDE`, in all three languages). Ships are still wireframes, so you see stars between their edges, as in the original. **128K:** yes.
 
 ### Small improvements

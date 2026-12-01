@@ -2,6 +2,8 @@
 
 Newest first. Entries up to 2026-11-11 are in `docs/changelog_archive.md`. The project root is a git repository from 2026-11-07; before that, the archive is the only history. Dates are ISO.
 
+- **Exact line clip in the 64K game (2026-12-01, `-DEXACT_CLIP`, English).** Lines that run far outside the view (the turning station close up, laser fire from beyond the view) no longer end in long stray diagonals: the stock clipper is replaced by the exact clip of the 128K build, in the three holes the old clipper leaves (`docs/_my_changes.md`). `test_lines64.py`: 775 of 800 test lines right on the stock clipper, 800 of 800 now. About 109 bytes of resident code space are free again. The default build is unchanged, and the save key is untouched (`COMMONXX` only).
+
 - **Loading screen says 64 or 128 (2026-11-23).** The picture shown while the game loads gets "64" (`elite64.dsk`) or "128" (`elite128.dsk`) next to the ELITE logo, in the CPC ROM font and the signature's red; `tools/loading_label.py` patches the user's own `PICTURE.BIN` at build time, so no art is committed.
 
 - **Laser position by letter (2026-11-22, `-DENHANCED`, English).** Buying a laser asks "F Front / B Back / L Left / R Right" and takes F, B, L or R instead of 0 to 3; the rear view is called "Back" now, in flight too ("BACK" is two bytes longer than "REAR", paid by two two-letter tokens in the MAYDAY text). The block was rewritten in place and ends at the stock address, so the save key and every address after it stay (`eqLaserSlot` in `check_src.sh`); `tools/tests/test_laserkeys.py`.
