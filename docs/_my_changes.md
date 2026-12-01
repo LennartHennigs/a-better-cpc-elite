@@ -83,6 +83,10 @@ In the sell menu, A at a quantity prompt sells every good in the hold (the same 
 `reAskifNotAllSold` counts the key down twice on its way there, so the routine compares with `"A"-2`; the other way in, the end of the menu loop, arrives with A = `0x11`. `check_src.sh` allows exactly the operand and the routine (`sellAllOperand`, `sellAllEntry..sellAllEnd`) as differences of `-DENHANCED`.
 Test: `tools/tests/test_sellall.py` (boot, fill the hold, key 3, key A). English only so far; German and French need the hook and a localised key.
 
+## Equipment numbers finish after one digit (`ENHANCED`, English and 128K)
+
+At the equipment prompt only a 1 waits for a second digit or Return (item numbers are below 20); 2 to 9 finish at once. Buy and sell keep the wait, since their numbers are quantities up to 63 or more. The row handler is `eqDigitHandler` (8 bytes, end of `sell_all.asm`): after a digit other than 1 it drops its return address (`pop hl`) so `getInputForFunctionHL` returns to its caller without the wait. The only changed stock bytes are the operand of `ld hl,AndsAandReturns` at `eqShoppingloop` (`eqDigitOperand`); `AndsAandReturns` stays, unused. 64K: to make the 8 bytes fit with the Constrictor overlay (now 0 spare), the overlays start with `dw missionTextTable` and the stub jumps to `mxOverlayBase+2` (3 bytes each), and `mxStageRow` indexes `mxStageTable` with an 8-bit add (2 bytes; `ASSERT`: the table does not cross a page). The 128K tail had room (overlay C ends `&1A36`), so its overlays are unchanged. Not in German and French. Tested by hand in RVM on `elite64.dsk` and `elite128.dsk`.
+
 ## Laser position by letter (`ENHANCED`, English and 128K)
 
 Buying a laser asks for the view. The stock screen lists "0 Front", "1 Rear", "2 Left", "3 Right" and takes the digit; now it lists "F Front", "B Back", "L Left", "R Right" and takes the letter (any other key leaves the menu and refunds the price, as the digits did). Same for the 128K build, where the code is unconditional.
