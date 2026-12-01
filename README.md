@@ -93,10 +93,11 @@ The stock game has few ship types and a quiet sky. This build fills it up, in th
 
 ### Better Skies
 
-The sky also looks better: the stars keep to empty space, a destroyed ship leaves a cloud of sparks, and lines no longer shoot across the view.
+The sky also looks better: the stars keep to empty space, a destroyed ship leaves a cloud of sparks, lines no longer shoot across the view, and docking no longer shows an empty view first.
 
 - **Explosions as a cloud of dots (128K only).** A destroyed ship used to vanish in a one frame flash of rings. Now a cloud of sparks grows around it for about three seconds, like the explosions of the C64 and BBC versions (`PARTICLE_EXPLOSION` in `src/elite128/config.inc`; `docs/_todo_notes.md`).
 - **No stray lines near the station.** When the station filled the view, the original line routine let some lines run past its edge, so long diagonals shot across the screen. Now every line is cut exactly at the edge of the view (switch `EXACT_CLIP`, the 64K disks in all three languages; the 128K build has the same clip). Laser fire from beyond the view is cut properly too.
+- **No empty view before docking.** On the way into the station the station used to vanish a moment too early, so you saw only stars before the docking tunnel started. The station now accepts your approach a little earlier, while it is still on screen (switch `DOCK_MARGIN`, the 64K disks in all three languages; the 128K build has it too). Passing beside the station is as safe as before, and a crooked approach is judged about two frames sooner.
 - **Stars stay behind the planet and sun.** The stars used to be drawn over the planet and sun discs, so they shone through them. Now they only appear against empty space (switch `STAR_OCCLUDE`, in all three languages). Ships are still wireframes, so you see stars between their edges, as in the original. **128K:** yes.
 
 ### Small improvements
@@ -110,12 +111,16 @@ Besides the missions, the build has a few changes that make the game nicer to pl
 ### UI Quality of Life Improvements
 
 - **The keyboard reacts faster.** Before every key read the game waited 128 interrupts, which is 0.43 s on the CPC (the interrupt fires six times per frame, so the "128 frames" in the old comment were never frames). With `-DENHANCED` it waits 48, about 0.16 s (one operand byte in `sub_403E`, measured in the emulator: 425 ms against 160 ms), so menus, quantity prompts and Press Space feel quicker. **128K:** yes.
-- **Cash on the quantity line.** The buy, sell and equipment prompts show your credits at the bottom right, on the row where you type the quantity, and refresh after every purchase (`-DENHANCED`, English only so far). **128K:** yes.
-- **Laser position by letter.** Buying a laser asks for the view with the keys F, B, L and R ("F Front", "B Back", "L Left", "R Right") instead of 0 to 3; the rear view is called "Back" now, in flight too (`-DENHANCED`, English only so far). **128K:** yes.
-- **Kill count on the status page.** "Rating: Competent - 300": the rank is followed by your kills (`-DENHANCED`, English, in the mission build too: `killcount.asm`, 26 bytes in every flight image). **128K:** yes (its own routine in the resident glue).
 - **"Escape" leaves the buy, sell and equipment prompts.** "Escape" now backs out of them (switch `ESC_KEYCODE`; the stock game ignores that key there). **128K:** yes.
 - **"A" sells the whole hold.** In the sell menu, "A" at any quantity prompt sells every good you carry at once (with the trade sound) and returns to the inventory screen; the other keys still just leave the menu (`-DENHANCED`, English only so far; `src/elite/sell_all.asm`). **128K:** yes (`src/elite128/sell_all.asm`).
+- **Equipment numbers need no Return.** At the equipment prompt, 2 to 9 are taken at once; only a 1 waits for a second digit (items are numbered below 20). Buy and sell keep the Return, since their numbers are quantities (`-DENHANCED`, English only so far; `eqDigitHandler` in `sell_all.asm`). **128K:** yes.
+- **Laser position by letter.** Buying a laser asks for the view with the keys F, B, L and R ("F Front", "B Back", "L Left", "R Right") instead of 0 to 3; the rear view is called "Back" now, in flight too (`-DENHANCED`, English only so far). **128K:** yes.
+- **Cash on the quantity line.** The buy, sell and equipment prompts show your credits at the bottom right, on the row where you type the quantity, and refresh after every purchase (`-DENHANCED`, English only so far). **128K:** yes.
 - **Improved readability.** The station screens line up: every headline starts in column 2, the status screen reads "System:", "Target:", "Fuel:", "Cash:", "Status:" and "Rating:" with the values in one column ("Legal Status" is now just "Status"), and the hyperspace countdown moved to column 6 so it no longer covers the headline (`-DENHANCED`, English only so far). **128K:** yes.
+- **Kill count on the status page.** "Rating: Competent - 300": the rank is followed by your kills (`-DENHANCED`, English, in the mission build too: `killcount.asm`, 26 bytes in every flight image). **128K:** yes (its own routine in the resident glue).
+
+### Enhanced Compatibility
+
 - **The keyboard works on a CPC464+/6128+.** The original game's keyboard is dead on a Plus machine; one byte in the keyboard scan (`getPPI_Input`, `ED 79` -> `ED 49`, found by diffing Redbox's patched disk) fixes it. It is not a switch, and the German stock disk already has it. Not tried on real Plus hardware; details in `docs/_cpcplus.md`. **128K:** the same byte.
 
 ### Tools
