@@ -13544,7 +13544,7 @@ ECMSetDurationofEffect:
     ld (ecmActiveFlag),a
     ret
     IFDEF EXACT_CLIP
-ecHole1:                                ; free: the old line_lookup_table (the clip's variables are with its code, exactclip_data.inc)
+ecHole1:                                ; free: the old line_lookup_table (the clip's variables are in the shared core, clipcore.inc)
     IFDEF DOCK_MARGIN
 DOCK_MARGIN_Z equ 0x30                  ; how much earlier along z a station accepts the docking approach (the cube stays as wide in x and y)
 ; TryScoopGood's z compare for a station (role bit 2): the radius (DE, &A0 for the Coriolis) plus the margin, so the approach is accepted while the station is still drawn
@@ -13597,8 +13597,8 @@ LAB_ram_7c46:
     IFDEF EXACT_CLIP
 ecHole2:
     INCLUDE "exactclip.inc"
+    INCLUDE "clipcore.inc"
     INCLUDE "linedraw_core.inc"
-    INCLUDE "exactclip_data.inc"
     ASSERT $ - ecHole2 <= 673, "the exact clip, its variables and the line drawing outgrew the stock clipper's region"
     DS 673 - ($ - ecHole2)
     ELSE
