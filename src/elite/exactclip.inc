@@ -1,4 +1,5 @@
 ; Exact line clip for the 64K game (-DEXACT_CLIP): the code of src/elite128/direct_draw.asm (ddClipLine and friends), renamed ec..., hooked into the stock entry and exit (ecPass jumps to todo_drawJumpEntrypoint1).
+; A COPY: the 128K tree has the same routines (ecAxis = ddAxis, ecHalf = ddHalf, ...). A change to the clip arithmetic goes into both, then tools/tests/test_lines64.py clip and test_lines128.py.
 ; It replaces the stock clipper (the outcode logic after the early returns of SUB_ram_7c45 and the clip cases LAB_ram_7d7e to mult_a_c); the variables are in exactclip_data.inc (the old line_lookup_table block); see commonxx.asm.
 ; Entry (falls through from the early returns of SUB_ram_7c45): the test for a line that is on the view already, then the conversion to signed numbers
 ecEntry:

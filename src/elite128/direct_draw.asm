@@ -305,6 +305,7 @@ ddSkip:
 ddLine:
     db 0
 
+; NOTE: the 64K game has a renamed copy of these routines (src/elite/exactclip.inc: ecAxis = ddAxis, ecHalf = ddHalf, ...): a change to the arithmetic goes into both.
 ; The exact line clip (flight views). The stock clipper (common2x.asm SUB_ram_7c45, the Spectrum's tuned approximation) sometimes lets a line run past the view: a few pixels past a
 ; column edge wrapped to the other side of the screen as stray stubs (laser fire, hull edges close to the station). SUB_ram_7c45 now jumps here in place of its first three pushes.
 ; In: HL = (x1, y1), DE = (x2, y2) projected magnitudes from the centre of the view, C = sign bits (0 y1, 1 x1, 2 y2, 3 x2; a set y sign is below the centre, a set x sign left of it).
