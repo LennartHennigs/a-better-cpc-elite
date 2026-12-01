@@ -64,6 +64,7 @@ Only `drawing_ships.html` was fetched (2026-11-09); the other rows are chosen fr
 ## Other Elite versions
 
 - Elite 3 / Novosibirsk Elite (ZX Spectrum, Vladimir Kladov, 1992-93; the Elite Games pages `https://www.elite-games.ru/elite/novosib.shtml` and `e3kladov.shtml`, the package `e3novwin.rar`): `docs/_elite3_novosibirsk.md`. The package is third party and stays out of the repo.
+- Elite Legend 128K (ZX Spectrum, `LW`, Orsk, 2021-2025; thread `https://zx-pk.ru/threads/33861-elite-legend-128k.html`, the v1.09 English TRD and the `EliteLegend_Info` manual attached to page 1): `docs/_elite_legend.md`. No source is published; the disk is unpacked and run with `tools/legend_unpack.py` and `tools/legend_zesarux.py`. The files are third party and stay in `work/`.
 
 ## Tools
 
