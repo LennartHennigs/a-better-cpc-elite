@@ -119,7 +119,7 @@ def main():
             h = dskx.overwrite_file(d, secs, first, f"{n}.BIN", new)
             print(f"{n}.BIN: {len(new)} bytes written, header kept (load {h['load']:04X})")
     if MISSIONS:
-        for tag in ("C", "P", "T", "R"):
+        for tag in ("C", "H", "P", "S", "T", "R"):
             base, data = overlay(tag)
             blocks = dskx.add_file(d, secs, first, f"MISSION{tag}", "BIN", data, base)
             print(f"MISSION{tag}.BIN: {len(data)} bytes at &{base:04X}, blocks {blocks}")

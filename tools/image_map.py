@@ -19,7 +19,7 @@ from symfile import assemble  # noqa: E402
 TAIL_END = 0x9FFE        # &9FFE-&9FFF is never free (the stack pushes of an interrupt at SP &A000)
 OVL_END = 0x1A40
 IMAGES = [("0", "default image (no mission, no pack leader)"), *[(str(n), f"ship pack {n}") for n in range(1, 8)], ("C", "Constrictor"), ("P", "plans"), ("T", "Trumbles"), ("S", "stolen ship"), ("R", "rocks (asteroids)")]
-OVERLAYS = [("C", "Constrictor"), ("P", "plans"), ("T", "Trumbles"), ("R", "rocks")]
+OVERLAYS = [("C", "Constrictor offer and reward"), ("H", "Constrictor hints"), ("P", "plans"), ("S", "stolen ship"), ("T", "Trumbles"), ("R", "rocks")]
 ENH = ["-DENHANCED", "-DTITLESEL", "-DTRAFFIC"]
 MIS = [*ENH, "-DSPAWN_VARIANCE", "-DMISSIONS", "-DEXACT_CLIP", "-DDOCK_MARGIN"]
 
@@ -36,7 +36,7 @@ def tail_free(src, flags):
 
 def image_sizes(src, flags):
     """[(tag, what, size, common, spawn)] for the 13 images of a source (flags: the build's own, -DFL_x is added): the size of the image, the part every image carries (vector table,
-    launch code, kill count: mxFlightBase to killCountHookEnd) and the spawn variance routine (none in the images C and T)"""
+    id byte, kill count: mxFlightBase to killCountHookEnd) and the spawn variance routine (none in the images C and T)"""
     out = []
     for t, what in IMAGES:
         labs, _ = assemble(ROOT / src, flags + ([f"-DFL_{t}"] if t != "0" else []))
@@ -69,7 +69,7 @@ def main():
     out.append("")
     out.append("### Flight images of the English mission build (64K, `-DMISSIONS`; the tail holds exactly one of them)\n")
     out.append("Flags: `" + " ".join(MIS) + "` plus `-DFL_x`. Image limit 608 bytes (`ASSERT mxFlightEnd <= &9FFE`). A feature that must exist in every launch has to fit in the room of **every** row.\n")
-    out.append("Size = common part (vector table, launch code and kill count: carried by every image) + spawn variance routine (not in C and T) + the rest (hook bodies, then the mission code or the hull data of the image).\n")
+    out.append("Size = common part (vector table, id byte and kill count: carried by every image; the launch picker moved to the docked stub on 2026-12-01) + spawn variance routine (not in C and T) + the rest (hook bodies, then the mission code or the hull data of the image).\n")
     out.append("| Image | Used for | Size | Common | Spawn variance | Rest | Room |\n|---|---|---|---|---|---|---|")
     rooms = {}
     for t, what, size, common, spawn in image_sizes("src/elite/commonxx.asm", MIS):

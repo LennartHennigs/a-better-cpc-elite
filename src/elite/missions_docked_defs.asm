@@ -30,3 +30,8 @@ mxCredits              equ 0x38DD     ; cash: thousands word, then decicredits w
 mxSbcDEfromMoney       equ 0xFE72     ; subtract DE thousands of Cr; carry if not enough
 mxWaitForKeypress      equ 0x3E5E     ; returns the key in A
 mxExtraEnergyUnit      equ 0x3902     ; 0 none, 0xFF extra energy unit, 0xFE Navy unit (Thargoid plans reward; recharges 3 steps per call)
+mxLoadIndicator        equ 0x8717     ; the launch picker ends with a jump to it (COMMONXX)
+mxJumpCounter          equ 0x38DA
+mxPresentSystemSeed    equ 0x390D
+mxFlightBase           equ 0x9D9E     ; the COMMONXX tail the flight images are loaded to (missions_flight.asm asserts it)
+mxFlightId             equ 0x9DB9     ; the id byte of the image in RAM (missions_flight.asm asserts it)

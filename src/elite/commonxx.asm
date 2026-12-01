@@ -718,11 +718,7 @@ KILL_COUNT equ 0
     ENDIF
     IFNDEF LASER_SIGHTS
       IFDEF ENHANCED
-        IFNDEF MISSIONS
-LASER_SIGHTS equ 1
-        ELSE
-LASER_SIGHTS equ 0
-        ENDIF
+LASER_SIGHTS equ 1                  ; with -DMISSIONS the block sits in the shared head of the flight images (missions_flight.asm), not in the zero tail
       ELSE
 LASER_SIGHTS equ 0
       ENDIF
@@ -12457,7 +12453,7 @@ todoDockingProcedure:
     jp execSelectedKeyFunctions
 launchSequence:
     IFDEF MISSIONS
-    call mxLaunchEntry              ; missions_flight.asm: loads the flight image the mission state asks for, then loadIndicator
+    call 0x1811                     ; mxLaunchEntry (missions_docked.asm in the LARGEAXX tail, still in RAM at a launch): loads the flight image the mission state asks for, then loadIndicator
     ELSE
     call loadIndicator
     ENDIF
@@ -16651,9 +16647,11 @@ missionsFlightTail:
     IFDEF MISSIONS
     INCLUDE "missions_flight.asm"
     ENDIF
-    IF LASER_SIGHTS
+    IFNDEF MISSIONS
+      IF LASER_SIGHTS
 laserSightsBlock:
     INCLUDE "lasersights.asm"
+      ENDIF
     ENDIF
     IFNDEF MISSIONS
       IF KILL_COUNT

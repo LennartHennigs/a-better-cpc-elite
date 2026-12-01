@@ -60,4 +60,6 @@ lsData:
     db 0,7,15,7,   0,7,0,11,   0,0,0,0         ; mining: the same bars and ticks without the ends, plus a dot in the centre
 laserSightsEnd:
     ASSERT laserSightsEnd - laserSightsStart <= LASER_SIGHTS_SIZE, "lasersights.asm does not fit its block"
+    IFNDEF MISSIONS
     DS LASER_SIGHTS_SIZE - (laserSightsEnd - laserSightsStart)
+    ENDIF                           ; with -DMISSIONS the block is not padded: it sits in the shared head of every flight image (missions_flight.asm)

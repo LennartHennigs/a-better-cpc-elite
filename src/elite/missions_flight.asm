@@ -10,6 +10,7 @@ mxTypeConstrictor equ 19            ; ship type after the 19 stock ships (0-18)
     IFDEF FL_C
     DEFINE FLID "C"
     DEFINE NO_SPAWNVAR                ; the image is full: no spawn variance routine (mxSpawnVar below)
+    DEFINE NO_KILLCOUNT               ; nor the kill count of the status page (23 bytes): a `jp` to the stock rank print instead
     DEFINE HAS_SHIP
     DEFINE HAS_SPAWN
     DEFINE HAS_KILL
@@ -22,6 +23,7 @@ mxTypeConstrictor equ 19            ; ship type after the 19 stock ships (0-18)
     IFDEF FL_T
     DEFINE FLID "T"
     DEFINE NO_SPAWNVAR
+    DEFINE NO_KILLCOUNT
     DEFINE HAS_SPAWN
     DEFINE HAS_ARRIVE
     DEFINE HAS_SUN
@@ -111,67 +113,24 @@ mxFlightDraw:                       ; replaces the `call transferBuffertoScreen`
     jp transferBuffertoScreen
     ENDIF
 mxFlightId:
-    db FLID                         ; "0" default, "C", "P": which image is in RAM (the launch hook compares it)
+    ASSERT mxFlightId == 0x9DB9       ; the launch picker in the LARGEAXX stub compares and loads at these addresses (missions_docked_defs.asm)
+    db FLID                         ; "0" default, "C", "P": which image is in RAM (the launch picker compares it)
 
-; Launch hook: replaces the first call of launchSequence (`call loadIndicator`). Makes sure the flight image the state asks for is in this tail, then carries on with
-; loadIndicator. "T" while Trumbles are aboard, "C" while the Constrictor hunt is on (state 1 or 3), "P" while the plans are aboard, "S" while the stolen-ship mission waits or hunts, "R" while Ceerdi is being cleared, else a ship pack "0" to "7" (0 = the default image, no extra ships).
-; Nothing is loaded when the right image is already there. This code is the same in every image, at the same address, so the load can overwrite it while it waits.
-mxLaunchEntry:
-    ld hl,(mxTrCount)
-    ld a,h
-    or l
-    ld a,"T"
-    jr nz,mxFlightGo
-    ld a,(mxStateByte)
-    ld b,a
-    ld hl,mxLaunchTable               ; (mask, value, image) for the state byte, first match wins: C = bit 0 set (hunting or killed), P = plans aboard, S = stolen ship
-    ld d,3
-mxLaunchLoop:
-    ld a,(hl)
-    and b
-    inc hl
-    cp (hl)
-    inc hl
-    ld a,(hl)
-    inc hl
-    jr z,mxFlightGo
-    dec d
-    jr nz,mxLaunchLoop
-    ld a,b
-    and 0x7C
-    cp 0x5C                           ; first mission paid: the second one clearing (&38FE bits 0-1 = 1) needs the R image
-    jr nz,mxFlightNone
-    ld a,(mxMissionByte2)
-    and 0x03
-    cp 0x01
-    ld a,"R"
-    jr z,mxFlightGo
-mxFlightNone:                         ; no mission: ship pack "0" (none) to "7" for this visit. jumpCounter changes at every arrival and the system byte with the system, so a
-    ld a,(jumpCounter)                ; relaunch from the same station asks for the same pack (already in RAM, nothing loaded); stock was `ld a,"0"`
-    ld hl,presentSystemSeed
-    add a,(hl)
-    and 0x07
-    add a,"0"
-mxFlightGo:
-    ld hl,mxFlightId
-    cp (hl)
-    jp z,loadIndicator                ; already in RAM
-    ld (mxFlightName+7),a
-    call loadFile
-    dw mxFlightBase
-    dw mxFlightName
-    jp loadIndicator
-mxFlightName:
-    db "MFLIGHT?"
-; Launch picker table: (mask, value, image) tested against the state byte (mxStateByte), first match wins. "C": bit 0 set (Constrictor hunting or killed, state 1 or 3);
-; "P": bits 0-3 = 1010 (plans stage, plans aboard); "S": bits 0-4 and 6 = 1 1110 and 0 (stolen ship stage). The asteroid image "R" needs the second byte as well, see above.
-mxLaunchTable:
-    db 0x01,0x01,"C"
-    db 0x0F,0x0A,"P"
-    db 0x5F,0x1E,"S"
+; The launch picker (which image the state asks for) is in the docked stub, missions_docked.asm: launchSequence calls it there, `call 0x17xx` (mxLaunchEntry; it was in this tail until 2026-12-01).
+    IF LASER_SIGHTS
+laserSightsBlock:                     ; the sights (lasersights.asm, 108 bytes) at the same address in every image: LaserSights jumps to laserSightsNew
+    INCLUDE "lasersights.asm"
+    ASSERT laserSightsBlock == 0x9DBA
+    ENDIF
     IF KILL_COUNT
+    IFDEF NO_KILLCOUNT
+killCountHook:                        ; the Constrictor and Trumbles images have no room for the count: the status page prints the rank alone, as in the stock game
+    jp anotherPrintwithTokeninA       ; the call site is `call killCountHook`, so this returns to it
+killCountHookEnd:
+    ELSE
     INCLUDE "killcount.asm"           ; shared head: the same address in every image (the hook in commonxx.asm calls it)
-    ASSERT killCountHook == 0x9E1A, "the kill count hook must sit at the same address in every flight image (the status code calls it): the shared head changed size"
+    ENDIF
+    ASSERT killCountHook == 0x9E26, "the kill count hook must sit at the same address in every flight image (the status code calls it): the shared head changed size"
     ENDIF
 
 ; Spawn variance (-DSPAWN_VARIANCE; the 128K build has the same rules in the overlay on bankInit, docs/_ship_spawning.md): spawnShip ends with `jp mxSpawnVar`, after the stock start

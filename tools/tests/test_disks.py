@@ -23,7 +23,7 @@ import elitekey  # noqa: E402
 STD = set(range(0xC1, 0xCA))
 REF = {"en": "Elite_UK_Firebird_cracked_trainer.dsk", "de": "Elite_DE_cracked.dsk", "fr": "Elite (1985)(Firebird Software)(fr).dsk"}
 CORE = ["LARGEAXX.BIN", "COMMONXX.BIN", "COMMON2X.BIN", "MUSIQUEX.BIN", "INDICATO.BIN", "NOTMUSIC.BIN", "PICTURE.BIN"]
-MISSIONS = ["MISSIONC.BIN", "MISSIONP.BIN", "MISSIONT.BIN", "MISSIONR.BIN"] + [f"MFLIGHT{c}.BIN" for c in "0CPTSR1234567"]
+MISSIONS = ["MISSIONC.BIN", "MISSIONH.BIN", "MISSIONP.BIN", "MISSIONS.BIN", "MISSIONT.BIN", "MISSIONR.BIN"] + [f"MFLIGHT{c}.BIN" for c in "0CPTSR1234567"]
 EXPANDED = ["TRAINER.BAS", "CHEATB.BIN", "EDITSAVE.BAS", "LISTSAVE.BAS", "SHOWSHPS.BAS", "SHIPS.BIN", "README.TXT"]
 
 

@@ -1,25 +1,22 @@
-; Constrictor module: offer, hints, reward. Loaded at mxOverlayBase by the stub in missions_docked.asm.
+; Constrictor module: offer and reward (the hints are the module H, missions_overlay_h.asm: split off 2026-12-01 to shrink the overlay slot). Loaded at mxOverlayBase by the stub in missions_docked.asm.
     dw missionTextTable                ; +0: the stub reads it; the code starts at +2 (mxOverlayBase+2)
 mxModuleEntry:
     ld a,(missionState)
     and 0x03
     jr z,mxBriefing                   ; 0: not offered yet
-    cp 0x03
-    jr z,mxDebrief                    ; 3: killed, collect the reward
-                                      ; 1: hunting, fall through to the hints (the stub never loads this module for 2: finished)
-; Hint chain: the stub only loads this module at the system of the current stage (mxStageTable), so here the stage just advances and its text is shown.
-mxHint:
+                                      ; 3: killed, collect the reward (the stub loads this module for 0 and 3 only; 1 hunting is the module H, 2 finished loads nothing)
+; Reward: 5,000 Cr and one rank step, like the stock rewards (inc killScoreHigh).
+mxDebrief:
     ld a,(missionState)
-    add a,0x10                        ; next stage
+    and 0x8C
+    or 0x02                           ; finished, stage cleared
     ld (missionState),a
-    rrca
-    rrca
-    rrca
-    rrca
-    and 0x07
-    add a,0x04                        ; string 5 + old stage = 4 + new stage
+    ld hl,mxKillScoreHigh
+    inc (hl)
+    ld de,0x0005
+    call mxAddDEtoMoney
+    ld a,0x05                         ; string 5
     jp mxShowEnd
-
 ; Offer (the stub has checked 256 kill points and galaxy 1 or 2). Galaxy 2 skips the first two hints and starts at Cearso (stage 2).
 mxBriefing:
     ld a,(mxCurrentGalaxy)
@@ -46,18 +43,6 @@ mxBriefing:
     call missionPrint
     jp mxActionsAtEndOfMessage
 
-; Reward: 5,000 Cr and one rank step, like the stock rewards (inc killScoreHigh).
-mxDebrief:
-    ld a,(missionState)
-    and 0x8C
-    or 0x02                           ; finished, stage cleared
-    ld (missionState),a
-    ld hl,mxKillScoreHigh
-    inc (hl)
-    ld de,0x0005
-    call mxAddDEtoMoney
-    ld a,0x0C                         ; string 12
-    jp mxShowEnd
 ; Strings (source missions_text.txt; regenerate with python3 -I tools/textenc.py --asm src/elite/missions_text.txt > src/elite/missions_text.asm)
 missionTextTable:
     INCLUDE "missions_text.asm"

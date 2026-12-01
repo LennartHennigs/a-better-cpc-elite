@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test the launch hook (mxLaunchEntry in the flight tail) in cpcxray: the right flight image must be in the COMMONXX tail after it.
+"""Test the launch picker (mxLaunchEntry, &1811, in the docked stub of the LARGEAXX tail; it was in the flight tail until 2026-12-01) in cpcxray: the right flight image must be in the COMMONXX tail after it.
 
 Build first:  python3 -I tools/build_dsk.py --missions ; cp work/elite_missions.dsk work/xray/disk/
 usage (from work/xray):  ~/.local/share/uv/tools/cpcxray/bin/python -I ../../tools/tests/test_launch.py
@@ -27,9 +27,12 @@ BASE = 0x9D9E
 # name: (state, id already in RAM, id expected afterwards)
 SCENARIOS = {
     "nothing_active":          (0x00, "0", "0"),
-    "hunting":                 (0x01, "0", "C"),
-    "killed_waiting_reward":   (0x73, "0", "C"),
-    "hunting_already_loaded":  (0x11, "C", "C"),
+    "hunting_stage0":          (0x01, "0", "0"),     # the hint stages need no hull and no spawn code: the normal image (the Constrictor image is for stage 7 only, 2026-12-01)
+    "hunting_stage1_from_C":   (0x11, "C", "0"),
+    "hunting_stage6":          (0x61, "0", "0"),
+    "hunting_stage7":          (0x71, "0", "C"),
+    "hunting_stage7_loaded":   (0x71, "C", "C"),
+    "killed_waiting_reward":   (0x73, "C", "0"),     # killed: the reward is paid at the docking, no image needed
     "constrictor_done":        (0x02, "C", "0"),
     "plans_briefed":           (0x06, "0", "0"),
     "plans_aboard":            (0x0A, "0", "P"),
@@ -52,12 +55,13 @@ SCENARIOS = {
     "pack_already_loaded":    (0x00, "3", "3"),
     "pack_none_picked":       (0x00, "5", "0"),
     "pack_after_mission":     (0x02, "C", "7"),
-    "mission_beats_pack":     (0x01, "0", "C"),
+    "mission_beats_pack":     (0x71, "0", "C"),
     "trumbles_beat_pack":     (0x0E, "0", "T"),
 }
 PACKSEL = {"pack_picked": (2, 1), "pack_already_loaded": (1, 2), "pack_none_picked": (8, 0), "pack_after_mission": (4, 3), "mission_beats_pack": (1, 0), "trumbles_beat_pack": (6, 6)}   # (jumpCounter low byte, presentSystemSeed); default (0, 0) = no pack
 POLICE = {"rocks_hunting": 1, "rocks_hunting_from_S": 1, "rocks_killed": 2, "rocks_paid": 3}   # &38FE (stolen police ship state, bits 0-1)
 TRUMBLES = {"trumbles_aboard", "trumbles_from_C", "trumbles_beat_pack"}   # these run with a non-zero count in &3905
+LAUNCH_ENTRY = 0x1811   # mxLaunchEntry in missions_docked.asm (asserted there)
 FLIGHT_ID = 0x9DB9   # mxFlightId: the id byte after the 9-entry vector table (main() reads the real address from the symbols)
 
 
@@ -132,7 +136,7 @@ async def main():
                 if have != "0":     # pretend the tail holds that image already
                     img = images[have]
                     await c("memory_write", {"address": BASE, "data": img.hex()})
-                rep = await call(syms["mxLaunchEntry"], 80_000_000)
+                rep = await call(LAUNCH_ENTRY, 80_000_000)
                 ms = rep.get("emulated_us", 0) / 1000
                 back = rep.get("pc") == "%04X" % TRAP
                 ident = chr(int((await c("memory_read", {"address": FLIGHT_ID, "length": 1}))["hex"], 16))

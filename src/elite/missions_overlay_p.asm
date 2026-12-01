@@ -14,7 +14,7 @@ mxModuleEntry:
     and 0x0C
     jr z,mxPlansBrief
     cp 0x0C
-    jr z,mxStolenShip                 ; plans delivered
+    ret z                             ; plans delivered: the stolen ship is the module S
     ld a,b                            ; stage 1 or 2: the stub loaded this module only at Ceerdi or Birera respectively
     add a,0x04                        ; next stage
     ld (missionState),a
@@ -36,26 +36,6 @@ mxDelivered:                          ; the Navy energy unit, one rank step, and
     ld hl,missionState
     set 4,(hl)                        ; stage 1 (waiting)
     ld a,0x03
-    jp mxShowEnd
-
-; Stolen police ship stages (the stub loads this module at stage 2 or 4): 2 ready -> offer, 3 hunting; 4 killed -> reward 4,000 Cr, 5 paid.
-mxStolenShip:
-    ld a,b
-    and 0x70
-    cp 0x20
-    jr z,mxStolenOffer
-    cp 0x40
-    ret nz
-    ld hl,missionState
-    set 4,(hl)                        ; stage 4 -> 5
-    ld de,0x0004
-    call mxAddDEtoMoney
-    ld a,0x05
-    jp mxShowEnd
-mxStolenOffer:
-    ld hl,missionState
-    set 4,(hl)                        ; stage 2 -> 3
-    ld a,0x04
     jp mxShowEnd
 
 ; Offer: Constrictor done, 1280 kill points, galaxy 3.
