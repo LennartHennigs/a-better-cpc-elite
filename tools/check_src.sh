@@ -76,18 +76,19 @@ for p in "largeaxx LARGEAXX" "commonxx COMMONXX" "common2x COMMON2X" "musiquex M
   else echo "$n -DTRAFFIC: assemble FAILED"; rc=1; fi
   # -DEXACT_CLIP (English, the exact line clip): differs from the original only in the variables hole (ecHole1, 84 bytes) and the region of the old clipper (ecHole2, 673 bytes: the exact clip, the line drawing and the free pad) and keeps the length
   if grep -q '^ *IFDEF EXACT_CLIP' "$SRC/$n.asm"; then
-    if sjasmplus -DEXACT_CLIP --raw="$OUT/$n.ec.bin" --sym="$OUT/$n.ec.sym" "$SRC/$n.asm" >/dev/null 2>&1; then
+    ECF="-DEXACT_CLIP"; grep -q '^ *IFDEF DOCK_MARGIN' "$SRC/$n.asm" && ECF="-DEXACT_CLIP -DDOCK_MARGIN"   # the docking margin (its helper is in the clipper's free block, its call replaces the 7 bytes at tsgZSite)
+    if sjasmplus $ECF --raw="$OUT/$n.ec.bin" --sym="$OUT/$n.ec.sym" "$SRC/$n.asm" >/dev/null 2>&1; then
       csym() { awk -v k="$1:" '$2 == k || $1 == k { print $NF }' "$OUT/$n.ec.sym"; }
       H1=$(( $(csym ecHole1) - 0x1A40 )); H2=$(( $(csym ecHole2) - 0x1A40 ))
-      DO=$(sym todo_drawJumpEntrypoint1); DN=$(csym todo_drawJumpEntrypoint1); DL=$(( $(csym lineDrawCoreEnd) - DN ))   # the line drawing block moves: the call and jp operands that point into it change too
-      if samelen "$OUT/$n.ec.bin" "$REF" && python3 -I - "$OUT/$n.ec.bin" "$REF" $H1 $H2 $(( DO )) $(( DN )) $DL <<'PY'
+      DO=$(sym todo_drawJumpEntrypoint1); DN=$(csym todo_drawJumpEntrypoint1); DL=$(( $(csym lineDrawCoreEnd) - DN )); TS=-99999; [ -n "$(csym tsgZ)" ] && TS=$(( $(csym tsgZSite) - 0x1A40 ))   # the line drawing block moves: the call and jp operands that point into it change too
+      if samelen "$OUT/$n.ec.bin" "$REF" && python3 -I - "$OUT/$n.ec.bin" "$REF" $H1 $H2 $(( DO )) $(( DN )) $DL $TS <<'PY'
 import sys
 a = open(sys.argv[1], "rb").read(); b = open(sys.argv[2], "rb").read()
-h1, h2, do, dn, dl = (int(x) for x in sys.argv[3:8])
+h1, h2, do, dn, dl, ts = (int(x) for x in sys.argv[3:9])
 h1 += 0; delta = dn - do
 ok = bad = 0
 for i in range(len(a)):
-    if a[i] == b[i] or h1 <= i < h1 + 84 or h2 <= i < h2 + 673:
+    if a[i] == b[i] or h1 <= i < h1 + 84 or h2 <= i < h2 + 673 or ts <= i < ts + 7:      # ts: the 7 bytes of the z compare in TryScoopGood (-DDOCK_MARGIN)
         continue
     for j in (i - 1, i):      # a 16-bit operand that pointed into the moved block and now points to the same place at its new address
         old = b[j] | b[j + 1] << 8; new = a[j] | a[j + 1] << 8
@@ -99,7 +100,7 @@ for i in range(len(a)):
         print(f"unexpected difference at file offset &{i:X}")
 sys.exit(1 if bad or not ok else 0)
 PY
-      then echo "$n -DEXACT_CLIP: ok (only the clipper's two blocks and the operands that point into the moved line drawing differ)"; else echo "$n -DEXACT_CLIP: DIFFERS outside the clipper's blocks"; rc=1; fi
+      then echo "$n $ECF: ok (only the clipper's two blocks, the operands that point into the moved line drawing and the z compare of TryScoopGood differ)"; else echo "$n -DEXACT_CLIP: DIFFERS outside the clipper's blocks"; rc=1; fi
     else echo "$n -DEXACT_CLIP: assemble FAILED"; rc=1; fi
   fi
 done
@@ -107,7 +108,7 @@ done
 if [ "$SRC" = "$ROOT/src/elite" ]; then
   for p in "largeaxx LARGEAXX" "commonxx COMMONXX"; do
     read -r n f <<<"$p"
-    for fl in "-DMISSIONS" "-DENHANCED -DMISSIONS" "-DENHANCED -DTITLESEL -DTRAFFIC -DMISSIONS -DSPAWN_VARIANCE -DEXACT_CLIP"; do   # the second and third are the builds that go on the disks (tools/build_dsk.py; SPAWN_VARIANCE needs MISSIONS)
+    for fl in "-DMISSIONS" "-DENHANCED -DMISSIONS" "-DENHANCED -DTITLESEL -DTRAFFIC -DMISSIONS -DSPAWN_VARIANCE -DEXACT_CLIP -DDOCK_MARGIN"; do   # the second and third are the builds that go on the disks (tools/build_dsk.py; SPAWN_VARIANCE needs MISSIONS)
       if sjasmplus $fl --raw="$OUT/$n.m.bin" "$SRC/$n.asm" >"$OUT/$n.m.log" 2>&1 && [ "$(wc -c <"$OUT/$n.m.bin")" -eq "$(wc -c <"$BIN/$f.BIN")" ]; then echo "$n $fl: ok (same length)"; else echo "$n $fl: FAILED"; tail -3 "$OUT/$n.m.log"; rc=1; fi
     done
   done

@@ -21,31 +21,15 @@ from mcp.client.stdio import stdio_client
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from symfile import assemble, read_sym      # noqa: E402
+sys.path.insert(0, str(ROOT / "tools/tests"))
+from patch64 import flag_patch, lang_setup      # noqa: E402
 
 LANG = next((a for a in sys.argv[1:] if a in ("en", "de", "fr")), "en")
-TREE, DISK, SNA = {"en": ("src/elite", "disk/Elite_UK_Firebird_cracked_trainer.dsk", "output/firebird_in_flight.sna"),
-                   "de": ("src/elite_de", "disk/Elite_DE_cracked.dsk", "output/flight64_de.sna"),      # the snapshots of the German and French games: tools/tests/snap_flight64.py
-                   "fr": ("src/elite_fr", "disk/Elite_FR_firebird.dsk", "output/flight64_fr.sna")}[LANG]
+TREE, DISK, SNA = lang_setup(LANG)
 LAB = assemble(ROOT / TREE / "commonxx.asm")[0]      # the default build has the stock addresses
 sym = {n: LAB[n] for n in ("handleEntitys", "ClearBitmap", "SUB_ram_7c45", "drawLaserLine")}
 CLIP = "clip" in sys.argv[1:]
-HOLES = []      # (address, bytes): every byte that the -DEXACT_CLIP build changes (the clipper's two blocks and the operands that point into the moved line drawing: check_src.sh proves that is all)
-if CLIP:
-    _tmp = tempfile.mkdtemp(prefix="lines64_")
-    for name, flags in (("o", []), ("c", ["-DEXACT_CLIP"])):
-        subprocess.run(["sjasmplus", "--nologo", *flags, f"--raw={_tmp}/{name}.bin", "commonxx.asm"], cwd=ROOT / TREE, check=True, capture_output=True)
-    a, b = Path(_tmp, "c.bin").read_bytes(), Path(_tmp, "o.bin").read_bytes()
-    assert len(a) == len(b)
-    k = 0
-    while k < len(a):      # runs of consecutive differing bytes
-        if a[k] == b[k]:
-            k += 1
-            continue
-        m = k
-        while m < len(a) and a[m] != b[m]:
-            m += 1
-        HOLES.append((0x1A40 + k, a[k:m]))
-        k = m
+HOLES = flag_patch(ROOT, TREE, ["-DEXACT_CLIP"]) if CLIP else []      # every byte the -DEXACT_CLIP build changes
 TRAP = 0x9F00
 rng = random.Random(7)
 LINES = []      # (H, L, D, E, C)

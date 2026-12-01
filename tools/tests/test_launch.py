@@ -64,7 +64,7 @@ FLIGHT_ID = 0x9DB9   # mxFlightId: the id byte after the 9-entry vector table (m
 def patches():
     with tempfile.TemporaryDirectory() as d:
         out, sym = Path(d) / "c.bin", Path(d) / "c.sym"
-        subprocess.run([str(Path.home() / ".local/bin/sjasmplus"), "-DENHANCED", "-DTITLESEL", "-DTRAFFIC", "-DMISSIONS", "-DSPAWN_VARIANCE", "-DEXACT_CLIP", f"--raw={out}", f"--sym={sym}", str(ROOT / "src/elite/commonxx.asm")], check=True, capture_output=True)   # the flags build_dsk.py uses: -DENHANCED adds the kill count to the shared head, so the default image differs without it
+        subprocess.run([str(Path.home() / ".local/bin/sjasmplus"), "-DENHANCED", "-DTITLESEL", "-DTRAFFIC", "-DMISSIONS", "-DSPAWN_VARIANCE", "-DEXACT_CLIP", "-DDOCK_MARGIN", f"--raw={out}", f"--sym={sym}", str(ROOT / "src/elite/commonxx.asm")], check=True, capture_output=True)   # the flags build_dsk.py uses: -DENHANCED adds the kill count to the shared head, so the default image differs without it
         new = out.read_bytes()
         import re
         syms = {m.group(1): int(m.group(2), 16) for m in re.finditer(r"^(\w+):\s+EQU\s+0x([0-9A-Fa-f]+)", sym.read_text(), re.M)}

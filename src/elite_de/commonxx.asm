@@ -12572,9 +12572,22 @@ LAB_ram_7898:
     ld h,(ix+4)
     sbc hl,de
     ret nc
+    IFDEF DOCK_MARGIN
+    IFNDEF EXACT_CLIP
+    ASSERT 0, "DOCK_MARGIN needs EXACT_CLIP: its helper sits in the block the exact clip frees (ecHole1)"
+    ENDIF
+tsgZSite:                               ; the 7 bytes of the z compare (and a / ld l,(ix+6) / ld h,(ix+7)): the helper does the same with a margin for a station
+    call tsgZ
+    nop
+    nop
+    nop
+    nop
+    ELSE
+tsgZSite:
     and a
     ld l,(ix+6)
     ld h,(ix+7)
+    ENDIF
     sbc hl,de
     ret nc
     ld a,(ix+8)
@@ -13030,7 +13043,26 @@ ECMSetDurationofEffect:
     ret
     IFDEF EXACT_CLIP
 ecHole1:                                ; free: the old line_lookup_table (the clip's variables are with its code, ../elite/exactclip_data.inc)
-    DS 84
+    IFDEF DOCK_MARGIN
+DOCK_MARGIN_Z equ 0x30                  ; how much earlier along z a station accepts the docking approach (the cube stays as wide in x and y)
+; TryScoopGood's z compare for a station (role bit 2): the radius (DE, &A0 for the Coriolis) plus the margin, so the approach is accepted while the station is still drawn
+; (the wireframe is last drawn about 0x30 before the stock test fires: two empty frames before the tunnel at speed 30, tools/tests/test_dock64.py). Out: carry clear, HL = z of the ship.
+tsgZ:
+    bit 2,(ix+38)
+    jr z,tsgNo
+    ld a,e
+    add a,DOCK_MARGIN_Z
+    ld e,a
+    jr nc,tsgNo
+    inc d
+tsgNo:
+    and a
+    ld l,(ix+6)
+    ld h,(ix+7)
+    ret
+    ENDIF
+    ASSERT $ - ecHole1 <= 84, "the docking margin helper outgrew the free block"
+    DS 84 - ($ - ecHole1)
     ELSE
 line_lookup_table:
     db 0x00,0x04,0x02,0x03,0x00,0x04,0x06,0x05,0x00,0x08,0x02,0x01,0x00,0x08,0x06,0x07
