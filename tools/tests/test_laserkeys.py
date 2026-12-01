@@ -63,7 +63,7 @@ async def main():
             await c("sna_save", {"path": f"output/laserkeys{BUILD}_dock.sna"})
             await tap("4", 0.3)                        # equipment menu (a key held longer is read again as the item number)
             await tap("5", 0.12)
-            await c("type_text", {"text": "\r", "wait": True, "timeout_s": 60})      # the item prompt takes digits and Return
+            # no Return: at the equipment prompt a digit 2-9 finishes at once (eqDigitHandler); a Return would reach the position prompt as "another key"
             await c("run", {"max_us": 1_000_000, "timeout_s": 60})
             txt = "\n".join((await c("screen_text"))["lines"])
             print(txt)
