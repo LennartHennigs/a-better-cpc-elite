@@ -229,7 +229,7 @@ Four pens only: pen 3 the hull colour, pen 1 the accent, pen 2 the background; t
 **Done 2026-12-02:** `grouped` is the default for the five judged hulls, as a baked table (`hullfill.TONES`, our own face numbers; the build does not read the TNK clone; `python3 -I tools/tnk_compare.py --emit` regenerates it). The viewer frames of that build equal the `grouped` experiment pixel for pixel. Open: the other TNK hulls were not judged and stay lit; flight at small sizes.
 
 ### The other hulls (2026-12-02)
-Same method (viewer frames, current build against `grouped` for every other TNK hull; Fessor's pack hulls included, their vertex numbers match TNK's except the Mamba, 6 of 14 triangles):
+Same method (viewer frames, current build against `grouped` for every other TNK hull; Fessor's pack hulls included, their vertex numbers match TNK's, the Mamba included: its 6 matched triangles are the hull faces, the other 8 are accent decals (canopy, underside windows, engines), which the tones leave alone; its geometry needs no change):
 - Adopted (the form shows where the build was a flat slab): Python, Fer-de-Lance, Krait, Thargon, Cobra Mk I, Missile (accent nose and nozzle).
 - No change worth having: Coriolis (TNK is all grey), Cargo, Splinter, Asteroid, Moray, Mamba, Boa, Anaconda, Worm.
 - Rejected: Capsule, Gecko, Adder, Shuttle. TNK paints large faces dark red; the accent mapping turns them into the accent colour and the ship loses its hull colour. A rule for it (a red face only as accent when small) would need more than the polygon count: the red share does not tell them apart from the Thargoid or Fer-de-Lance.
