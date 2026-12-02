@@ -21,7 +21,7 @@ Open work first, finished items at the bottom (section *Done*). `CLAUDE.md` keep
 - [ ] Save on a write-protected disk resets to BASIC. Suggested: catch the AMSDOS error in `checkMedia`, return to the menu; measure the bytes first. [full text](docs/_todo_notes.md#write-protected-save)
 - [ ] (deferred 2026-11-16, no room with `-DMISSIONS`) Legal status number on the status line, about 14 bytes per flight image; kill count and status number in German and French. [full text](docs/_todo_notes.md#legal-status-number)
 
-- [ ] 128K dither from the TNK face colours, rest (Fessor's hint, 2026-12-02): `grouped` tones are in for Cobra, Viper, Asp, Thargoid, Sidewinder (`hullfill.TONES`, judged in the viewer); open: the other TNK hulls (Python, Fer-de-Lance, Krait, Thargon, Splinter, Missile), the pack hulls, small sizes in flight, tell Fessor. [full text](docs/_todo_notes.md#tnk-face-colours)
+- [ ] 128K dither from the TNK face colours (Fessor's hint, 2026-12-02): 11 hulls done (`hullfill.TONES`, judged in the ship viewer); open: small sizes in flight, tell Fessor. [full text](docs/_todo_notes.md#tnk-face-colours)
 
 ### Ideas (2026-12-01)
 
