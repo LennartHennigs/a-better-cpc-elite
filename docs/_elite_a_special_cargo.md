@@ -75,3 +75,13 @@ Size estimate (not written, not assembled): Z80 for the menu loop, seed walk and
 2. Write the overlay as `missions_overlay_j.asm`, 128K first (`bank 4`), with a host test in the style of `test_mission_hook.py` (menu is deterministic: assert the seed walk against a Python model of the same algorithm; assert halving and payout).
 3. Hook the key and the dock check; measure the stub and `LARGEAXX` tail.
 4. Doc updates: `docs/_my_changes.md`, `docs/_missions_built.md` (a new overlay row), `README.TXT` line.
+
+## 9. Decisions for the CPC version (2026-12-02, from the user's look at Elite-A's menu)
+
+What Elite-A's menu shows (checked in `cour_count`, `elite-source-docked.asm`): item number, system name and **one number, the fee** you pay up front (6 digits with a decimal point, e.g. `568.6`). It shows **no cargo** (nothing is carried or named: the job is three variables), **no distance** and **not the reward** (the reward is about 8 times the fee and is only revealed when you dock somewhere else and it halves).
+
+Wanted for ours:
+- **Distance per destination** on every line, in light years. The code already computes it for the reward (`d = sqrt(dx^2 + (dy/2)^2)` in chart units); the game's own distance in tenths of a light year is `4 * d`, so the value is free and only needs printing (`x.x LY`, the same routine as the Data on System screen).
+- **Whole numbers only.** Keep the job in whole credits instead of tenths: the 16-bit reward is stored in credits (cash adds `reward * 10`, the cash is in 0.1 Cr), the fee is `reward / 8` rounded, both printed without a decimal point. This also drops the six-digit padded print. The reward is shown on the line next to the fee, so the player sees what the job pays before taking it.
+- Line layout (40 columns, Mode 1): number, name (8 characters), distance, fee, reward. To be measured against the real font width when written.
+- Optional: a cargo kind per line (documents, medical supplies, a passenger, ...) taken from a seed byte. Text only, about 60 bytes of table, no state; not stored in the save. Decide when the overlay is sized.
