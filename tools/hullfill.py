@@ -361,13 +361,19 @@ def design(label, verts, faces, tris):
 
 
 # Face tones for the hulls Elite TNK colours face by face (tools/tnk_compare.py --emit: TNK says which faces share a tone, our light orders the groups; docs/_todo_notes.md "TNK face colours").
-# {hull: {face number of our blueprint: pattern}}; faces not listed, and the accent decals, keep their lit tone. Rendered and judged in the ship viewer, 2026-12-02.
+# {hull: {face number of our blueprint: pattern}}; also the Python, Fer-de-Lance, Krait, Thargon, Cobra Mk I and Missile; checked with the other TNK hulls and left alone: Coriolis, Cargo, Splinter, Asteroid, Moray, Mamba, Boa, Anaconda, Worm (no gain); rejected (a large accent face costs the hull colour): Capsule, Gecko, Adder, Shuttle; faces not listed, and the accent decals, keep their lit tone. Rendered and judged in the ship viewer, 2026-12-02.
 TONES = {
     "shipdatCobraMk3Pirate": {1: MAIN, 2: MAIN, 3: MAIN, 4: MAIN, 5: MIX, 6: MIX, 7: MIX, 8: MIX, 9: MIX, 10: MIX, 11: ACCDIM, 12: MIX},
     "shipdatViper": {0: MIX, 1: MAIN, 2: MIX, 3: MIX, 4: MAIN, 5: MIX, 6: MIX},
     "shipdatAspMk2": {0: MIX, 1: MIX, 2: MIX, 3: MAIN, 4: MAIN, 5: MAIN, 6: MAIN, 7: MIX, 8: MIX, 9: MIX, 10: MIX, 11: ACCDIM},
     "shipdatThargoid": {0: ACCDIM, 1: DIM, 2: ACCDIM, 3: DIM, 4: MAIN, 5: ACCDIM, 6: DIM, 7: ACCDIM, 8: DIM, 9: MAIN},
     "SHIPDATPIRATE1": {0: MIX, 1: MAIN, 2: MAIN, 3: MIX, 4: MIX, 5: MAIN, 6: MIX},
+    "shipdatPythonPirate": {0: MIX, 1: MIX, 2: MIX, 3: MIX, 4: MIX, 5: MAIN, 6: MAIN, 7: MIX, 8: MIX, 9: MIX, 10: MIX, 11: MIX},
+    "shipdatFerDeLance": {0: MAIN, 1: MIX, 2: MIX, 3: ACC, 4: MIX, 5: MIX, 6: MAIN, 7: MIX, 8: MAIN, 9: MIX},
+    "SHIPDATPIRATE2": {0: MAIN, 1: MIX, 2: MAIN, 3: MIX, 4: MIX, 5: MIX},
+    "shipdatThargon": {0: ACCDIM, 1: MIX, 2: DIM, 3: DIM, 4: DIM, 5: MAIN, 6: ACCDIM},
+    "shipdatCobraMk1": {0: MIX, 1: MIX, 2: MAIN, 3: DIM, 4: MAIN, 5: DIM, 6: MIX, 7: DIM, 8: MIX, 9: MIX},
+    "shipdatMissile": {0: ACCDIM, 1: ACC, 2: ACCDIM, 3: ACC, 4: MIX, 5: MAIN, 6: MIX, 7: MAIN, 8: DIM},
 }
 TONES_ON = os.environ.get("HULL_TONES", "1") != "0"      # HULL_TONES=0: the old lit tones (to compare)
 

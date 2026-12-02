@@ -25,7 +25,7 @@ Helpers for building, checking and analysing the project. Each script has a head
 | `check_src128.sh` | assembles the four 128K files, builds the fill and title-text modules, fails on a stale cross-file `equ` (`make disk6128`) |
 | `build_dsk128.py`, `build_show128.sh`, `listing6128.sh` | the 128K disk (`build/elite128.dsk`), the `SHOWSHPS` viewer programs, the readable listing (`make listing6128`) |
 | `ship128.py`, `hullfill.py`, `mk_viewer128.py` | filled hulls (stock blueprints or ArcElite), their fill records, the viewer's ship data (it follows the build's hull source: `--source` or `HULLS`); generated files go to `work/elite128/` and `work/viewer128/` |
-| `tnk_compare.py` | Elite TNK face colours as a reference for the 128K dither (reads `work/ext_newkind`, copies nothing): per hull the TNK polygons against our triangles; `TNK_MODE=strict\|grouped` with `check_src128.sh` re-tones the hulls as an experiment (hook in `hullfill.build`, off by default) |
+| `tnk_compare.py` | Elite TNK face colours as a reference for the 128K dither (reads `work/ext_newkind`, copies nothing): per hull the TNK polygons against our triangles; `--emit` prints the `hullfill.TONES` table (already pasted in `hullfill.py`: the build does not need the clone) |
 | `mk_spawntable.py` | `src/elite128/spawn_table.inc`: the 27 orientations of the asteroid spawn (`spawnmod.asm`) |
 | `gen_equs.py`, `sync_equs.py`, `check_moved_labels.py` | cross-file `equ` lines after any size change (`sync_equs.py --check` exits 1 when stale, no option only reports), raw numbers that still point at a stock address whose label moved |
 

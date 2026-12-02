@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TNK = ROOT / "work/ext_newkind"
 MAP = {"shipdatCobraMk3Pirate": "cobra3_face", "shipdatViper": "viper_face", "SHIPDATPIRATE1": "sidewinder_face", "SHIPDATPIRATE2": "krait_face", "shipdatThargoid": "thargoid_face",
        "shipdatThargon": "thargon_face", "shipdatCoriolis": "coriolis_face", "shipdatAspMk2": "asp2_face", "shipdatFerDeLance": "fer_de_lance_face", "shipdatPythonPirate": "python_face",
+       "shipdatGecko": "gecko_face", "shipdatCobraMk1": "cobra1_face", "shipdatWorm": "worm_face", "shipdatMoray": "moray_face", "shipdatMamba": "mamba_face", "shipdatAdder": "adder_face",
+       "shipdatBoa": "boa_face", "shipdatAnaconda": "anaconda_face", "shipdatShuttle": "shuttle_face",
        "shipdatMissile": "missile_face", "shipdatCapsule": "escape_face", "shipdatCargo": "cargo_face", "shipdatAsteroid": "asteroid_face", "shipdatSplinter": "rock_face"}
 BG, ACC, MAIN, DIM, MIX, ACCDIM = 0, 1, 2, 3, 4, 5
 NAMES = ["BG", "ACC", "MAIN", "DIM", "MIX", "ACCDIM"]
