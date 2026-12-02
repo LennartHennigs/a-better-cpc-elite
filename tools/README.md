@@ -7,6 +7,7 @@ Helpers for building, checking and analysing the project. Each script has a head
 |---|---|
 | `check_src.sh [de\|fr]` | assembles `src/elite*` and compares with the original binaries (the byte-exact proof; `make check`) |
 | `ay_sound_table.py` | writes `docs/_ay_sound_table.md`: per-frame AY register values for the C64 Elite sounds (from `work/ext_c64`) |
+| `special_cargo_model.py` | host model of the special cargo jobs (docs/_special_cargo_plan.md): galaxy walk and names (self-checked against Lave at x=&14, y=&AD), whole-LY distance, menu, reward byte, jump countdown, save check byte; `SYSTEM [STATUS]` prints a menu |
 | `build_dsk.py` | assembles a build into a copy of the base disk (`--stock`, `--missions`, `--de`, `--fr`) |
 | `build_original.sh`, `build_expanded.sh` | the two `make` disks, written to `build/` |
 | `build_cheat.sh`, `build_showship.sh` | tokenise the BASIC programs of `src/cheats/` and build the trainer and viewer disks (in `work/`) |
