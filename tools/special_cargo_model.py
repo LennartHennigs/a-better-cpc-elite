@@ -11,8 +11,8 @@ PAIRS = "..LEXEGEZACEBISOUSESARMAINDIREA.ERATENBERALAVETIEDORQUANTEISRION"
 GALAXY1 = (0x5A4A, 0x0248, 0xB753)           # the seed of galaxy 1 (the default commander's galaxySeed, 4A 5A 48 02 53 B7)
 
 # --- tuning (proposal) ---
-MIN_LY, MAX_LY = 2, 30        # destinations lie this far away (whole LY): 8 jumps of 7 LY could reach 56, the fuel and the pirates make 30 plenty
-LY_REWARD = 40                # credits per LY before the unit rounding
+MIN_LY, MAX_LY = 3, 24        # destinations lie this far away (whole LY): 8 jumps of 7 LY could reach 56, the fuel and the pirates make about 24 plenty
+LY_REWARD = 16                # credits per LY before the unit rounding (13 LY pays 210, 15 LY 240: the job needs no hold space, so it is a bonus on a trade route)
 REWARD_UNIT = 5               # the reward is stored as one byte of 5 Cr (up to 1275 Cr)
 ILLEGAL_PERCENT = 150         # an illegal job pays 1.5 times
 FEE_DIV = 8                   # fee = reward / 8, rounded up
