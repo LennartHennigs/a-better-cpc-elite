@@ -91,6 +91,16 @@ Possible, but it costs more than the job is worth: (1) the block `&38CB-&3932` i
 - Docs: `docs/_my_changes.md`, `docs/_missions_built.md` (new overlay row), `docs/_image_map.md` (regenerate), `CHANGELOG.md` and `CHANGELOG_128K.md`, `TODO.md` item to Done, one short line in `src/disk/README.TXT`. `README.md` stays free of mission descriptions: counts only.
 - Release in the next pair via the `/release` skill.
 
+## Phase 1 facts (64K English, 2026-12-02; the 128K, German and French copies are still to be checked)
+
+1. **The saved sun position `&3928-&3930` is dead storage.** Static: the only code that mentions the address is `saveGame` (`ld de,0x3928`, an `ldir` from `posDataSun`); no routine reads it, and no label name (`savedSunPos*`) is used in code. Dynamic (cpcxray, `output/_mission1_docked.sna` on the missions disk): a read and a write breakpoint on `&3928-&3930` had **0 hits** over a launch and 12 s of flight (a read breakpoint on `Viewdirection` hit at once, so the mechanism works). The bytes hold the default sun position `27 08 01 2A 4D 8F F2 88 05` (`storedPlanet3dcoords`), because `ClearSaveGameRam` copies 102 bytes: the 93-byte `emptyDefaultsave` table and these 9 bytes. Not yet traced: a real save, load and launch from the file menu (the static result says no reader). The job takes 4 of the 9 bytes plus a check byte; the check must reject that default pattern (`x xor y xor start xor reward xor &A5` gives `&A1` for it, the stored fifth byte is `&4D`: rejected) and every old save.
+2. **Cleared:** a new game and a load go through `ClearSaveGameRam` or overwrite the block, so the check byte decides; death ends in the title and a new game or load. No other clearing code is needed.
+3. **`jumpCounter` (`&38DA`, 16 bit) is written in one place**, the arrival routine at `chkSuperNovaMission` (`inc hl` and store); the overlays only read it (`mxJumpCounter`). The "8 minus (counter minus stored byte)" countdown needs no flight hook.
+4. **Menu key:** the Buy Cargo screen (docked key 2) asks one good after another (`MarketBuyGoods`, `mbloopEntries`); any key that is not a digit, Return or Esc leaves the prompt with its code in A and ends at `loc_08E4: jp Inventory`. The sell menu's `A` already uses the same mechanism (`sellAllEntry`, `cp "A"-2` after two counts-down). Hook for `M`: replace that `jp Inventory` by a jump to a 5-byte test `cp "M"` then the special cargo entry, else `Inventory` (same size in place, the 5 bytes in the `LARGEAXX` tail: still to measure). `M` is not used on the docked screens I read (digits, `F B L R` on the equipment screen, `A` on the sell menu, `Y` on one prompt). The screen needs a one-line hint, since the key is hidden in a prompt.
+5. **Distance:** the game has what is needed, resident: `squared_distance_to_cursor` (A = x, B = y of the target against the present system, halving the y difference) and `CalculateDistance` (square root, then times 4): HL = the distance in tenths of a light year, as the chart prints (`prLYDistance`). Whole LY = that divided by 10, rounded. The seed walk used by `searchGalaxyforPlanetName` (`SUB_ram_ef69`, `name_planet`) gives the names.
+6. **New risk, overlay size:** the 64K overlay slot is `&18A8-&1A3F` = 408 bytes (the plans overlay P is 336). The write-up estimates 350-450 bytes for menu, job screen, payout and failure: too tight for one file. Plan for two overlays if needed: `J` (menu and job screen) and `K` (payout and failure, loaded only when docking at the destination or after a failure). 128K has more room.
+7. **Not done yet:** free bytes in the `LARGEAXX` tail for the key hook, and in the docked stub for the dock check (the stub has none: needs a trade); the optional status page hook (deprioritised since the job screen exists); the other three trees.
+
 ## Risks
 
 | Risk | Handling |
@@ -106,6 +116,6 @@ Possible, but it costs more than the job is worth: (1) the block `&38CB-&3932` i
 ## Open questions for the user
 1. Cargo kind text per menu line: yes or no (about 60 bytes).
 2. German and French now or later?
-3. Trace the sun-position bytes now (phase 1, first step)?
+3. Next step: measure the stub and `LARGEAXX` tail room, then write the Python model (phase 2)?
 
 (Decided: job screen instead of a status line, `W` to the map, key `M`, small illegal jobs for clean pilots, hidden reward, jump deadline.)
