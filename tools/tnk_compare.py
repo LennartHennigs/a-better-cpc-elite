@@ -107,6 +107,8 @@ if __name__ == "__main__":
         print(emit(hs))
         sys.exit()
     for lab, tn in MAP.items():
+        if lab not in labels:      # the pack hulls are not in the stock image
+            continue
         v, e, f = h.parse_blueprint(img, labels[lab])
         tris = h.build(v, e, f, lab)["tris"]
         print(f"== {lab} / {tn}")
