@@ -21,6 +21,7 @@ Blueprint layout: header +3 vertices, +4 edges, +5 faces, +12/+14/+16 offsets of
   face 4 bytes: |nx| |ny| |nz|, signs (0x80 nx, 0x40 ny, 0x20 nz) + visibility   (the same shape as a vertex)
 """
 import math
+import os
 
 LIGHT = (-0.3, 0.75, 0.55)    # key light (y up, nose +z): top and front faces are lit
 FILL = (0.5, -0.35, -0.3)      # weak fill from below and behind, so the underside differs from the shadow side
@@ -359,11 +360,27 @@ def design(label, verts, faces, tris):
         add_tri(verts, tris, tuple(ids), (0, 66, 22), ACC, 1)
 
 
+# Face tones for the hulls Elite TNK colours face by face (tools/tnk_compare.py --emit: TNK says which faces share a tone, our light orders the groups; docs/_todo_notes.md "TNK face colours").
+# {hull: {face number of our blueprint: pattern}}; faces not listed, and the accent decals, keep their lit tone. Rendered and judged in the ship viewer, 2026-12-02.
+TONES = {
+    "shipdatCobraMk3Pirate": {1: MAIN, 2: MAIN, 3: MAIN, 4: MAIN, 5: MIX, 6: MIX, 7: MIX, 8: MIX, 9: MIX, 10: MIX, 11: ACCDIM, 12: MIX},
+    "shipdatViper": {0: MIX, 1: MAIN, 2: MIX, 3: MIX, 4: MAIN, 5: MIX, 6: MIX},
+    "shipdatAspMk2": {0: MIX, 1: MIX, 2: MIX, 3: MAIN, 4: MAIN, 5: MAIN, 6: MAIN, 7: MIX, 8: MIX, 9: MIX, 10: MIX, 11: ACCDIM},
+    "shipdatThargoid": {0: ACCDIM, 1: DIM, 2: ACCDIM, 3: DIM, 4: MAIN, 5: ACCDIM, 6: DIM, 7: ACCDIM, 8: DIM, 9: MAIN},
+    "SHIPDATPIRATE1": {0: MIX, 1: MAIN, 2: MAIN, 3: MIX, 4: MIX, 5: MAIN, 6: MIX},
+}
+TONES_ON = os.environ.get("HULL_TONES", "1") != "0"      # HULL_TONES=0: the old lit tones (to compare)
+
+
 def build(verts, edges, faces, label=None):
     """-> dict: verts (the hull's, plus any the designs add), tris [(v0, v1, v2, pattern, group)], stats"""
     b = build_struct(verts, edges, faces, label)
     if label:
         design(label, b["verts"], faces, b["tris"])
+        if TONES_ON:
+            for i, t in enumerate(b["tris"]):
+                if t[3] != ACC and t[4] in TONES.get(label, {}):
+                    b["tris"][i] = (t[0], t[1], t[2], TONES[label][t[4]], t[4])
     return b
 
 
