@@ -101,6 +101,7 @@ def menu(here, status=0, rand=0, rank=0, galaxy_no=1, tech=0):
         byte = min(255, max(1, (base + REWARD_UNIT // 2) // REWARD_UNIT))
         reward = byte * REWARD_UNIT
         out.append(dict(name=name(s), seed=s, xy=xy(s), ly=ly, legal=legal, reward_byte=byte, reward=reward, fee=-(-reward // FEE_DIV)))
+    out.sort(key=lambda e: e['ly'])                           # closest first; the sort is stable, so equal distances keep the walk order (the Z80 insertion sort must do the same)
     return out
 
 
@@ -130,6 +131,7 @@ def selftest():
         for rand in (0, 17, 200):
             m = menu(lave[0], st, rand)
             assert MENU_MIN <= len(m) <= MENU_MAX or len(m) < MENU_MIN, len(m)
+            assert [e['ly'] for e in m] == sorted(e['ly'] for e in m), 'closest first'
             for e in m:
                 assert MIN_LY <= e["ly"] <= MAX_LY and 1 <= e["reward_byte"] <= 255 and e["fee"] >= 1
     return lave[0]
