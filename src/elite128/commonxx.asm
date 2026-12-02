@@ -780,7 +780,55 @@ dbwLoop:
     djnz dbwLoop
     ret
 glueFreeA2:
+    IFDEF LASER_SOUND
+; Request the laser sound (effect 4) for the laser type in C (1 pulse, 2 beam, 3 military, 4 mining; called from the fire code in common2x.asm). The five bytes that differ between the four
+; sounds are copied from laserSfxTab into sfxRegFunc5 (E frames, D volume, period low and high byte) and the opcode of sfxFunc5 (dec hl 0x2B or inc hl 0x23). Pulse is the CPC's own
+; sound, beam the C64's pulse laser (20 frames, volume 14, period 241), military and mining the C64's pitches 192 Hz and 361 Hz (docs/_ay_sound_table.md). Keeps BC and DE.
+laserSfx:
+    ld hl,sfxFlags1Bitmap
+    set 4,(hl)
+    ld a,c
+    dec a                           ; 0-3
+    cp 0x04
+    jr c,laserSfxType
+    ld a,0x03                       ; a trainer-poked type counts as mining
+laserSfxType:
+    ld l,a
+    add a,a
+    add a,a
+    add a,l                         ; 5 bytes per type
+    push de
+    ld e,a
+    ld d,0x00
+    ld hl,laserSfxTab
+    add hl,de
+    pop de
+    ld a,(hl)
+    inc hl
+    ld (sfxRegFunc5+1),a            ; E
+    ld a,(hl)
+    inc hl
+    ld (sfxRegFunc5+3),a            ; D
+    ld a,(hl)
+    inc hl
+    ld (sfxRegFunc5+5),a            ; period low
+    ld a,(hl)
+    inc hl
+    ld (sfxRegFunc5+6),a            ; period high
+    ld a,(hl)
+    ld (sfxFunc5),a                 ; dec hl or inc hl
+    ret
+laserSfxTab:
+    db 25, 7, 100, 0, 0x2B          ; pulse: the original CPC sound
+    db 20, 14, 241, 0, 0x23         ; beam: the C64 pulse laser
+    db 20, 14, 0x46, 1, 0x23        ; military: period 326
+    db 20, 14, 173, 0, 0x23         ; mining: period 173
+laserSfxEnd:
+    ASSERT laserSfxEnd <= glueFreeA + 176, "the laser sound routine does not fit in the old copy loop"
+    DS 176 - (laserSfxEnd - glueFreeA)
+    ELSE
     DS 176 - (glueFreeA2 - glueFreeA)
+    ENDIF
     ASSERT $ == glueFreeA + 176, "the old copy loop was 176 bytes"
     ELSE
     ld hl,0xA000
@@ -3165,12 +3213,22 @@ sfxRegFunc4:
 sfxFunc4:
     ret
 sfxRegFunc5:
+    IFDEF LASER_SOUND
+    ld e,0x14                       ; 20 frames, volume 14, period 241 (docs/_ay_sound_table.md, effect 0)
+    ld d,0x0E
+    ld hl,0x00F1
+    ELSE
     ld e,0x19
     ld d,0x07
     ld hl,0x0064
+    ENDIF
     ret
 sfxFunc5:
+    IFDEF LASER_SOUND
+    inc hl
+    ELSE
     dec hl
+    ENDIF
     ret
 sfxRegFunc6:
     ld e,0x20

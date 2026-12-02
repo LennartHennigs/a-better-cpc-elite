@@ -2913,7 +2913,12 @@ sfxTableOfFunctions:
     dw sfxFunc12
     dw sfxFunc13
     dw sfxFunc14
+sfxPtrSlotA:
+    IFDEF ENHANCED
+    dw sfxFunc10                    ; effect 14 uses effect 9's routine (the same code): sfxFunc15 is the laser sound's room
+    ELSE
     dw sfxFunc15
+    ENDIF
     dw sfxFunc16
 ; Sound register-setting function table: 16 words, parallel to sfxTableOfFunctions (soundTableAddress points at one of the two).
 sfxTableRegSettingFunctions:
@@ -2931,7 +2936,12 @@ sfxTableRegSettingFunctions:
     dw sfxRegFunc12
     dw sfxRegFunc13
     dw sfxRegFunc14
+sfxPtrSlotB:
+    IFDEF ENHANCED
+    dw sfxRegFunc10                 ; same as sfxRegFunc15
+    ELSE
     dw sfxRegFunc15
+    ENDIF
     dw sfxRegFunc16
 sfxFlags1Bitmap:
     db 0x00
@@ -3111,6 +3121,29 @@ sfxRegFunc14:
 sfxFunc14:
     dec d
     ret
+laserSfxSlot:
+    IFDEF ENHANCED
+; Request the laser sound (effect 4) and set its pitch from the laser type in C (1 pulse, 2 beam, 3 military, 4 mining; called from LAB_ram_7a2e): half the AY tone period
+; (docs/_ay_sound_table.md: pulse 100 = the CPC's own sound, beam 241, military 326, mining 173) is copied from a 4 byte table into the period operand of sfxRegFunc5. Length, volume and
+; the rising step stay the original's. Keeps BC and DE. shortcut: a laser type above 4 (a trainer poke) reads past the table and gives a wrong pitch, nothing worse.
+laserSfx:
+    ld hl,sfxFlags1Bitmap
+    set 4,(hl)
+    ld a,c
+    ld hl,laserSfxTab-1
+    add a,l
+    ld l,a
+    ld l,(hl)
+    ld h,0x00
+    add hl,hl
+    ld (sfxRegFunc5+5),hl           ; period low and high byte
+    ret
+laserSfxTab:
+    db 50, 121, 163, 87             ; pulse, beam, military, mining
+    ASSERT ((laserSfxTab - 1) & 0xFF) < 0xFC, "the laser period table crosses a page"
+    ASSERT $ <= laserSfxSlot + 26, "the laser sound does not fit in the room of effect 14's own routines"
+    DS laserSfxSlot + 26 - $
+    ELSE
 sfxRegFunc15:
     ld e,0x3F
     ld d,0x00
@@ -3132,6 +3165,8 @@ LAB_ram_2eb1:
     inc d
     inc d
     ret
+    ENDIF
+laserSfxSlotEnd:
 sfxRegFunc16:
     ld e,0x0A
     ld d,0x0F
@@ -13283,8 +13318,15 @@ LAB_ram_7a2e:
     ld a,(todoLaserVar3)
     inc a
     ld (todoLaserVar3),a
+laserSfxSite:
+    IFDEF ENHANCED
+    call laserSfx                   ; effect 4 for this laser type (C): the same 5 bytes as the two lines below
+    nop
+    nop
+    ELSE
     ld hl,sfxFlags1Bitmap
     set 4,(hl)
+    ENDIF
     ld a,c
     sub 0x03
     ld a,0x0F

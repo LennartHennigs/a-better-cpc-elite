@@ -50,3 +50,9 @@ titleViewNames equ 0x6B80           ; and 16 bytes per name, zero terminated
     ASSERT 0, "DIRECT_DRAW needs SPAWN_VARIANCE: the hull fill module is staged behind the spawn module"
     ENDIF
     ENDIF
+; Laser sound (commonxx.asm sfxRegFunc5/sfxFunc5, effect 4, only the laser fire sets it): the C64's pulse laser start values (20 frames, volume 14, period 241 = 259 Hz) and a
+; period that grows each frame instead of shrinking, so the pitch no longer rises. Same size as the stock bytes. Constants only: the C64 curve (period 241 to 536, docs/_ay_sound_table.md)
+; needs about 13 more bytes. Remove the define for the stock sound.
+    IFNDEF LASER_SOUND
+    DEFINE LASER_SOUND
+    ENDIF

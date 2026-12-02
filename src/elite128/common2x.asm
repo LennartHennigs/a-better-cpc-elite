@@ -1,6 +1,9 @@
     INCLUDE "config.inc"
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page (the 128K layout); the block below runs in RAM bank 7 at &C000
+laserSfx equ 0x1EF7   ; generated: label of commonxx
+sfxFunc5 equ 0x2E0A   ; generated: label of commonxx
+sfxRegFunc5 equ 0x2E02   ; generated: label of commonxx
 peDrawAll equ 0xA49B   ; generated: label of commonxx
 peHold equ 0xA480   ; generated: label of commonxx
 peStart equ 0xA473   ; generated: label of commonxx
@@ -8173,8 +8176,14 @@ LAB_ram_7a2e:
     ld a,(todoLaserVar3)
     inc a
     ld (todoLaserVar3),a
+    IFDEF LASER_SOUND
+    call laserSfx                   ; commonxx.asm: effect 4 for this laser type (C = type 1-4); same 5 bytes as the two lines below
+    nop
+    nop
+    ELSE
     ld hl,sfxFlags1Bitmap
     set 4,(hl)
+    ENDIF
     ld a,c
     sub 0x03
     ld a,0x0F
