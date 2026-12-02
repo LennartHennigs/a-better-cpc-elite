@@ -29,7 +29,7 @@ Local clones live under `work/` (untracked).
 | Elite-A (Angus Duggan, BBC) | https://github.com/markmoxon/elite-a-source-code-bbc-micro | `work/ext_elitea/repo` (shallow clone, copyrighted, read-only); `1-source-files/main-sources/`, Angus's own files in `original-sources/` |
 | Apple II | https://6502disassembly.com/a2-elite/Elite.html | |
 | All annotated versions | https://github.com/markmoxon/elite-source-code-library, https://www.bbcelite.com/ | |
-| C port | Christian Pinder, *Elite: The New Kind* | |
+| C port | Christian Pinder, *Elite: The New Kind* (TNK), https://github.com/davewongillies/newkind | `work/ext_newkind` (read-only, copyrighted). `shipface.c`: per ship a hand-made solid-face list (a colour, the face normal, the vertex numbers of the polygon; the vertex numbers are the BBC blueprint's), which the blueprints in `shipdata.c` do not have. Compared with our 128K dither: `docs/_todo_notes.md` "TNK face colours" |
 
 ## Missions
 

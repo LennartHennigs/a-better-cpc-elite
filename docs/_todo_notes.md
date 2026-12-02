@@ -180,3 +180,50 @@ Source: none published. LW on page 21: "no source will be there"; on page 61 a S
 
 Plan: (1) a summary of the thread in English (`docs/_elite_legend.md`, with the source URL as the rules ask); (2) with the user's go-ahead download the v1.09 English TRD and `EliteLegend_Info.txt` into `work/ext_legend128/` and read the manual; (3) list the features worth porting next to the Elite 3 list; (4) look at the code only for ideas, in our own words, nothing copied.
 
+## TNK face colours
+Fessor's hint (2026-12-02): Elite TNK (`work/ext_newkind/shipface.c`, `ship_solids[]`, Pinder's C port) names a fill colour for every face; could it feed the 128K dither (`tools/hullfill.py`, `pattern_of`, `design`)?
+
+### What TNK has
+- Per ship a list of solid faces: a palette index, the face normal, 2 to 8 vertex numbers. The vertex numbers are the BBC blueprint's, which our stock blueprints share: all 15 hulls compared map exactly (no number out of range), so a TNK polygon can be laid over our triangles by vertex set. Polygons of two points are lines (white details).
+- The colours are an artist's palette (`verd4.pcx` holds it), not a lighting ramp: Cobra grey plus three navy blues plus dark red, Viper blue and grey, Sidewinder yellow, Thargoid red and grey, Asp seven tones. Luma runs from 14 (navy) to 150 (grey), so ranking by brightness is the wrong reduction: it would make the Cobra's top wing faces the darkest (navy, luma 15 to 61) and its underside lighter (grey, 95). Our ramp lights the top; against TNK's luma the rank correlation is weak or negative (Cobra -0.14, Viper -0.31, Asp -0.76, Splinter -0.77, Krait +0.43; most others near 0). The two disagree on absolute tone and agree on structure.
+- Both are static: neither shades by the ship's orientation (our light is baked into the hull frame), so a switch loses no dynamics.
+
+### Structure that TNK has and ours lacks (distinct tone tiers, TNK against ours)
+Cobra 6 against 2, Asp 7/2, Fer-de-Lance 5/2, Thargon 5/2, Python 4/2, Splinter 4/2, Viper 3/2, Sidewinder 3/2, Thargoid 3/2, Krait 3/2; Coriolis 3/3, Asteroid 3/3, Capsule 4/3, Cargo 4/3 (no gain there). The two-tone hulls are the `LIFT` set, kept at two tones so small ships stay visible. What TNK adds in each:
+- Cobra: the two wing-face pairs next to the nose differ from each other and from the nose plate; the rear block and the sides differ. Ours: all 9 upper faces solid.
+- Viper: the two upper and the two lower wing faces are one blue family with a mirrored light/dark pair (BLUE_2/BLUE_3), top and underside plate grey. Ours: all four wing faces solid, only the underside plate mixed.
+- Thargoid: rim facets alternate dark red and grey all round, the centre panel dark grey. Ours: every rim facet the same DIM; only `SHIMMER` breaks up the bright ones in a front view.
+- Sidewinder: yellow wings in two yellows plus grey rear. Asp, Fer-de-Lance, Python: 4 to 7 tiers where ours have two.
+- Red/dark red polygons (engine and nozzle panels, the Cobra underside strip) are the accent: ours has them as accent decals on Cobra, Viper, Sidewinder; the Asp, Python and Fer-de-Lance nozzle quads are only partly there.
+
+### What we can show
+Four pens only: pen 3 the hull colour, pen 1 the accent, pen 2 the background; the six patterns (`PATS`, `src/elite128/fillbody.inc`) are solid pen 3, solid pen 1, and the checkers 2/3 (DIM), 1/3 (MIX), 1/2 (ACCDIM), solid pen 2 (invisible). TNK's hues cannot be reproduced, only: tone steps of one hull colour, and accent versus body.
+
+### Plan
+1. **Tool (`tools/tnk_compare.py`, no third-party bytes, reads `work/ext_newkind`).** Lay each TNK polygon over our triangles by vertex set, print per hull: polygon, TNK colour, ours. Add a flat PNG render (PIL, system `python3`) of ours against TNK from three angles (a first sheet exists in the session scratchpad, rough: painter's sort, no culling). Effort: small. Gate: decide per hull from the sheet.
+2. **Rule, not table.** Derive a per-hull change from TNK as a relation between faces, written in `design()` like the Cobra windscreen: (a) faces TNK colours differently from their neighbour get a different pattern step (Cobra wing pairs, Viper wing faces); (b) mirrored faces TNK paints alike stay alike; (c) rim alternation for Thargoid and Thargon (extends `SHIMMER`: alternate MAIN/MIX per facet instead of per triangle); (d) accent: red polygons become ACC where we have a triangle for them. Keep the `LIFT` rule: a ship drawn small keeps two strong tones, TNK's relation is applied as MAIN against MIX only, never DIM on a top face.
+3. **Optional, later: two spare pattern codes.** The pattern field is 3 bits, 6 are used: codes 6 and 7 could be two more steps (for example 3/4 solid with 1/4 pen 2, 3/4 solid with 1/4 pen 1) to separate the Asp's and Cobra's tiers. Costs 4 bytes in `PATS` (bank 6 and the `DIRECT_DRAW` bank 2 copy: check both) and a test in `fillbody.inc` if it indexes the table with a shift; decide only after step 2 looks too coarse.
+4. **Render in the engine.** `HULLS=stock make disk6128`, look at the ship viewer (`src/viewer128`) and in flight at 3 distances (a Viper leaving the station is a few pixels); compare against the old build; keep the old rule behind a switch until accepted.
+5. **Docs.** `docs/_128k_version.md` ships row ("a few details of our own"), `NOTICE` (we use TNK as a visual reference only: describe, do not copy; no data enters the repo), this section.
+
+### Impact
+- Bytes: a pattern change is free (the pattern sits in the 3 bits of each triangle's last byte, `tools/ship128.py` `record`). New triangles cost 4 bytes each, new vertices 6; the stock-based set uses 1,763 of the 1,781-byte hull slot, so 18 bytes are free (three vertices, or four triangles) before `HULL_REGION_SIZE` and every address after it would move. Limits per hull: 63 triangles (`MAX_TRIS`), 31 groups, 28 vertices. So rules (a), (b), (d) fit; new geometry does not. Pack hulls (Fessor's, `PACK_HULLS`) have TNK counterparts too (Gecko, Cobra Mk I, Worm, Moray, Mamba, Adder, Boa, Anaconda, Shuttle): same rules, same pattern-only cost.
+- Look: more face contrast on the big hulls, a recognisable Thargoid, the Viper and Sidewinder wings readable as pairs. Risk: more contrast at small sizes means more dither noise; the `LIFT` hulls exist because DIM vanishes on black.
+- 64K: untouched (the 64K game is wireframe). 128K only, `-DENHANCED` unchanged, so `check_src.sh` is not involved; run `check_src128.sh`, `make test-quick`, and a cpcxray flight check.
+
+### Consequences and risks
+- Legal: TNK is Pinder's copyrighted source. Using it to decide which faces differ, and writing our own rules, is the same use as the Spectrum and BBC sources (`docs/_references.md`); copying its colour table or polygons into `src/` or `tools/` would not be. The tool reads the clone at run time and ships nothing. Keep the `work/ext_newkind` clone out of git (ignored).
+- Taste: TNK is the artist's colouring of the BBC solid view, not of the CPC; we are choosing, not correcting. Where the lit look is better (Coriolis, Asteroid, Cargo, Capsule: ours already has as many tiers) change nothing.
+- The ArcElite source (`HULLS=arcelite`) already has its own fills and is unaffected; the stock source's shapes are ours.
+- Fessor asked about it, so tell him what was taken (structure only) and send him the sheet.
+- Not measured: anything on a real CPC or in the engine. All of the above is from the data and a flat render.
+
+### Engine render (2026-12-02)
+`tools/tnk_compare.py` plus `TNK_MODE` (hook in `hullfill.build`, off by default) built two experimental disks beside the stock one (`work/render/elite128_{base,strict,grouped}.dsk`); the ship viewer (`RUN"SHOWSHPS`, the real fill code) was captured at 4 of its 16 angles for Viper, Cobra, Asp, Thargoid, Sidewinder (`work/render/sheet_<ship>.png`, one row per variant; raw frames `work/render/shots/`). `strict` = TNK's own brightness ranks the colours, `grouped` = TNK says which faces share a tone, our light orders them.
+- Current build: Cobra, Viper and Asp read as one flat slab; the form is only in the accent decals. Thargoid: one flat tone all round.
+- `strict` is worse on the small-ship hulls: TNK's navy tones are its darkest, so the whole top of the Cobra, Viper and Asp turns into the mixed pattern and the hull colour is lost.
+- `grouped` is the one to keep: bright top, dimmer lower and side faces, and the Cobra's nose block, the Viper's lower wings and the Asp's side faces separate. Sidewinder: little change either way.
+- Thargoid: both modes give the alternating rim and a distinct centre panel, a clear gain (`grouped` is slightly lighter in the side view).
+- Not judged: small sizes (the viewer shows ships large), the other ten hulls, and the pack hulls.
+
+**Done 2026-12-02:** `grouped` is the default for the five judged hulls, as a baked table (`hullfill.TONES`, our own face numbers; the build does not read the TNK clone; `python3 -I tools/tnk_compare.py --emit` regenerates it). The viewer frames of that build equal the `grouped` experiment pixel for pixel. Open: the other TNK hulls were not judged and stay lit; flight at small sizes.

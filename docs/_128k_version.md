@@ -15,7 +15,7 @@ Diary: `CHANGELOG_128K.md`. Open work, including what `main` did since the fork:
 
 | Area | 64K (`main`) | 128K (`elite128`) |
 |---|---|---|
-| Ships | wireframe | **filled, dithered polygons**, from one of two sources (`HULLS`): `stock` (the default) builds the triangles from the stock blueprints (`tools/hullfill.py`: face outlines from the edges, five-tone shading, a few details of our own); `arcelite` uses ArcElite's shapes (Ian Bell's ship table), the original look. All 19 ship types, the alloy plate and the Constrictor (based on Fessor's hull) |
+| Ships | wireframe | **filled, dithered polygons**, from one of two sources (`HULLS`): `stock` (the default) builds the triangles from the stock blueprints (`tools/hullfill.py`: face outlines from the edges, five-tone shading, a few details of our own, and for Cobra, Viper, Asp, Thargoid and Sidewinder the face tones of `hullfill.TONES`: Elite TNK says which faces share a tone, our light orders them; `HULL_TONES=0` builds the old lit tones); `arcelite` uses ArcElite's shapes (Ian Bell's ship table), the original look. All 19 ship types, the alloy plate and the Constrictor (based on Fessor's hull) |
 | Drawing | one bitmap, copied to the screen | **double buffered**: the view is drawn at `&4000` (RAM banks 1 and 3) and shown by switching CRTC R12; the cockpit is kept in sync zone by zone |
 | Title screens | single buffered | double buffered with a cached text overlay (frame 320 to 255 ms) and a key latch for short taps |
 | Draw order | entity order | far to near, through a deferred queue sorted on the 16-bit depth |
