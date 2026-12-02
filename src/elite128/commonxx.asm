@@ -766,7 +766,7 @@ dbVsyncHook:                            ; setDashboardInks (the vsync interrupt)
     ld (framecounterNStack),a
     ld (dbPend),a
     jp setDashboardInksResume
-dbWaitLatch:                            ; at most 8 interrupts (26 ms), so that a missing vsync cannot hang the game
+dbWaitLatch:                            ; at most 8 interrupts (26 ms), so that a missing vsync cannot hang the game. Enables interrupts (ei) and leaves them on: do not call it inside a di section
     ld a,(dbPend)
     and a
     ret z

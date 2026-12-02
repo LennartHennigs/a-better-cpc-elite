@@ -3125,7 +3125,7 @@ laserSfxSlot:
     IFDEF ENHANCED
 ; Request the laser sound (effect 4) and set its pitch from the laser type in C (1 pulse, 2 beam, 3 military, 4 mining; called from LAB_ram_7a2e): half the AY tone period
 ; (docs/_ay_sound_table.md: pulse 100 = the CPC's own sound, beam 241, military 326, mining 173) is copied from a 4 byte table into the period operand of sfxRegFunc5. Length, volume and
-; the rising step stay the original's. Keeps BC and DE. shortcut: a laser type above 4 (a trainer poke) reads past the table and gives a wrong pitch, nothing worse.
+; the rising step stay the original's. Keeps BC and DE. shortcut: a laser type of 0 or above 4 (a trainer poke) reads outside the table and gives a wrong pitch, nothing worse (the 128K build counts it as mining).
 laserSfx:
     ld hl,sfxFlags1Bitmap
     set 4,(hl)

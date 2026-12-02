@@ -30,5 +30,7 @@ def main(out):
         t += [f"## {name}", "", f"mixer R7 = `&{0x37 if p[2] else 0x3E:02X}`", "", "| frame | period | R0 | R1 | R6 noise | R8 vol |", "|---|---|---|---|---|---|"]
         t += [f"| {f} | {per} | `&{per & 255:02X}` | `&{per >> 8:02X}` | {n if p[2] else '-'} | {v} |" for f, per, n, v in rows(*p)]
         t.append("")
-    open(out, "w").write("\n".join(t))
-main(sys.argv[1] if len(sys.argv) > 1 else "docs/_ay_sound_table.md")
+    with open(out, "w") as f:
+        f.write("\n".join(t))
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "docs/_ay_sound_table.md")

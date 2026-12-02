@@ -22,7 +22,7 @@ TREE    = $(TREE_$(LOC))
 TITLE   = -DTITLESEL
 OUT     = build
 
-.PHONY: original expanded stock enhanced missions check test test-quick test-emu clean disk128 listing6128
+.PHONY: original expanded stock enhanced missions check test test-quick test-emu clean disk128 disk6128 listing6128
 HULLS ?= stock
 export HULLS
 DSK128 ?= build/elite128.dsk
@@ -52,6 +52,8 @@ missions: $(OUT)/README.md
 
 check:
 	bash tools/check_src.sh && bash tools/check_src.sh de && bash tools/check_src.sh fr
+
+disk6128: disk128   # the old name
 
 disk128:
 	bash tools/check_src128.sh && python3 -I tools/build_dsk128.py $(DSK128)

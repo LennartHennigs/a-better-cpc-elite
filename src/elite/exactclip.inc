@@ -5,7 +5,7 @@ ecEntry:
     ld a,h
     or d
     add a,a
-    jr c,ecWork                         ; an x magnitude of &80 or more
+    jr c,ecWork                         ; an x magnitude of &80 or more (120-127 passes unclipped in the flight views too: stock behaviour, the frame overdraws those margin columns and test_lines64 leaves them out)
     ld a,l
     or e
     and 0xC0

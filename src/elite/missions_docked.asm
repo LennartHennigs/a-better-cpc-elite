@@ -175,7 +175,7 @@ mxLaunchEntry:
     ld a,(missionState)
     ld b,a
     ld hl,mxLaunchTable               ; (mask, value, image) for the state byte, first match wins
-    ld d,3
+    ld d,(mxLaunchTableEnd - mxLaunchTable) / 3   ; one pass per row
 mxLaunchLoop:
     ld a,(hl)
     and b
@@ -219,6 +219,7 @@ mxLaunchTable:
     db 0x73,0x71,"C"
     db 0x0F,0x0A,"P"
     db 0x5F,0x1E,"S"
+mxLaunchTableEnd:
 
     IFDEF SELL_ALL
     INCLUDE "sell_all.asm"            ; the A key of the sell menu: resident, so before the overlay
