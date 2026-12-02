@@ -1,6 +1,7 @@
     INCLUDE "config.inc"
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
+mxOverlayBase equ 0x183A   ; generated: label of largeaxx
 ddClipCont equ 0xFB6C   ; generated: label of common2x
 LAB_ram_51fb equ 0xD0FC   ; generated: label of common2x
 titleSpawn equ 0xFF85   ; generated: label of common2x
@@ -823,6 +824,29 @@ laserSfxTab:
     db 20, 14, 241, 0, 0x23         ; beam: the C64 pulse laser
     db 20, 14, 0x46, 1, 0x23        ; military: period 326
     db 20, 14, 173, 0, 0x23         ; mining: period 173
+    IFDEF SPECIAL_CARGO
+; Special cargo (docs/_special_cargo_plan.md). LARGEAXX's buy prompt ends in loc_08E4 with the key that left it in A: M opens overlay J, every other key goes to the inventory as before.
+jobKeyHook:
+    cp "M"
+    jp nz,Inventory
+    ld a,"J"
+; A = "J" or "K": the overlay from RAM bank 5 (in front of INDICATO.BIN: J at &4000, K at &4240) into the LARGEAXX tail, up to &1A3F only, then run it. No stack use while bank 5 is mapped.
+jobOverlay:
+    ld hl,0x4000
+    cp "K"
+    jr nz,jobOvlCopy
+    ld hl,0x4240
+jobOvlCopy:
+    ld de,mxOverlayBase
+    di
+    ld bc,0x7FC5
+    out (c),c
+    ld bc,0x1A40 - mxOverlayBase
+    ldir
+    mapMain
+    ei
+    jp mxOverlayBase
+    ENDIF
 laserSfxEnd:
     ASSERT laserSfxEnd <= glueFreeA + 176, "the laser sound routine does not fit in the old copy loop"
     DS 176 - (laserSfxEnd - glueFreeA)
@@ -7806,7 +7830,11 @@ bankInitGo:
     ld bc,0x7FC5                        ; INDICATO (bank 5 window &5000) is read from the disk once, with the bank mapped: the firmware loads into it
     out (c),c
     call loadFile
+    IFDEF SPECIAL_CARGO
+    dw 0x4000                           ; the file starts with the special cargo overlays J and K (a 4 KB block), INDICATO follows at &5000 as before
+    ELSE
     dw 0x5000
+    ENDIF
     dw bankNameIndicator
     ld bc,0x7FC7                        ; the title music (MUSIQUEX.BIN, 4096 bytes assembled for the slot) over the flight-only slot of the code block in RAM bank 7, seen at &4000 with C7
     out (c),c
@@ -8292,7 +8320,7 @@ mxBankOverlayImpl:                      ; DE = destination (mxOverlayBase, a LAR
     di
     ld bc,0x7FC4
     out (c),c
-    ld bc,0x0240
+    ld bc,0x1A40 - mxOverlayBase        ; only up to &1A3F: the slot is &240 bytes, but the tail of LARGEAXX ends there and &1A40 on is COMMONXX (the entity variables)
     ldir
     mapMain
     ei

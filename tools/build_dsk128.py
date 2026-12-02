@@ -122,8 +122,8 @@ def main():
                     stage.append((0x3000, sm))
                 # overlays (bank 4: slots of 0x240 at &D800, &DC80, &E000, &E480) and flight images (bank 5: 0x260 at &E800, &EC60, &F000, &F460, &F800, &FC60); bankInit copies them
                 for i, tag in enumerate("CPTR"):
-                    _, blob = sliced("largeaxx.asm", [f"-DOVL_{tag}"], "mxOverlayBase", "mxOverlayEnd", 0x840)
-                    assert len(blob) <= 0x240, (tag, len(blob))
+                    base, blob = sliced("largeaxx.asm", [f"-DOVL_{tag}"], "mxOverlayBase", "mxOverlayEnd", 0x840)
+                    assert len(blob) <= 0x240 and base + len(blob) <= 0x1A40, (tag, len(blob))      # bankInit's slot and the end of the LARGEAXX tail
                     stage.append((0x1800 + (i // 2) * 0x800 + (i % 2) * 0x240, blob))
                 for tag in FLIGHT_TAGS:
                     flags = ([f"-DFL_{tag}"] if tag != "0" else [])
@@ -143,11 +143,22 @@ def main():
     ind = dskx.read_files(dskx.load_sectors(BASE))[(0, "INDICATO.BIN")]
     ind_data = ind[128:128 + 0x1000]
     assert len(ind_data) == 0x1000 and dskx.amsdos_header(ind)["length"] == 0x1000, "unexpected INDICATO.BIN"
-    new_ind = ind_data + b"".join(flight_images)
+    new_ind, load = ind_data + b"".join(flight_images), 0x5000
     assert 0x1000 + len(flight_images) * 0x260 <= 0x3000, "the flight images run past the end of bank 5"
+    if re.search(r"^\s*DEFINE SPECIAL_CARGO\b", (SRC / "config.inc").read_text(), re.M):
+        # the special cargo overlays J and K (slots of 0x240, like the mission overlays) in a 4 KB block in front: bankInit then loads the file at &4000 (docs/_special_cargo_plan.md)
+        job = bytearray(0x1000)
+        for i, tag in enumerate("JK"):
+            if not (SRC / f"missions_overlay_{tag.lower()}.asm").exists():
+                continue
+            base, blob = sliced("largeaxx.asm", [f"-DOVL_{tag}"], "mxOverlayBase", "mxOverlayEnd", 0x840)
+            assert len(blob) <= 0x240 and base + len(blob) <= 0x1A40, (tag, len(blob))
+            job[i * 0x240:i * 0x240 + len(blob)] = blob
+        new_ind, load = bytes(job) + new_ind, 0x4000
+        assert len(new_ind) <= 0x4000, "INDICATO.BIN with the overlays runs past the end of bank 5"
     dskx.remove_file(d, secs, first, "INDICATO", "BIN")
-    dskx.add_file(d, secs, first, "INDICATO", "BIN", new_ind, 0x5000)
-    print(f"INDICATO.BIN: {len(new_ind)} bytes (INDICATO + {len(flight_images)} flight images)")
+    dskx.add_file(d, secs, first, "INDICATO", "BIN", new_ind, load)
+    print(f"INDICATO.BIN: {len(new_ind)} bytes (INDICATO + {len(flight_images)} flight images{' + the special cargo block' if load == 0x4000 else ''}), load {load:04X}")
     txt = (ROOT / "src/disk/README.TXT").read_bytes().replace(b'RUN"ELITE\r\n', b'RUN"ELITE128\r\n').replace(b'RUN"ELITE\n', b'RUN"ELITE128\n')
     txt = txt.replace(b"Amstrad CPC 464 / 6128", b"Amstrad CPC 6128 only")
     txt = txt.replace(b"every ship in 3D", b"the ships, filled")

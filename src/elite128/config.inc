@@ -56,3 +56,8 @@ titleViewNames equ 0x6B80           ; and 16 bytes per name, zero terminated
     IFNDEF LASER_SOUND
     DEFINE LASER_SOUND
     ENDIF
+; Special cargo jobs (docs/_special_cargo_plan.md): the buy prompt's M key opens overlay J, which rides in front of INDICATO.BIN in RAM bank 5 (bankInit loads the file at &4000 then).
+; Needs LASER_SOUND's glue block (the routines sit in the old copy loop). Remove the define for the original behaviour.
+    IFNDEF SPECIAL_CARGO
+    DEFINE SPECIAL_CARGO
+    ENDIF

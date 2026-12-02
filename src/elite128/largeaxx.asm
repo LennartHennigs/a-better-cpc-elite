@@ -3,6 +3,7 @@
     DEFINE SELL_ALL                 ; the A key of the sell menu (sell_all.asm, resident in the stub like main's)
     ENDIF
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
+jobKeyHook equ 0x1F3E   ; generated: label of commonxx
 tblLaserNumbers equ 0x8DB1   ; generated: label of commonxx
 ActionsAtEndOfMessage equ 0xC8A0   ; generated: label of common2x
 LAB_ram_442c equ 0xC32C   ; generated: label of common2x
@@ -168,7 +169,11 @@ LAB_ram_08db:
     cp 0x11
     jr c,mbloopEntries
 loc_08E4:
+    IFDEF SPECIAL_CARGO
+    jp jobKeyHook                       ; commonxx.asm: M opens the special cargo overlay, any other key goes to the inventory
+    ELSE
     jp Inventory
+    ENDIF
     IFDEF ENHANCED
 ; Cash on the quantity line (-DENHANCED): the 16 dead bytes here (a ZX Spectrum attribute fill, never called) hold clrLine0x15 plus the balance
 ; at the right of the line below the prompt, where the typed quantity appears (8 characters, ends at column 30). cashHome puts the cursor back on row &15.
