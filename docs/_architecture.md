@@ -80,6 +80,14 @@ Calls `&4F22` and `&877C` (setup), programs the CRTC (R7=`&1D`, R1=`&20`, R2=`&2
 init (`&7369`, `&4A9E`, `&8745`). The main loop starts near `&1CD9`: `&4531`, `&1FF1`, `&1D73`, `&5624`, `&1ED1`, `&4535`, then tests `(&8E22)`: `&FF` loops, `&5A` takes a
 special path (`&875E`, `&0D28`, `&4646`, `&1F89`). `&1DA8` is incremented once per pass (frame counter). Reaching `&1C82` takes about 13.7 s of emulated time.
 
+### Sound effects (read 2026-12-02 from the disassembly of `COMMONXX.BIN`; not yet confirmed by a run)
+
+- `IRSound` runs once per frame (1/50 s, interrupt counter 3). Three channels; each keeps AF, BC, DE, HL in `tableofSNDRegValues` (8 bytes per channel). `irds20` (`&2C94`) loads a channel's registers, does `dec e` (E = frames left; at 0 the sound ends), calls the effect routine `sfxFuncN` (patched into the call at `&2CCD` from `sfxTableOfFunctions`), saves the registers and writes the PSG.
+- Registers the effect routine owns: **HL = tone period** (L to register 2*channel, H to the next; the AY keeps only the low nibble of H), **D = volume** (register 8+channel; keep it at 15 or less, 16 and up switches on the hardware envelope), **E = frames left**. For the noise effects (`tblSFXParameter` = 1) L goes to R6 (noise period) instead. A and BC are saved per channel and unused by the stock effects (free per-channel state, stale at the start).
+- A new sound starts through `sfxRegFuncN` (same call path, `sfxTableRegSettingFunctions`), which loads E, D, HL; that frame's values are written as they are. Each later frame: `dec e`, `sfxFuncN`, write. So frame k of an effect started with E = n runs `sfxFuncN` with E = n - k.
+- Effect numbers are the bit numbers of `sfxFlags1Bitmap` (0-7) and `sfxFlags2Bitmap` (8-15), lowest bit first. Effect 4 (`sfxRegFunc5`: E 25, D 7, HL 100; `sfxFunc5` = `dec hl`) is set only by the laser fire code (`set 4,(hl)` at `LAB_ram_7a2e`), so changing it changes only the lasers. Today the pitch rises at constant volume; the C64's laser falls and fades (`docs/_ay_sound_table.md`, `tools/ay_sound_table.py`).
+- A laser that matches the C64 table needs a per-frame period step (about 26 - E) and a volume decrement every 8th frame: roughly 13 bytes more than the 2 of `sfxFunc5`, placed by pointing entry 4 of `sfxTableOfFunctions` at new code. The effect routines run in the interrupt: in 128K below `&A000`, nothing in banks `&4000-&7FFF` / `&C000+`. Free room in the 64K flight images: 9 to 11 bytes in the fullest (`docs/_image_map.md`), so only the zero-byte variant (new constants in `sfxRegFunc5`, `dec hl` to `inc hl`) fits without paying bytes elsewhere. Plan and TODO item: "Laser sounds per type" in `TODO.md`.
+
 ### Ships
 
 The CPC has 19 ship-table entries and 14 full blueprints; the 6502 versions' Boa, Anaconda, Transporter, Mamba, Adder, Gecko, Cobra Mk I, Worm, Moray, Shuttle,

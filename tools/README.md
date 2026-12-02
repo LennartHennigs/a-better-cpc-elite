@@ -22,7 +22,7 @@ Helpers for building, checking and analysing the project. Each script has a head
 ## 128K build (branch `elite128`; `src/elite128/README.md`)
 | File | Does |
 |---|---|
-| `check_src128.sh` | assembles the four 128K files, builds the fill and title-text modules, fails on a stale cross-file `equ` (`make disk6128`) |
+| `check_src128.sh` | assembles the four 128K files, builds the fill and title-text modules, fails on a stale cross-file `equ` (`make disk128`) |
 | `build_dsk128.py`, `build_show128.sh`, `listing6128.sh` | the 128K disk (`build/elite128.dsk`), the `SHOWSHPS` viewer programs, the readable listing (`make listing6128`) |
 | `ship128.py`, `hullfill.py`, `mk_viewer128.py` | filled hulls (stock blueprints or ArcElite), their fill records, the viewer's ship data (it follows the build's hull source: `--source` or `HULLS`); generated files go to `work/elite128/` and `work/viewer128/` |
 | `tnk_compare.py` | Elite TNK face colours as a reference for the 128K dither (reads `work/ext_newkind`, copies nothing): per hull the TNK polygons against our triangles; `--emit` prints the `hullfill.TONES` table (already pasted in `hullfill.py`: the build does not need the clone) |

@@ -51,7 +51,7 @@ it was way more fluent in assembly and better at code bumming. it allowed me to 
 
 ```bash
 make expanded    # the 64K build  -> build/elite64.dsk,  boot with RUN"ELITE64
-make disk6128    # the 128K build -> build/elite128.dsk, boot with RUN"ELITE128 (CPC 6128 only)
+make disk128    # the 128K build -> build/elite128.dsk, boot with RUN"ELITE128 (CPC 6128 only)
 ```
 
 ### 64K vs. 128K
@@ -64,7 +64,7 @@ make disk6128    # the 128K build -> build/elite128.dsk, boot with RUN"ELITE128 
 | Memory | the stock 64 KB: the added code lives in free bytes and in overlays and ship packs loaded from disk | the second 64 KB holds everything, loaded once at start: no loading pauses |
 | Options | switches in the source (`-D` flags) | always on |
 | Languages | English; German and French only as source and `make original LOC=de` / `LOC=fr`, without the added missions | English only |
-| Build | `make expanded` | `make disk6128` |
+| Build | `make expanded` | `make disk128` |
 
 ## Feature Details
 
@@ -151,7 +151,7 @@ Requirements: Python 3, [sjasmplus](https://github.com/z00m128/sjasmplus) and iD
 
 ```bash
 make expanded    # 64K build: improvements, all missions and ship packs, BASIC tools -> build/elite64.dsk (English only for now)
-make disk6128    # 128K build, CPC 6128 only -> build/elite128.dsk
+make disk128    # 128K build, CPC 6128 only -> build/elite128.dsk
 make missions    # 64K improvements plus the added missions, no BASIC tools -> build/elite_missions.dsk
 make original    # the original game, unchanged, on a bootable disk -> build/elite_original.dsk (LOC=de or LOC=fr for German / French)
 make check       # the source assembles to the original bytes (English, German, French)

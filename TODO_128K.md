@@ -94,7 +94,7 @@ Wanted, but not now (the work-around holds).
 
 - Merged `main` (`957072a`; dry run with `git merge-tree` found 8 conflicts, all resolved); `check_src.sh` en, de, fr stayed byte-exact, `check_src128.sh`, `--emu128` and `make test` passed afterwards.
 - Worktree set up (`work/elite128/` a real folder; `work/arcelite`, `work/xray`, `work/stock_mem_image.bin` and the Firebird disk are symlinks into the main checkout, all gitignored). Gotcha: from `work/xray` a relative `../../tools/...` resolves to the main checkout, so run the 128K tests with absolute script paths.
-- Scripts follow `main`'s layout (`disks/`, `build/elite128.dsk`, `dskx.is_original`, `make disk6128` / `listing6128`); one `CLAUDE.md` (the 128K notes live in `src/elite128/CLAUDE.md`); one `rvmstate.py` (`--sna OUT --curcfg`); `check_src128.sh` fails on a stale `equ`; Firebird's `CHEAT.BAS` taken off the 128K disk (then replaced by our trainer, below); `docs/_filled_ships.md` untracked as on `main` (it lives in `docs_other/` of the main checkout).
+- Scripts follow `main`'s layout (`disks/`, `build/elite128.dsk`, `dskx.is_original`, `make disk128` / `listing6128`); one `CLAUDE.md` (the 128K notes live in `src/elite128/CLAUDE.md`); one `rvmstate.py` (`--sna OUT --curcfg`); `check_src128.sh` fails on a stale `equ`; Firebird's `CHEAT.BAS` taken off the 128K disk (then replaced by our trainer, below); `docs/_filled_ships.md` untracked as on `main` (it lives in `docs_other/` of the main checkout).
 - Checked 2026-11-21: `main` defines its own `add_file` in `tools/build_dsk.py`, so the "`make expanded` fails on `main`" note of 2026-11-20 does not apply to `main` (the branch calls `dskx.add_file`).
 
 ### Features `main` got since the fork (all ported, 2026-11-20 unless noted)
