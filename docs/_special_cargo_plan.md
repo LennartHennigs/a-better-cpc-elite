@@ -108,6 +108,15 @@ Possible, but it costs more than the job is worth: (1) the block `&38CB-&3932` i
    - Not measured: the 128K tail (`docs/_memory_map_128k.md` says its overlays come from bank 4 with more room), German and French (no overlays today).
 8. **Not done yet:** a real save, load and launch trace from the file menu; the optional status page hook; the 128K, German and French copies of the facts above.
 
+## Phase 3 facts (128K, 2026-12-02)
+
+1. **Sun bytes:** `src/elite128/largeaxx.asm` `saveGame` writes `&3928` as in 64K; no other 128K file reads `&3928-&3930` (the `savedSunPos*` labels in `commonxx.asm` are data only). Same result, same plan. Still to trace in the emulator (no 128K save trace yet).
+2. **Overlay slot is 518 bytes** (`&183A-&1A3F`; the 128K stub is `&1714-&1839`, 294 bytes, no free byte). The plans overlay P is 503 bytes, C 281: **P leaves only 15 bytes**, so every byte added to the stub in front of the slot must come out of P. The 4 K mission overlays sit in RAM bank 4 in slots of `&240` and are copied by `mxBankOverlay` (`&9C80`); the staging area they are carried in (`&D800-&FDFF` of `COMMON2X`, copied by `bankInit`) is full, so a new bank-4 overlay needs new staging space.
+3. **Decision (proposed): overlays `J` and `K` are disk files in both builds** (`MISSIONJ.BIN`, `MISSIONK.BIN`, loaded with the `LARGEAXX` file loader on the key press or at the destination dock, about 2 s), not bank-4 slots. One loading mechanism, no change to `bankInit`, the staging area or `mxBankTable`; `build_dsk128.py` slices them like the 64K ones. Slot limits: 518 bytes in 128K, about 363 in 64K, so the 128K overlay can be the larger sibling or the same source with the sort and texts shared.
+4. **Resident hooks in 128K go into `glueFreeA`** (`commonxx.asm`, in the old copy loop, about 85 of 156 bytes free after the laser sound, resident in bank 2 and callable from `LARGEAXX`): the key test for `M` (at `loc_08E4`, a 3-byte `jp` in place) and the dock check (a 3-byte `call` at the start of `missionsDockedEntry`; that adds 3 bytes to the stub, so P must stay below 515). The check logic (about 32 bytes) and the key code (about 13) fit in glueFreeA. Do not move any label of `commonxx.asm` (the cross-file `equ` lines): the free space is used inside the existing block with `ASSERT`.
+5. **The 64K build cannot do the same** (its stub has 0 bytes and no glue): there the 45 resident bytes shrink the slot to 363 bytes (see "Phase 1 facts").
+6. **Build order:** 128K first (more room, the test harness `test_*128.py`), then 64K.
+
 ## Risks
 
 | Risk | Handling |
