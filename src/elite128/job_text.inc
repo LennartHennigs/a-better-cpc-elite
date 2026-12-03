@@ -27,5 +27,10 @@ jobText:                                ; HL = zero-terminated tokens
     pop hl
     jr jobText
 
-txtTitle:   db "SPECIAL CARGO",0
-txtColors:  db "^CNTK"                  ; the screen's own colours: olive ground, pastel yellow frame line, orange title, white text (the other docked screens use green, blue, purple, black or dark red)
+jobTon:                                 ; prints a lowercase t after a number, as the other screens do (a letter after a digit would be a capital)
+    xor a
+    ld (todoSomePrintFlag),a
+    ld a,"T"
+    jp printString
+txtTitle:   db "CARGO JOBS",0
+txtColors:  db "^CKTK"                  ; the screen's own colours: olive ground, pastel yellow frame line, white title and text (the other docked screens use green, blue, purple, black or dark red)

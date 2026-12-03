@@ -100,23 +100,17 @@ jobError:                               ; HL = the message: on the line below th
     ld (todoSomePrintFlag),a
     pop hl
     call jobText
-    ld hl,0x1616
+    ld hl,0x161B
     ld (mxCharXY),hl
-    ld a,1
-    ld (todoSomePrintFlag),a
-    ld hl,txtHold
-    call jobText
     ld a,(cargoFree)
-    ld b,1
+    ld b,2
     call jobNum
-    ld a,"T"
-    call printString                    ; the free hold stays at the bottom right, as the cash does in the trade screens
+    call jobTon                         ; the free hold stays at the bottom right, as the cash does in the trade screens
     call SUB_ram_09c4                   ; the key sound and the delay of the trade screens
     ld a,1
     ld (jobAsk),a
     ld a,"L"
     jp jobOverlay
-txtNoSpace: db "NOT ENOUGH HOLD SPACE?",0
-txtNoCash:  db "NOT ENOUGH CASH?",0
-txtHold:    db "HOLD ",0
+txtNoSpace: db "NOT ENOUGH SPACE",0
+txtNoCash:  db "NOT ENOUGH CASH",0
     ASSERT $ <= mxOverlayBase + 0x200

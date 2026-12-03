@@ -1,4 +1,4 @@
-; Special cargo overlay K: the job screen (destination, distance, jumps left, legal or illegal).
+; Special cargo overlay K: the job screen (destination, distance, cargo, legal or illegal).
     INCLUDE "job_defs.inc"
     ld hl,(PresentPlanetX)
     push hl
@@ -30,26 +30,11 @@ jobNameDone:
     ld a,(jobState+6)
     ld b,1
     call jobNum
-    ld a,"T"
-    call printString
+    call jobTon
     ld a,0x09
     call printString
-    ld a,(jumpCounter)
-    ld hl,jobState+2
-    sub (hl)
-    cp 8
-    jr nc,jobNoJumps
-    ld b,a
-    ld a,8
-    sub b
-    jr jobJumps
-jobNoJumps:
-    xor a
-jobJumps:
-    ld b,1
-    call jobNum
-    ld hl,txtJumps
-    call jobText
+    ld a,0x09
+    call printString                    ; the blank line (the jumps left are not shown)
     ld a,(jobState+3)
     and 0x80
     ld hl,txtLegal
@@ -85,7 +70,6 @@ txtLY:      db " LY",0
 txtCargo:   db "CARGO ",0
 txtTo:      db "DELIVER TO ",0
 txtDist:    db 0x09,"DISTANCE ",0
-txtJumps:   db " JUMPS LEFT",0x09,0x09,0
 txtHint:    db 0x09,0x09,"PRESS W FOR THE CHART",0
 txtLegal:   db "LEGAL JOB",0
 txtIllegal: db "ILLEGAL JOB",0

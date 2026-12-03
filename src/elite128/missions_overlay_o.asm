@@ -10,8 +10,7 @@
     ld a,(jobState+6)
     ld b,1
     call jobNum
-    ld a,"T"
-    call printString                    ; the tons
+    call jobTon                         ; the tons
     ld a,(jobState+3)
     add a,a
     jr nc,jobLegalLine

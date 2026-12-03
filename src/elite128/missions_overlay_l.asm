@@ -76,8 +76,7 @@ jobPad:
     pop af
     ld b,2
     call jobNum
-    ld a,"T"
-    call printString
+    call jobTon
     ld a,(jobSel)
     call jobRecAddr
     inc hl
@@ -103,17 +102,12 @@ jobPrompt:                              ; the prompt line (row &15) and the free
     ld (todoSomePrintFlag),a
     ld hl,txtAsk
     call jobText
-    ld hl,0x1616
+    ld hl,0x161B                        ; the free hold at the bottom right: 10t
     ld (mxCharXY),hl
-    ld a,1
-    ld (todoSomePrintFlag),a
-    ld hl,txtHold
-    call jobText
     ld a,(cargoFree)
-    ld b,1
+    ld b,2
     call jobNum
-    ld a,"T"
-    call printString
+    call jobTon
     call mxWaitForKeypress
     sub "1"
     jp c,Inventory
@@ -128,7 +122,6 @@ jobPrompt:                              ; the prompt line (row &15) and the free
     INCLUDE "job_rec.inc"
 txtHead:    db 0x06,"   DEST.   DIST   FEE HOLD",0x08,0x09,0x09,0
 txtStar:    db " *",0
-txtFoot:    db 0x09,"* ILLEGAL CARGO",0
+txtFoot:    db 0x09,"           ILLEGAL CARGO - *",0   ; right-aligned: the mark lands in the column of the marks above (27)
 txtAsk:     db "JOB NUMBER?",0
-txtHold:    db "HOLD ",0
     ASSERT $ <= mxOverlayBase + 0x200
