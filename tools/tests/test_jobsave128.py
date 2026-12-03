@@ -60,9 +60,9 @@ async def main():
             await c("disk_insert", {"drive": "A", "path": DISK, "writable": True})
             await c("sna_load", {"path": "output/docked128.sna"})
             await c("run", {"max_us": 500_000, "timeout_s": 60})
-            default = await rd(0x3928, 5)
+            default = await rd(0x3928, 6)
             check("the default sun bytes are not a job", not sc.job_valid(list(default)), default.hex())
-            job = bytes([0x93, 0x40, 0x07, 0x85, sc.check_byte(0x93, 0x40, 0x07, 0x85)])
+            job = bytes([0x93, 0x40, 0x07, 0x85, sc.check_byte(0x93, 0x40, 0x07, 0x85), 0x02])
             await c("memory_write", {"address": 0x3928, "data": job.hex()})
             sp = (await c("registers_get"))["sp"] - 2
             await c("memory_write", {"address": sp, "data": "00 9F"})
@@ -72,13 +72,13 @@ async def main():
             await typ("TEST\n")
             files = [f["name"] for f in (await c("disk_catalog", {"drive": "A"}))["files"]]
             check("the save worked", "2.BIN" in files, str(files))
-            check("saving left the job bytes alone", await rd(0x3928, 5) == job, (await rd(0x3928, 5)).hex())
-            await c("memory_write", {"address": 0x3928, "data": "00 00 00 00 00"})
+            check("saving left the job bytes alone", await rd(0x3928, 6) == job, (await rd(0x3928, 6)).hex())
+            await c("memory_write", {"address": 0x3928, "data": "00 00 00 00 00 00"})
             await key("1")                                   # load
             await key("del", after=500_000)
             await typ("2")
             await key("return")
-            got = await rd(0x3928, 5)
+            got = await rd(0x3928, 6)
             check("the load brought the job back", got == job, got.hex())
     print("ALL OK" if ok else "FAIL")
 

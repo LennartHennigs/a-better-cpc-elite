@@ -1,13 +1,9 @@
-; Special cargo overlay M: accept line jobSel: take the fee, raise the legal status for an illegal job, store the job, then show it (K).
+; Special cargo overlay M: accept line jobSel: take the cost, raise the legal status for an illegal job, store the job, then show it (K).
     INCLUDE "job_defs.inc"
     ld a,(jobSel)
     call jobRecAddr
-    ld a,(hl)
-    inc hl
-    ld e,(hl)
-    call jobReward
-    ld c,a                              ; C = reward byte
-    call jobFee
+    call jobPriceRec
+    ld c,a                              ; C = reward byte, HL = the cost
     push bc
     call jobCharge                      ; takes BC when the borrow comes from the thousands
     pop bc
@@ -58,7 +54,9 @@ jobLegalJob:
     xor 0xA5
     inc hl
     ld (hl),a
-        ld a,"K"
+    ld a,(jobM)
+    ld (jobState+5),a                   ; the jumps the tank needs: the speed bonus at delivery
+    ld a,"K"
     jp jobOverlay
     INCLUDE "job_text.inc"
     INCLUDE "job_rec.inc"

@@ -12,8 +12,7 @@ GALAXY1 = (0x5A4A, 0x0248, 0xB753)           # the seed of galaxy 1 (the default
 
 # --- tuning (proposal) ---
 MIN_LY, MAX_LY = 3, 24        # destinations lie this far away (whole LY): 8 jumps of 7 LY could reach 56, the fuel and the pirates make about 24 plenty
-REWARD_UNIT = 10              # the reward is stored as one byte of 10 Cr (5 to 54)
-FEE_PERCENT = 40              # fee = 40% of the reward (4 Cr per reward byte)
+REWARD_UNIT = 10              # the reward is stored as one byte of 10 Cr (1 to 53); the formula is in price()
 JOB_JUMPS = 8                 # jumps allowed
 MENU_MIN, MENU_MAX = 2, 9
 
@@ -93,14 +92,29 @@ def menu(here, status=0, rand=0, rank=0, galaxy_no=1, tech=0, seed=GALAXY1):
         if h & 3 == 0:                                    # one job in four is illegal
             top = min(60, 5 + status // 2)                # a clean pilot sees small ones, an offender dirtier ones
             legal = 1 + (h >> 2) % top
-        base = 3 * ly                                     # 15 Cr per LY, in half steps of 10 Cr
-        if legal:
-            base += base // 2
-        byte = (base + 1) // 2          # the state byte of a job adds 0x80 for an illegal one
+        byte, m, cost = price(ly, legal, (s[1] & 255) ^ (s[2] & 255))
         reward = byte * REWARD_UNIT
-        out.append(dict(walk=k, name=name(s), seed=s, xy=xy(s), ly=ly, legal=legal, reward_byte=byte, reward=reward, fee=byte * 4))
+        out.append(dict(walk=k, name=name(s), seed=s, xy=xy(s), ly=ly, legal=legal, reward_byte=byte, reward=reward, m=m, cost=cost, fee=cost / 10))
     out.sort(key=lambda e: e['ly'])                           # closest first; the sort is stable, so equal distances keep the walk order (the Z80 insertion sort must do the same)
     return out
+
+
+def price(ly, legal, r):
+    """(reward byte, m, cost in tenths) of a job: ly whole LY, legal 0 or the legality, r the random byte (seed byte 2 xor seed byte 4 of the record).
+    m = jumps the 7 LY tank needs; pay in Cr = ly * (5 + 2m) * f / 32 with f = 29 + r / 32 (about +-10%), x 1.5 when illegal; reward byte = pay / 10 rounded (units of 10 Cr);
+    cost = byte * (27 + 3m) tenths of a credit: 30% of the pay for one jump, 3 points more per further jump."""
+    m = (ly + 6) // 7
+    pay = (ly * (5 + 2 * m) * (29 + (r >> 5))) >> 5
+    if legal:
+        pay += pay >> 1
+    byte = (pay + 5) // 10
+    return byte, m, byte * (27 + 3 * m)
+
+
+def delivery_q(used, m):
+    """the speed factor in quarters at delivery: 5 (+25%) within m jumps, 4 one jump slower, then 3, 2, 1"""
+    k = used - m
+    return 5 if k <= 0 else max(1, 5 - k)
 
 
 def check_byte(x, y, start, rb):
@@ -131,7 +145,7 @@ def selftest():
             assert MENU_MIN <= len(m) <= MENU_MAX or len(m) < MENU_MIN, len(m)
             assert [e['ly'] for e in m] == sorted(e['ly'] for e in m), 'closest first'
             for e in m:
-                assert MIN_LY <= e["ly"] <= MAX_LY and 1 <= e["reward_byte"] <= 255 and e["fee"] >= 1
+                assert MIN_LY <= e["ly"] <= MAX_LY and 1 <= e["reward_byte"] <= 53 and e["cost"] >= 1
     return lave[0]
 
 

@@ -52,18 +52,12 @@ jobPad:
     call jobText
     ld a,(jobSel)
     call jobRecAddr
-    ld a,(hl)
-    inc hl
-    ld e,(hl)
-    push de
-    call jobReward
-    call jobFee                         ; HL = the fee in tenths of a credit, printed like the other money: 12.0
+    call jobPriceRec                    ; HL = the cost in tenths of a credit, printed like the other money: 12.0
     ld a,4
     ld (numberOfDigits),a
     scf
     call todo_SomethingwithDigits
-    pop de
-    ld a,e
+    ld a,(jobLeg)
     and a
     jr z,jobEol
     ld hl,txtStar
@@ -90,8 +84,8 @@ jobFoot:
     INCLUDE "job_num.inc"
     INCLUDE "job_rec.inc"
     INCLUDE "job_reward.inc"
-txtHead:    db "   DEST.     DIST.  FEE",0x09,0
-txtLY:      db " LY",0
+txtHead:    db "   DEST.     DIST.    FEE",0x09,0
+txtLY:      db " LY ",0
 txtStar:    db " *",0
 txtFoot:    db 0x09,"* ILLEGAL CARGO",0x09,0x09,"JOB NUMBER?",0
     ASSERT $ <= mxOverlayBase + 0x200

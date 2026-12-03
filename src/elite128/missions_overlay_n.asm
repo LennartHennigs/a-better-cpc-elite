@@ -1,5 +1,5 @@
 ; Special cargo overlay N: run at every docking (jobDockHook in commonxx.asm, called first thing in the docked stub). With a job active: at the destination pay the reward
-; (reward byte x 10 Cr) and show it; after 8 jumps the job fails and is shown once; both clear the job. No job or time left: returns at once.
+; (reward byte x 10 Cr, more or less after the jumps used) and show it; after 8 jumps the job fails and is shown once; both clear the job. No job or time left: returns at once.
     INCLUDE "job_defs.inc"
     call jobValid
     ret c
@@ -22,24 +22,44 @@ jobAway:
     call jobText
     call jobPrintName
     jr jobClear
-jobDeliver:
+jobDeliver:                             ; pay = reward byte x 10 Cr x q / 4: q = 5 in the fewest jumps the tank needs (m), 4 one jump slower, then 3, 2, 1 (not less)
+    ld a,(jumpCounter)
+    ld hl,jobState+2
+    sub (hl)
+    ld hl,jobState+5
+    sub (hl)                            ; jumps used minus m
+    ld b,5
+    jr c,jobQ
+    jr z,jobQ
+    ld b,a
+    ld a,5
+    sub b
+    jr c,jobQ1
+    jr nz,jobQs
+jobQ1:
+    ld a,1
+jobQs:
+    ld b,a
+jobQ:
     ld a,(jobState+3)
     and 0x7F
-    ld l,a
-    ld h,0
-    ld d,h
     ld e,a
-    add hl,hl
-    add hl,hl
+    ld d,0
+    ld hl,0
+jobQm:
     add hl,de
-    add hl,hl                           ; reward in Cr (byte x 10)
-    push hl
+    djnz jobQm                          ; HL = byte x q
     ld d,h
     ld e,l
     add hl,hl
     add hl,hl
-    add hl,de
-    add hl,hl                           ; in tenths
+    add hl,hl
+    ld b,h
+    ld c,l
+    add hl,hl
+    add hl,bc
+    add hl,de                           ; x 25: tenths of a credit
+    push hl
     ex de,hl
     ld hl,(creditsLowWord)
     add hl,de
@@ -64,7 +84,7 @@ jobPayDone:
     ld a,1
     ld (numberOfDigits),a
     pop hl
-    and a
+    scf
     call todo_SomethingwithDigits
     ld hl,txtCr
     call jobText
@@ -72,7 +92,7 @@ jobClear:
     ld hl,jobState
     ld de,jobState+1
     ld (hl),0
-    ld bc,4
+    ld bc,5
     ldir
     jp mxActionsAtEndOfMessage          ; waits for a key, then back into the docking code
     INCLUDE "job_valid.inc"

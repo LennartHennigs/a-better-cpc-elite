@@ -102,7 +102,8 @@ async def main():
             check("the job state is stored with its check byte", stt == want, f"{stt.hex()} want {want.hex()}")
             check("the check byte is valid", sc.job_valid(list(stt)))
             cash1 = await rd(0x38DD, 4)
-            check("the fee was taken", tenths(cash0) - tenths(cash1) == line["fee"] * 10, f"{tenths(cash0)} -> {tenths(cash1)} fee {line['fee']}")
+            check("the cost was taken", tenths(cash0) - tenths(cash1) == line["cost"], f"{tenths(cash0)} -> {tenths(cash1)} cost {line['cost']}")
+            check("the jumps the tank needs are stored", (await rd(0x392D, 1))[0] == line["m"], str((await rd(0x392D, 1))[0]))
             check("the legal status rose by the legality", (await rd(0x38D6, 1))[0] == line["legal"], str((await rd(0x38D6, 1))[0]))
 
             # the dock check (overlay N), called as the docked stub does: delivery, a job with time left, a job out of time
@@ -120,8 +121,8 @@ async def main():
                 await c("breakpoint_remove", {"breakpoint_id": bpw})
                 return rep
 
-            async def set_job(x, y, start, rb):
-                await c("memory_write", {"address": 0x3928, "data": bytes([x, y, start, rb, sc.check_byte(x, y, start, rb)]).hex()})
+            async def set_job(x, y, start, rb, m=3):
+                await c("memory_write", {"address": 0x3928, "data": bytes([x, y, start, rb, sc.check_byte(x, y, start, rb), m]).hex()})
 
             async def call_hook(press):
                 await to_wait()
@@ -148,21 +149,25 @@ async def main():
             jc = (await rd(0x38DA, 1))[0]
             await tap("space", 0.3)
             await set_job(x, y, (jc - 7) & 255, 0x40)
-            before = await rd(0x3928, 5)
+            before = await rd(0x3928, 6)
             check("a job with time left: the hook returns", await call_hook(None))
-            check("... and leaves the job alone", await rd(0x3928, 5) == before)
+            check("... and leaves the job alone", await rd(0x3928, 6) == before)
             await set_job(x, y, (jc - 8) & 255, 0x40)
             check("a job out of time: the failure screen, then back", await call_hook("failed"))
-            check("... and the job is cleared", await rd(0x3928, 5) == bytes(5))
+            check("... and the job is cleared", await rd(0x3928, 6) == bytes(6))
             hx, hy = (await rd(0x3910, 1))[0], (await rd(0x390E, 1))[0]
             await c("memory_write", {"address": 0x3910, "data": "%02X" % x})
             await c("memory_write", {"address": 0x390E, "data": "%02X" % y})
-            await set_job(x, y, (jc - 3) & 255, 0x40 | 0x80)
-            cash0 = await rd(0x38DD, 4)
-            check("a job at its destination: the payment screen, then back", await call_hook("delivered"))
-            cash1 = await rd(0x38DD, 4)
-            check("... the reward (64 x 10 Cr) is paid", tenths(cash1) - tenths(cash0) == 64 * 10 * 10, f"{tenths(cash0)} -> {tenths(cash1)}")
-            check("... and the job is cleared", await rd(0x3928, 5) == bytes(5))
+            for used, m_ in ((3, 3), (4, 3), (6, 3), (8, 3)):         # in the fewest jumps +25%, one slower the plain pay, then -25% per jump, at least a quarter
+                await c("memory_write", {"address": 0x3910, "data": "%02X" % x})
+                await c("memory_write", {"address": 0x390E, "data": "%02X" % y})
+                await set_job(x, y, (jc - used) & 255, 0x40 | 0x80, m_)
+                cash0 = await rd(0x38DD, 4)
+                check(f"a job at its destination after {used} jumps (m = {m_}): the payment screen, then back", await call_hook("delivered"))
+                cash1 = await rd(0x38DD, 4)
+                q = sc.delivery_q(used, m_)
+                check(f"... the pay is 64 x 25 x {q} tenths", tenths(cash1) - tenths(cash0) == 64 * 25 * q, f"{tenths(cash0)} -> {tenths(cash1)}")
+                check("... and the job is cleared", await rd(0x3928, 6) == bytes(6))
             check("nothing past &1A3F was written", await rd(0x1A40, 0x40) == tail_before)
     print("ALL OK" if ok else "FAIL")
 
