@@ -46,6 +46,38 @@ Examples (Cr; legal, then illegal; lowest and highest spread; pay / cost; a fast
 
 Why: Elite-A pays about 8 times the fee and halves the pay at every docking; here a one-jump job nets about what an ordinary trade jump does, a job of several jumps nets more per jump if you fly it straight, and one wasted jump costs nothing. The 128K key is `J` on the docked screens (the menu, or the job screen while a job is active; `W` on the commander page, key `9`, opens the chart on the destination).
 
+## Plan: a job takes hold space (not built; decided with the user 2026-12-03, from Privateer)
+
+Privateer puts mission cargo into the hold, flags it unsellable, refuses a mission when the hold is too small and loses the cargo if you dock elsewhere (sources in the chat reply: the Gemini Gold manual, WCNews, GameFAQs). Here the job is a **number of tons**, not a hold item: it lowers `cargoSpaceFree` (`&38F3`, the free tons the buy code checks and the save keeps) while the job is active.
+
+**Rules**
+1. Every job needs `tons` of free hold. Accepting with less free space is refused (see "Screen").
+2. `tons` comes from the system's seed bytes (stable per job, the menu stays generated): 1 to 6 t for most jobs; about 1 in 16 is a freight job of 21 to 30 t, which only fits with the large cargo bay (35 t; the plain hold is 20 t).
+3. Accept: `cargoSpaceFree -= tons`, `tons` is stored in the job state (`&392E`, the seventh of the nine dead sun bytes; the other two stay free). Delivery and failure: `cargoSpaceFree = min(cargoSpaceFree + tons, hold size)` (hold size 20, or 35 with the bay), `tons` cleared with the rest. The clamp also covers an escape pod, which resets the free tons to the full hold while the job stays.
+4. The save already holds `cargoSpaceFree`, so a saved game with a job loads consistently; a new commander resets both.
+5. Nothing in the buy, sell and scoop code changes: the tons are simply not free, so you cannot sell them and cannot fill them. (Stock reads `cargoSpaceFree` in the buy check, the scoop and the cargo-destroyed code.)
+
+**Pay with tons** (replaces the rate in "Money" above; the cost share, the speed factor and the 8-jump limit stay)
+- `rate per LY = (2 + m) + 2 x tons` Cr (m = jumps the tank needs), `pay = LY x rate x f / 32`, x 1.5 when illegal, **capped at 1270 Cr** (the 7-bit reward byte). That is about 2 Cr per ton per light year, so carrying a job costs about what trading the same tons would earn (around 12 Cr per ton per jump), and the pay still rises with the distance.
+- Examples (legal, f = 1; pay / cost): 7 LY 1 t 35 / 10.5; 7 LY 4 t 77 / 23.1; 7 LY 8 t 133 / 39.9; 14 LY 4 t 168 / 55.4; 14 LY 8 t 280 / 92.4; 24 LY 6 t 432 / 168.5; freight 14 LY 25 t 756 / 249.5; freight 24 LY 30 t capped 1270 / 495.3 (a bad deal on purpose; the player decides).
+- Illegal pay is 1.5 times (a 4 t, 7 LY illegal job: 115 / 34.5).
+
+**Screen** (the job menu)
+- New column `HOLD` after `FEE`: the tons as `4t`. Columns: number, name (10), `DIST` as `14 Ly` shortened to a 3-wide number (the ` Ly` suffix goes), `FEE` (5 wide, `12.0`), `HOLD` (3 wide plus `t`), the illegal mark. About 27 columns.
+- The prompt moves to the bottom line (row `&15`) like the Equip Ship screen, and the free hold shows at the bottom right of the screen (row `&16`, where Equip shows the cash): `Hold 12t`.
+- A refused choice (not enough space, or not enough cash) beeps and shows the stock message on the prompt line for a moment (`NOT ENOUGH CAPACITY?` is token `&CE`, `NOT ENOUGH CASH?` is `&C5`; the same `bgprintError` tail does the beep and the delay, as in the Equip Ship screenshot "All Present" that disappears again), then the menu is redrawn with the prompt and asks again. A key that is not a line number leaves the menu as now.
+- The job screen (`J` while a job is active) and the commander page line show the tons (`Job: Erlaza 4t !`).
+
+**Code plan** (all in overlays; the resident glue and the save are untouched)
+- The overlays are nearly full: J 428, K 384, **L 459**, M 361, N 356, O 178 of 512 bytes. The price routine (now about 110 bytes) is in both L and M. Plan: a new overlay **P** ("price pass", slot 7 of the bank 5 block) that J starts instead of L; it computes `tons`, reward byte and cost for every line into a 36-byte table (4 bytes per line: reward byte, tons, cost low and high) at `&A5D8-&A5FB`, still below the disc stack top `&A600`, then hands over to L. L only prints from the table (it shrinks by the price routine, so the HOLD column, the bottom-right hold and the prompt row fit); M takes reward byte, tons and cost from the table (it shrinks too and gains the space check, the `tons` store and the error return); N adds the refund (about 20 bytes); K and O add the tons (about 15 bytes each).
+- Checks to add to `test_specialcargo128.py`: the model gets `tons` and the new pay (`special_cargo_model.price()`), the menu equals the model line by line (the table), accepting needs space (hold too small: refused, cash and `cargoSpaceFree` unchanged), accepting takes the tons, delivery and failure give them back (clamped), a freight job is refused without the bay and accepted with it, and the save and load test keeps the tons byte.
+- Cost: about 150 bytes of overlay code in total, none resident. Trainer: "unlimited hold" simply makes the tons free again.
+
+**Open questions**
+- How often a freight job should appear (1 in 16 now) and whether freight jobs should be limited to 14 LY or less (the longest ones are capped by design).
+- Whether an escape pod should end the job (the ship and its cargo are gone) instead of the clamp; that needs one hook in the pod code.
+- Whether the pay per ton (2 Cr per ton per LY) feels right against your own trading; it is one number.
+
 ## Mock-ups (CPC BASIC, run in cpcxray, 2026-12-02)
 
 Menu: ![special cargo menu](img/special_cargo_menu_mock.png) Status page: ![status page](img/special_cargo_status_mock.png)
