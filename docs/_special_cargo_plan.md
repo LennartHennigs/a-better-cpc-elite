@@ -14,6 +14,38 @@ A repeatable courier job in both builds, one at a time:
 
 There is **no details screen** and nothing on the status page. The only view of an active job is the `W` key on the galactic and local charts, which moves the crosshair to the destination (`cmdr_courx`, `cmdr_coury`); the reward, the fee and the halving are never shown after you accept. Taking a job again while one is active only beeps. The state is cleared on death (flight code). So the status page line (goal 2) is new work, and the chart key is a cheap extra (about 12 bytes in the chart code): decide in phase 3.
 
+## Money: cost, pay and speed (implemented in the 128K build 2026-12-03; supersedes the older numbers below)
+
+Code: `src/elite128/job_reward.inc` (`jobPrice`), the pay at delivery in `missions_overlay_n.asm`; model and test: `price()` and `delivery_q()` in `tools/special_cargo_model.py`, `tools/tests/test_specialcargo128.py`. The menu shows only the **cost**; the pay stays hidden until delivery. Cash is in tenths of a credit, so the cost prints as `12.0`.
+
+Inputs of a job: `LY` (whole light years, 3 to 24), legality (0 = legal, else the legality 1 to 60) and a random byte `r` = seed byte 2 xor seed byte 4 of the system's record (stable per job, so the menu needs no stored state).
+
+1. **Jumps the tank needs:** `m = (LY + 6) / 7` (integer division; the tank is 7.0 LY): 1 to 7 LY: 1, 8 to 14: 2, 15 to 21: 3, 22 to 24: 4.
+2. **Rate:** `rate = 5 + 2m` Cr per LY (7, 9, 11, 13): long jobs pay more per light year.
+3. **Spread:** `f = 29 + (r >> 5)`, 29 to 36, read as `f / 32` (0.91 to 1.125, about +-10%).
+4. **Pay:** `pay = LY x rate x f / 32` Cr (integer, rounded down); an illegal job: `pay = pay + pay / 2`.
+5. **Reward byte:** `byte = (pay + 5) / 10`, 1 to 53; the job state stores it with bit 7 set for an illegal job. The pay is paid in steps of 10 Cr at the normal speed.
+6. **Cost (paid when you accept):** `cost = byte x (27 + 3m)` tenths of a credit, that is 30% of the pay for one jump, +3 points per further jump (33, 36, 39%).
+7. **Speed at delivery** (jumps used = `jumpCounter` now minus at acceptance; the state also keeps `m`): `k = used - m`; `q = 5` when `k <= 0`, else `q = max(1, 5 - k)`; the payment is `byte x q x 25` tenths of a credit (= `byte x 10 Cr x q / 4`): +25% when you fly the shortest way, the plain pay one jump slower, then -25% of the plain pay for each further jump, never below a quarter. The 8-jump limit is unchanged (the job fails when it is used up and you are not at the destination).
+8. **Legal status:** an illegal job adds its legality to the legal status when you accept (clamped at 255).
+
+State bytes (`&3928`): x, y, start (`jumpCounter` low byte), reward byte, check byte (x xor y xor start xor reward xor `&A5`), `m`. The first five are the old job record; `m` is the sixth of the nine dead sun bytes.
+
+Examples (Cr; legal, then illegal; lowest and highest spread; pay / cost; a fast arrival adds a quarter):
+
+| LY | m | legal pay / cost | illegal pay / cost |
+|---|---|---|---|
+| 3 | 1 | 20 / 6.0 | 30 / 9.0 |
+| 7 | 1 | 40 to 60 / 12.0 to 18.0 | 70 to 80 / 21.0 to 24.0 |
+| 8 | 2 | 70 to 80 / 23.1 to 26.4 | 100 to 120 / 33.0 to 39.6 |
+| 14 | 2 | 110 to 140 / 36.3 to 46.2 | 170 to 210 / 56.1 to 69.3 |
+| 15 | 3 | 150 to 190 / 54.0 to 68.4 | 220 to 280 / 79.2 to 100.8 |
+| 21 | 3 | 210 to 260 / 75.6 to 93.6 | 310 to 390 / 111.6 to 140.4 |
+| 22 | 4 | 260 to 320 / 101.4 to 124.8 | 390 to 480 / 152.1 to 187.2 |
+| 24 | 4 | 280 to 350 / 109.2 to 136.5 | 420 to 530 / 163.8 to 206.7 |
+
+Why: Elite-A pays about 8 times the fee and halves the pay at every docking; here a one-jump job nets about what an ordinary trade jump does, a job of several jumps nets more per jump if you fly it straight, and one wasted jump costs nothing. The 128K key is `J` on the docked screens (the menu, or the job screen while a job is active; `W` on the commander page, key `9`, opens the chart on the destination).
+
 ## Mock-ups (CPC BASIC, run in cpcxray, 2026-12-02)
 
 Menu: ![special cargo menu](img/special_cargo_menu_mock.png) Status page: ![status page](img/special_cargo_status_mock.png)
