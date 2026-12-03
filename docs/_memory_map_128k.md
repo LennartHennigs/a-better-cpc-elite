@@ -38,7 +38,7 @@ Banks not visible at once (mapped over the window by `out (c),c`, never while th
 | Bank | Content | Used | Free |
 |---|---|---|---|
 | 4 (`&4000-&7FFF`) | `&4000-&48FF` four docked mission overlays (4 x `&240`, largest C 561 B), `&4900-&5AFF` copy of `LARGEAXX` (4608 B, copied to `&0840` at every docking) | 6,912 B | **9,472 B** (`&5B00-&7FFF`) |
-| 5 | `&4000-&4FFF` seven special cargo overlays (J-O and Q, slots of `&200`, slot = letter - `J`; loaded in front of INDICATO by the same file), `&5000-&5FFF` `INDICATO` (dashboard graphics, 4096 B), `&6000-&7EDF` 13 flight images (default, packs 1-7, C P T S R: 13 x `&260`), loaded from the one file `INDICATO.BIN` | 11,744 B | **544 B** (`&4000-&4FFF` 4,096, `&7EE0-&7FFF` 288) |
+| 5 | `&4000-&4FFF` seven special cargo overlays (J-O and Q, slots of `&200`, slot = letter - `J`; loaded in front of INDICATO by the same file), `&5000-&5FFF` `INDICATO` (dashboard graphics, 4096 B), `&6000-&7EDF` 13 flight images (default, packs 1-7, C P T S R: 13 x `&260`), loaded from the one file `INDICATO.BIN` | 15,840 B | **544 B** (`&4000-&4FFF` 4,096, `&7EE0-&7FFF` 288) |
 | 6 | `&4000-&45DB` fill module + flip code (1,489 B built, copy length `&600`), `&4600-&4833` spawn module and table (`spawnmod.asm`, copied by `bankInit` from `STAGE+0x3000`), variables `&4F00`, tables `&5000-&5F00` (built by `fillInit`), `&6000-&6534` hull records (1,333 B) | about 5,700 B | **about 8,600 B** (`&45DC-&45FF`, `&4834-&4EFF` 1,740 incl. up to 47 B to the copy limit, `&6535-&7FFF` 6,859) |
 | 1 / 3 | the two screens (the CRTC shows one, the CPU draws the other) | 32 KB | 0 |
 
