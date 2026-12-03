@@ -17,7 +17,7 @@ from symfile import COMMONXX_INCLUDES, LARGEAXX_INCLUDES  # noqa: E402
 
 d = Path(sys.argv[1])
 write = "--write" in sys.argv
-FLAGS = {"commonxx": [], "largeaxx": [], "common2x": [], "musiquex": []}      # flags live in src/elite128/config.inc
+FLAGS = {"commonxx": [], "largeaxx": ["-DOVL_J"], "common2x": [], "musiquex": []}      # flags live in src/elite128/config.inc; largeaxx with overlay J, which uses many resident labels
 FILES = {"commonxx": ["commonxx.asm", *COMMONXX_INCLUDES], "largeaxx": ["largeaxx.asm", *LARGEAXX_INCLUDES], "common2x": ["common2x.asm"], "musiquex": ["musiquex.asm"]}
 SJ = str(Path.home() / ".local/bin/sjasmplus")
 

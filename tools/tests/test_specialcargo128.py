@@ -21,6 +21,7 @@ if not re.search(r"^\s*DEFINE SPECIAL_CARGO\b", (ROOT / "src/elite128/config.inc
     sys.exit(0)
 sys.path.insert(0, str(ROOT / "tools"))
 from symfile import assemble      # noqa: E402
+import special_cargo_model as sc  # noqa: E402
 
 L, J_BYTES = None, None
 labels, raw = assemble(ROOT / "src/elite128/largeaxx.asm", ["-DOVL_J"])
@@ -61,7 +62,6 @@ async def main():
             await c("sna_load", {"path": SNA})
             await c("run", {"max_us": 1_500_000, "timeout_s": 60})
             await tap("2", 0.6)                                   # Buy Cargo: the first prompt waits for a key
-            before = await rd(BASE, len(J_BYTES))
             tail_before = await rd(0x1A40, 0x40)
             bp = (await c("breakpoint_add", {"address": BASE, "kind": "pc"}))["id"]
             await c("key_press", {"key": "m"})
@@ -70,9 +70,40 @@ async def main():
             hit = isinstance(rep, dict) and rep.get("reason") == "breakpoint" and int(rep.get("pc", "0"), 16) == BASE
             check("M at the buy prompt runs the overlay at mxOverlayBase", hit, str(rep)[:120])
             if hit:
-                check("the overlay bytes are J", await rd(BASE, len(J_BYTES)) == J_BYTES)
-                check("nothing past &1A3F was written", await rd(0x1A40, 0x40) == tail_before)
+                check("the overlay bytes are J", (await rd(BASE, len(J_BYTES))) == J_BYTES)
             await c("breakpoint_remove", {"breakpoint_id": bp})
+            await c("run", {"max_us": 3_000_000, "timeout_s": 60})       # J walks the galaxy, L draws the lines and waits for a key
+            await c("screen_image", {"path": "output/specialcargo128_menu.png"})
+            cnt = (await rd(0xA5D1, 1))[0]
+            recs = await rd(0xA580, 72)
+            st = await rd(0x38CB, 0x70)
+            here = (st[0x3910 - 0x38CB], st[0x390E - 0x38CB])
+            g = await rd(0x3907, 6)
+            seed = tuple(g[k] | g[k + 1] << 8 for k in (0, 2, 4))
+            b1 = lambda addr: rd(addr, 1)
+            model_rows = sc.menu(here, status=(await b1(0x38D6))[0], rand=(await b1(0x38E1))[0], rank=(await b1(0x38D7))[0], galaxy_no=(await b1(0x38DC))[0], tech=(await b1(0x3913))[0], seed=seed)
+            print("params", here, [(await b1(a))[0] for a in (0x38D6, 0x38E1, 0x38D7, 0x38DC, 0x3913)], "model", [(m["walk"], m["ly"], m["legal"]) for m in model_rows], flush=True)
+            lines = [(recs[8 * k], recs[8 * k + 1], tuple(recs[8 * k + 2:8 * k + 8])) for k in range(cnt)]
+            check("the menu has 2 to 9 lines", 2 <= cnt <= 9, str(cnt))
+            print("lines (LY, legality, seed):", lines, flush=True)
+            check("the menu equals the model", [(m["ly"], m["legal"]) for m in model_rows] == [(a, b) for a, b, _ in lines], str([(m["ly"], m["legal"]) for m in model_rows]))
+            # accept line 3 (an illegal job in the default start state): fee, state bytes, legal status
+            cash0 = await rd(0x38DD, 4)
+            line = model_rows[2]
+            await tap("3", 0.3)
+            await c("run", {"max_us": 4_000_000, "timeout_s": 60})
+            await c("screen_image", {"path": "output/specialcargo128_job.png"})
+            stt = await rd(0x3928, 5)
+            x, y = line["xy"]
+            rb = line["reward_byte"] | 0x80
+            want = bytes([x, y, (await rd(0x38DA, 1))[0], rb, sc.check_byte(x, y, (await rd(0x38DA, 1))[0], rb)])
+            check("the job state is stored with its check byte", stt == want, f"{stt.hex()} want {want.hex()}")
+            check("the check byte is valid", sc.job_valid(list(stt)))
+            cash1 = await rd(0x38DD, 4)
+            tenths = lambda b: (b[0] | b[1] << 8) * 10000 + (b[2] | b[3] << 8)
+            check("the fee was taken", tenths(cash0) - tenths(cash1) == line["fee"] * 10, f"{tenths(cash0)} -> {tenths(cash1)} fee {line['fee']}")
+            check("the legal status rose by the legality", (await rd(0x38D6, 1))[0] == line["legal"], str((await rd(0x38D6, 1))[0]))
+            check("nothing past &1A3F was written", await rd(0x1A40, 0x40) == tail_before)
     print("ALL OK" if ok else "FAIL")
 
 

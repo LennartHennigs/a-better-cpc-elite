@@ -830,18 +830,18 @@ jobKeyHook:
     cp "M"
     jp nz,Inventory
     ld a,"J"
-; A = "J" or "K": the overlay from RAM bank 5 (in front of INDICATO.BIN: J at &4000, K at &4240) into the LARGEAXX tail, up to &1A3F only, then run it. No stack use while bank 5 is mapped.
+; A = "J".."Q": the overlay from RAM bank 5 (in front of INDICATO.BIN, slots of &200 from &4000) into the LARGEAXX tail, then run it. No stack use while bank 5 is mapped.
 jobOverlay:
-    ld hl,0x4000
-    cp "K"
-    jr nz,jobOvlCopy
-    ld hl,0x4240
-jobOvlCopy:
+    sub "J"
+    add a,a
+    add a,0x40
+    ld h,a
+    ld l,0
     ld de,mxOverlayBase
     di
     ld bc,0x7FC5
     out (c),c
-    ld bc,0x1A40 - mxOverlayBase
+    ld bc,0x200
     ldir
     mapMain
     ei

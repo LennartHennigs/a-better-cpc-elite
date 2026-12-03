@@ -71,15 +71,15 @@ def whole_ly(t):
     return (t + 5) // 10
 
 
-def menu(here, status=0, rand=0, rank=0, galaxy_no=1, tech=0):
+def menu(here, status=0, rand=0, rank=0, galaxy_no=1, tech=0, seed=GALAXY1):
     """list of dicts for the systems offered at `here` (a seed triple); rand, rank and tech are the market random byte, the low byte of the kill score and the tech level"""
-    x0, y0 = xy(here)
+    x0, y0 = here if len(here) == 2 else xy(here)         # a seed triple or an (x, y) pair
     i = (rand ^ x0 ^ y0 ^ status ^ rank) & 0xFF
     j = (1 + status + galaxy_no + tech) & 0xFF
     n = MENU_MIN + ((i + j) % (MENU_MAX - MENU_MIN + 1))
     skip = i & 15                                         # systems skipped before the first line, then j & 7 + 1 before each next one
     out = []
-    for s in galaxy():
+    for k, s in enumerate(galaxy(seed)):
         if len(out) == n:
             break
         if skip:
@@ -98,9 +98,9 @@ def menu(here, status=0, rand=0, rank=0, galaxy_no=1, tech=0):
         base = LY_REWARD * ly
         if legal:
             base = base * ILLEGAL_PERCENT // 100
-        byte = min(255, max(1, (base + REWARD_UNIT // 2) // REWARD_UNIT))
+        byte = min(255, max(1, (base + REWARD_UNIT // 2) // REWARD_UNIT))          # the state byte of a job adds 0x80 for an illegal one
         reward = byte * REWARD_UNIT
-        out.append(dict(name=name(s), seed=s, xy=xy(s), ly=ly, legal=legal, reward_byte=byte, reward=reward, fee=-(-reward // FEE_DIV)))
+        out.append(dict(walk=k, name=name(s), seed=s, xy=xy(s), ly=ly, legal=legal, reward_byte=byte, reward=reward, fee=-(-reward // FEE_DIV)))
     out.sort(key=lambda e: e['ly'])                           # closest first; the sort is stable, so equal distances keep the walk order (the Z80 insertion sort must do the same)
     return out
 

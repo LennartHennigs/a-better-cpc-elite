@@ -3,6 +3,22 @@
     DEFINE SELL_ALL                 ; the A key of the sell menu (sell_all.asm, resident in the stub like main's)
     ENDIF
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
+jobOverlay equ 0x1F45   ; generated: label of commonxx
+CalculateDistance equ 0x6E2E   ; generated: label of commonxx
+PresentPlanetX equ 0x3934   ; generated: label of commonxx
+PresentPlanetY equ 0x3935   ; generated: label of commonxx
+creditsLowWord equ 0x38DF   ; generated: label of commonxx
+dat_38E1 equ 0x38E1   ; generated: label of commonxx
+jumpCounter equ 0x38DA   ; generated: label of commonxx
+killScore equ 0x38D7   ; generated: label of commonxx
+legalStatus equ 0x38D6   ; generated: label of commonxx
+name_planet equ 0x6E58   ; generated: label of commonxx
+numberOfDigits equ 0x3947   ; generated: label of commonxx
+presentTechLevel equ 0x3913   ; generated: label of commonxx
+squared_distance_to_cursor equ 0x6E0A   ; generated: label of commonxx
+strTEMPNAME equ 0x3D41   ; generated: label of commonxx
+todoGenerateGalaxy equ 0x6F61   ; generated: label of commonxx
+waggleGalaxy4Times equ 0x6E00   ; generated: label of commonxx
 jobKeyHook equ 0x1F3E   ; generated: label of commonxx
 tblLaserNumbers equ 0x8DB1   ; generated: label of commonxx
 ActionsAtEndOfMessage equ 0xC8A0   ; generated: label of common2x

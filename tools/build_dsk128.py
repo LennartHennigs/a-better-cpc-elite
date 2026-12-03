@@ -146,14 +146,14 @@ def main():
     new_ind, load = ind_data + b"".join(flight_images), 0x5000
     assert 0x1000 + len(flight_images) * 0x260 <= 0x3000, "the flight images run past the end of bank 5"
     if re.search(r"^\s*DEFINE SPECIAL_CARGO\b", (SRC / "config.inc").read_text(), re.M):
-        # the special cargo overlays J and K (slots of 0x240, like the mission overlays) in a 4 KB block in front: bankInit then loads the file at &4000 (docs/_special_cargo_plan.md)
+        # the special cargo overlays J to M (slots of 0x200) in a 4 KB block in front: bankInit then loads the file at &4000 (docs/_special_cargo_plan.md)
         job = bytearray(0x1000)
-        for i, tag in enumerate("JK"):
+        for i, tag in enumerate("JKLM"):
             if not (SRC / f"missions_overlay_{tag.lower()}.asm").exists():
                 continue
             base, blob = sliced("largeaxx.asm", [f"-DOVL_{tag}"], "mxOverlayBase", "mxOverlayEnd", 0x840)
-            assert len(blob) <= 0x240 and base + len(blob) <= 0x1A40, (tag, len(blob))
-            job[i * 0x240:i * 0x240 + len(blob)] = blob
+            assert len(blob) <= 0x200 and base + len(blob) <= 0x1A40, (tag, len(blob))
+            job[i * 0x200:i * 0x200 + len(blob)] = blob
         new_ind, load = bytes(job) + new_ind, 0x4000
         assert len(new_ind) <= 0x4000, "INDICATO.BIN with the overlays runs past the end of bank 5"
     dskx.remove_file(d, secs, first, "INDICATO", "BIN")
