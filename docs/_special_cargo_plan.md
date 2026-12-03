@@ -1,6 +1,6 @@
 # Special cargo jobs: build plan (64K and 128K)
 
-Written 2026-12-02. Background and Elite-A's own design: `docs/_elite_a_special_cargo.md` (read it first; section 9 has the menu decisions). This file is the work plan. Nothing here is built yet.
+Written 2026-12-02. Background and Elite-A's own design: `docs/_elite_a_special_cargo.md` (read it first; section 9 has the menu decisions). This file is the work plan. **Status 2026-12-03: the 128K build is done except the `W` chart key (branch `special-cargo`, `CHANGELOG_128K.md`); the 64K build, German and French, and the other docs are open.** The overlay J of this plan became five overlays J to N in `&200` slots (the menu code alone was about 1,070 bytes), and the dock check is a 3-byte call in the stub that loads overlay N at every docking.
 
 ## Goal
 
