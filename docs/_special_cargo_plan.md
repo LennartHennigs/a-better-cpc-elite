@@ -58,9 +58,9 @@ Privateer puts mission cargo into the hold, flags it unsellable, refuses a missi
 5. Nothing in the buy, sell and scoop code changes: the tons are simply not free, so you cannot sell them and cannot fill them. (Stock reads `cargoSpaceFree` in the buy check, the scoop and the cargo-destroyed code.)
 
 **Pay with tons** (replaces the rate in "Money" above; the cost share, the speed factor and the 8-jump limit stay)
-- **Revised 2026-12-03 (the user: tons 2 to 12, half a credit per ton):** `rate per LY = (2 + m) + tons / 2` Cr (m = jumps the tank needs), `pay = LY x rate x f / 32`, x 1.5 when illegal, capped at 1270 Cr (the 7-bit reward byte; only freight jobs could reach it). That is half a credit per ton per light year on top of the distance rate, so the tons matter, but a job pays about what the worst trade goods earn per ton (see the comparison below).
-- Examples (legal, f = 1; pay / cost at 30 to 39%): 7 LY (1 jump) 2 t 28 / 8.4, 6 t 42 / 12.6, 12 t 63 / 18.9; 14 LY (2 jumps) 2 t 70 / 23, 6 t 98 / 32, 12 t 140 / 46; 24 LY (4 jumps) 2 t 168 / 66, 6 t 216 / 84, 12 t 288 / 112. Illegal x 1.5.
-- Freight jobs (21 to 30 t) with the same formula would pay only about 4 to 5 Cr per ton per jump, less than any trade: if they should be worth taking, give the tons above 12 a full credit per ton per light year (open question).
+- **Revised 2026-12-03, second time (the user: make it more attractive in general):** `rate per LY = (3 + m) + tons` Cr for up to 12 t, and `2 Cr` for each ton above 12 (freight); `pay = LY x rate x f / 32`, x 1.5 when illegal, capped at 1270 Cr (the 7-bit reward byte; only the longest freight jobs reach it). m = jumps the tank needs. A ton now adds a full credit per light year (it was half), and the distance part is one credit higher.
+- Examples (legal, f = 1; pay / cost at 30 to 39% / netto): 7 LY (1 jump): 2 t 42 / 12.6 / 29, 6 t 70 / 21 / 49, 12 t 112 / 34 / 78, freight 25 t 294 / 88 / 206; 14 LY (2 jumps): 2 t 98 / 32 / 66, 6 t 154 / 51 / 103, 12 t 238 / 79 / 159, freight 25 t 602 / 199 / 403; 24 LY (4 jumps): 6 t 312 / 122 / 190, 12 t 456 / 178 / 278, freight 30 t 1270 / 495 / 775. Illegal x 1.5. Per ton and jump: 9 to 13 Cr for ordinary jobs, 10 to 12 for freight (small 2 t jobs pay 20 to 27 per ton because the distance part dominates).
+- Effect on the early game: a 12 t job on a 7 LY jump nets 78 Cr, the Lave to Leesti starter trade about 60; a 4 to 6 t job nets 35 to 49 and leaves room for the trade in the same hold. Both together roughly double the first jump's income; the 8-jump limit, the cost share and the speed factor keep it from running away.
 
 **Typical trade margins for comparison** (computed from the game's own goods table at `&2EF1`, with the stock price rule price = 4 x (base + random mask / 2 + economy x gradient) tenths of a credit, checked against the Ra prices screenshot: food 2.0 and computers 100.8 at economy 7). Margin per ton and jump, rich industrial (economy 0) against poor agricultural (7); the average systems (1 against 6) give about 70%:
 
@@ -77,7 +77,7 @@ Privateer puts mission cargo into the hold, flags it unsellable, refuses a missi
 | Alloys | 37.4 | 40.2 | 3 | ind to agri |
 | Illegal: slaves, firearms, narcotics | 22 / 51 / 118 | 8 / 87 / 199 | 14 / 36 / 81 | slaves agri to ind, the others ind to agri |
 
-A full 20 t hold earns 112 (food) to 784 (computers) per jump, but only with the money to fill it: at the start (100 Cr) the best runs are food (20 t for 44 Cr, about +110) and 4 to 5 t of liquor or radioactives (about +40 to +60), because capital, not the hold, limits you. A job of 4 to 6 t on a 7 LY jump pays 35 to 42 Cr (about 7 Cr per ton, the level of food and radioactives) and costs 10 to 13 up front: it does not beat a good trade, it fills a leg that has none and uses only a few tons, so a job and a trade fit in the same hold.
+A full 20 t hold earns 112 (food) to 784 (computers) per jump, but only with the money to fill it: at the start (100 Cr) the best runs are food (20 t for 44 Cr, about +110) and 4 to 5 t of liquor or radioactives (about +40 to +60), because capital, not the hold, limits you. With the second revision a job of 4 to 6 t on a 7 LY jump pays 56 to 70 Cr (about 12 Cr per ton, the level of liquor) and costs 17 to 21 up front: it still does not beat machinery or computers, but it needs no capital and fills a leg that has no good trade, and a job and a trade fit in the same hold.
 
 **Screen** (the job menu)
 - New column `HOLD` after `FEE`: the tons as `4t`. Columns: number, name (10), `DIST` as `14 Ly` shortened to a 3-wide number (the ` Ly` suffix goes), `FEE` (5 wide, `12.0`), `HOLD` (3 wide plus `t`), the illegal mark. About 27 columns.
@@ -91,9 +91,9 @@ A full 20 t hold earns 112 (food) to 784 (computers) per jump, but only with the
 - Cost: about 150 bytes of overlay code in total, none resident. Trainer: "unlimited hold" simply makes the tons free again.
 
 **Open questions**
-- How often a freight job should appear (1 in 16 now) and whether freight jobs should be limited to 14 LY or less (the longest ones are capped by design).
+- How often a freight job should appear (1 in 16 now); the longest freight jobs are capped at 1270 Cr by design.
 - Whether an escape pod should end the job (the ship and its cargo are gone) instead of the clamp; that needs one hook in the pod code.
-- Whether the pay per ton (2 Cr per ton per LY) feels right against your own trading; it is one number.
+- Whether the pay now feels right against your own trading (rate base 3, 1 Cr per ton per LY, 2 above 12 t); they are three numbers.
 
 ## Mock-ups (CPC BASIC, run in cpcxray, 2026-12-02)
 
