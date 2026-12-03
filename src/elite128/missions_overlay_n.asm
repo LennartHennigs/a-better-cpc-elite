@@ -77,22 +77,34 @@ jobQm:
     call todo_SomethingwithDigits
     ld hl,txtCr
     call jobText
-jobClear:
-    ld a,(jobTons)
-    ld hl,cargoSpaceFree
+jobClear:                               ; the job's tons are free again: free = min(free + tons, hold - the goods aboard) (an escape pod resets the free tons and the goods)
+    xor a
+    ld b,17
+    ld hl,cargoHold
+jobGoods:
     add a,(hl)
-    ld c,a
+    inc hl
+    djnz jobGoods
+    ld c,a                              ; C = the goods in the hold
     ld a,(largeCargoBay)
     and a
     ld a,0x14
     jr z,jobCap
     ld a,0x23
 jobCap:
+    sub c
+    jr nc,jobCapOk
+    xor a
+jobCapOk:
+    ld c,a                              ; C = the most that can be free
+    ld a,(jobTons)
+    ld hl,cargoSpaceFree
+    add a,(hl)
     cp c
     jr c,jobCapStore
     ld a,c
 jobCapStore:
-    ld (hl),a                           ; the job's tons are free again (never more than the hold: an escape pod resets the free tons)
+    ld (hl),a
     ld hl,jobState
     ld de,jobState+1
     ld (hl),0

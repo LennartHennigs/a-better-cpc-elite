@@ -7,6 +7,7 @@ mxOverlayBase equal the J overlay, nothing past &1A3F is touched). `ALL OK` at t
 Needs disk/elite128.dsk (make disk128, copied) and work/elite128/c128.sym (check_src128.sh).
 """
 import asyncio
+import random
 import json
 import re
 import sys
@@ -27,6 +28,7 @@ labels, raw = assemble(ROOT / "src/elite128/largeaxx.asm", ["-DOVL_J"])
 BASE, END = labels["mxOverlayBase"], labels["mxOverlayEnd"]
 J_BYTES = raw[BASE - 0x840:END - 0x840]
 DISK, SNA = "disk/elite128.dsk", "output/docked128.sna"
+SYM = read_sym(ROOT / "work/elite128/c128.sym", "jobDockHook", "cargoHold")
 
 
 async def main():
@@ -138,7 +140,7 @@ async def main():
             check("the commander page shows the job line", "JOB:" in st9, st9.strip()[:120])
 
             # the dock check (overlay N), called as the docked stub does: delivery, a job with time left, a job out of time
-            HOOK, TRAP = read_sym(ROOT / "work/elite128/c128.sym", "jobDockHook")["jobDockHook"], 0x0000
+            HOOK, TRAP = SYM["jobDockHook"], 0x0000
 
             async def to_wait():
                 bpw = (await c("breakpoint_add", {"address": 0x3E64, "kind": "pc"}))["id"]
@@ -196,7 +198,42 @@ async def main():
                 check("... and the job is cleared", await rd(0x3928, 7) == bytes(7))
                 want_free = 20 if used == 3 else 15
                 check(f"... and the tons are free again, never more than the hold ({want_free})", (await rd(0x38F3, 1))[0] == want_free, str((await rd(0x38F3, 1))[0]))
+            # after an escape pod the free hold is the whole hold while the job still holds its tons: delivering must not give more room than hold - goods
+            await set_job(x, y, (jc - 3) & 255, 0x40, 3, 10)
+            await c("memory_write", {"address": SYM["cargoHold"], "data": "14"})             # 20 t of food bought after the pod
+            await c("memory_write", {"address": 0x38F3, "data": "00"})
+            check("a delivery with a full hold: the tons come back", await call_hook("delivered"))
+            check("... but the free hold stays 0 (20 t of goods in a 20 t hold)", (await rd(0x38F3, 1))[0] == 0, str((await rd(0x38F3, 1))[0]))
+            await c("memory_write", {"address": SYM["cargoHold"], "data": "00"})
             check("nothing past &1A3F was written", await rd(0x1A40, 0x40) == tail_before)
+            # the price routine of overlay Q on crafted records, freight (21 to 30 t) included: the default menu has none, so the large-tons branch would not run otherwise
+            ql, qraw = assemble(ROOT / "src/elite128/largeaxx.asm", ["-DOVL_Q"])
+            QB, QE = ql["mxOverlayBase"], ql["mxOverlayEnd"]
+            await c("memory_write", {"address": QB, "data": qraw[QB - 0x840:QE - 0x840].hex()})
+            rng = random.Random(7)
+            cases = []
+            for ly in (3, 7, 14, 24):                                  # freight: the tons seed (w0lo xor w1hi) has a zero low nibble
+                for legal in (0, 3):
+                    cases.append((ly, legal, (0x0510 | rng.randrange(256) << 8 & 0xFF00, 0x1000 | rng.randrange(256), rng.randrange(65536))))
+            for _ in range(40):
+                cases.append((rng.randrange(3, 25), rng.choice((0, 0, 1, 60)), tuple(rng.randrange(65536) for _ in range(3))))
+            bad, freight = [], 0
+            for ly, legal, (w0, w1, w2) in cases:
+                rec = bytes([ly, legal, w0 & 255, w0 >> 8, w1 & 255, w1 >> 8, w2 & 255, w2 >> 8])
+                await c("memory_write", {"address": 0xA580, "data": rec.hex()})
+                sp = (await c("registers_get"))["sp"] - 2
+                await c("memory_write", {"address": sp, "data": "00 00"})
+                bpq = (await c("breakpoint_add", {"address": 0x0000, "kind": "pc"}))["id"]
+                await c("registers_set", {"values": {"pc": ql["jobPriceRec"], "sp": sp, "hl": 0xA580}})
+                await c("run", {"max_us": 2_000_000, "timeout_s": 60})
+                rg = await c("registers_get")
+                await c("breakpoint_remove", {"breakpoint_id": bpq})
+                got = (rg["a"], rg["hl"], (await rd(0xA5FD, 1))[0], (await rd(0xA5D2, 1))[0])
+                byte, m_, cost, tons = sc.price(ly, legal, (w0, w1, w2))
+                freight += tons > 12
+                if got != (byte, cost, tons, m_):
+                    bad.append((ly, legal, hex(w0), hex(w1), hex(w2), got, (byte, cost, tons, m_)))
+            check(f"the price routine equals the model on {len(cases)} crafted records ({freight} freight)", not bad and freight >= 8, str(bad[:2]))
             # the commander page in flight must not run overlay O: its copy would overwrite the parked block at &183D (a crash after the page was shown)
             await c("sna_load", {"path": SNA})
             await c("run", {"max_us": 1_500_000, "timeout_s": 60})
