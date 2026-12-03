@@ -2,7 +2,7 @@
 """Special cargo jobs (128K, SPECIAL_CARGO in config.inc; docs/_special_cargo_plan.md), in cpcxray from output/docked128.sna (snap_docked128.py).
 
 usage (from work/xray, absolute script path):  PATH=$HOME/.local/bin:$PATH ~/.local/share/uv/tools/cpcxray/bin/python -I .../tools/tests/test_specialcargo128.py
-Steps so far: 1. key C on a docked screen: the overlay J is copied from RAM bank 5 to mxOverlayBase and run (a pc breakpoint there fires, the bytes at
+Steps so far: 1. key J on a docked screen: the overlay J is copied from RAM bank 5 to mxOverlayBase and run (a pc breakpoint there fires, the bytes at
 mxOverlayBase equal the J overlay, nothing past &1A3F is touched). `ALL OK` at the end; skips with `ALL OK (skipped: ...)` without SPECIAL_CARGO.
 Needs disk/elite128.dsk (make disk128, copied) and work/elite128/c128.sym (check_src128.sh).
 """
@@ -63,11 +63,11 @@ async def main():
             await c("run", {"max_us": 1_500_000, "timeout_s": 60})
             tail_before = await rd(0x1A40, 0x40)
             bp = (await c("breakpoint_add", {"address": BASE, "kind": "pc"}))["id"]
-            await c("key_press", {"key": "c"})
+            await c("key_press", {"key": "j"})
             rep = await c("run", {"max_us": 2_000_000, "timeout_s": 60})
-            await c("key_release", {"key": "c"})
+            await c("key_release", {"key": "j"})
             hit = isinstance(rep, dict) and rep.get("reason") == "breakpoint" and int(rep.get("pc", "0"), 16) == BASE
-            check("C on a docked screen runs the overlay at mxOverlayBase", hit, str(rep)[:120])
+            check("J on a docked screen runs the overlay at mxOverlayBase", hit, str(rep)[:120])
             if hit:
                 check("the overlay bytes are J", (await rd(BASE, len(J_BYTES))) == J_BYTES)
             await c("breakpoint_remove", {"breakpoint_id": bp})

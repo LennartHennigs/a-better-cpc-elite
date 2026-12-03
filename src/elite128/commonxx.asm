@@ -825,23 +825,25 @@ laserSfxTab:
     db 20, 14, 0x46, 1, 0x23        ; military: period 326
     db 20, 14, 173, 0, 0x23         ; mining: period 173
     IFDEF SPECIAL_CARGO
-; Special cargo (docs/_special_cargo_plan.md): the C key of the docked screens opens overlay J.
+; Special cargo (docs/_special_cargo_plan.md): the J key of the docked screens (and W on the commander page) runs overlay J.
 ; Called first thing in the docked stub: overlay N pays or fails a job, or returns at once.
 jobDockHook:
     ld a,"N"
     jr jobOverlay
-jobKeyHook:                             ; entered by jp from the per-frame key handler: its own first three lines, then docked and C held -> overlay J (menu, or the job screen)
+jobKeyHook:                             ; entered by jp from the per-frame key handler: its own first three lines, then docked and J (jobs) or W held -> overlay J (menu, job screen; W: the chart to the job on the commander page)
     ld a,(tunnelFlag2)
     and a
     ret nz
     ld a,(todoUnknownStatusFlags)
     and a
     jp nz,jobKeyCont                    ; in flight
+    ld a,(dataFromPPI+5)
+    bit 5,a
+    jr z,jobKeyGo                       ; J (row 5, bit 5) is down
     ld a,(dataFromPPI+7)
-    bit 6,a
-    jp nz,jobKeyCont                    ; C (row 7, bit 6) not down
-    ld c,0x0E                           ; the view number of the job screens: a second C on them does nothing
-    call transferDashboardFromScreenToBM
+    bit 3,a
+    jp nz,jobKeyCont                    ; W (row 7, bit 3) is not down either
+jobKeyGo:
     ld a,"J"
     call jobOverlay                     ; the screens end with jp Inventory, whose ret comes back here
     jp resetKeybuffers                  ; and on to the caller of the key handler

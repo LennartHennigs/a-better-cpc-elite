@@ -1,10 +1,15 @@
-; Special cargo overlay J (entered by the C key of the docked screens): choose the job lines (the seed walk of tools/special_cargo_model.py) into the scratch table, then hand over to L. With a job active it hands over to K.
+; Special cargo overlay J (entered by the J key of the docked screens, or W on the commander page): choose the job lines (the seed walk of tools/special_cargo_model.py) into the scratch table, then hand over to L. With a job active it hands over to K.
     INCLUDE "job_defs.inc"
+    ld a,(dataFromPPI+5)
+    bit 5,a
+    jp nz,jobIsW                        ; not J: it was W
 jobKeyUp:
-    call getPPI_Input                   ; wait for the C key to come up, or the screens' key wait takes it
-    ld a,(dataFromPPI+7)
-    bit 6,a
+    call getPPI_Input                   ; wait for the J key to come up, or the screens' key wait takes it
+    ld a,(dataFromPPI+5)
+    bit 5,a
     jr z,jobKeyUp
+    ld c,0x0E                           ; the view number of the job screens: a second J on them does nothing
+    call transferDashboardFromScreenToBM
     call jobValid
     ld a,"K"
     jp nc,jobOverlay                     ; a job is active: show it
@@ -170,6 +175,29 @@ jobDone:
     ld (PresentPlanetX),hl
     ld a,"L"
     jp jobOverlay
+jobIsW:                                 ; W on the commander page with a job: the galactic chart, cursor on the destination (as W on the job screen)
+    ld a,(mxViewdirection)
+    cp 0x0B
+    jr nz,jobNoW
+    call jobValid
+    jr c,jobNoW
+jobWUp:
+    call getPPI_Input
+    ld a,(dataFromPPI+7)
+    bit 3,a
+    jr z,jobWUp
+    ld a,(jobState)
+    ld (PresentPlanetX),a
+    ld a,(jobState+1)
+    ld (PresentPlanetY),a
+    ld c,7
+    call transferDashboardFromScreenToBM
+    sub 4
+    call execSelectedKeyFunctions
+    jp resetKeybuffers
+jobNoW:
+    pop hl                              ; the hook's return: carry on with the key handler
+    jp jobKeyCont
     INCLUDE "job_rec.inc"
     INCLUDE "job_ly.inc"
     INCLUDE "job_valid.inc"

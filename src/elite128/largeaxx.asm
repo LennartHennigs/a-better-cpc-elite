@@ -7,7 +7,7 @@ execSelectedKeyFunctions equ 0x2ADB   ; generated: label of commonxx
 resetKeybuffers equ 0x2AD3   ; generated: label of commonxx
 transferDashboardFromScreenToBM equ 0x2AEF   ; generated: label of commonxx
 jobDockHook equ 0x1F3E   ; generated: label of commonxx
-jobOverlay equ 0x1F63   ; generated: label of commonxx
+jobOverlay equ 0x1F65   ; generated: label of commonxx
 CalculateDistance equ 0x6E2E   ; generated: label of commonxx
 PresentPlanetX equ 0x3934   ; generated: label of commonxx
 PresentPlanetY equ 0x3935   ; generated: label of commonxx
@@ -20,6 +20,7 @@ name_planet equ 0x6E58   ; generated: label of commonxx
 numberOfDigits equ 0x3947   ; generated: label of commonxx
 ColorsInventory equ 0xC490   ; generated: label of common2x
 getPPI_Input equ 0x8D7A   ; generated: label of commonxx
+jobKeyCont equ 0x2A75   ; generated: label of commonxx
 dataFromPPI equ 0x8D1B   ; generated: label of commonxx
 presentTechLevel equ 0x3913   ; generated: label of commonxx
 squared_distance_to_cursor equ 0x6E0A   ; generated: label of commonxx

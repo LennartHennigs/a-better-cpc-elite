@@ -25,7 +25,7 @@ jobLine:
     ldir
     call name_planet
     ld hl,strTEMPNAME
-    ld b,10
+    ld b,9
 jobName:
     ld a,(hl)
     and a
@@ -46,10 +46,8 @@ jobPad:
     ld a,(jobSel)
     call jobRecAddr
     ld a,(hl)
-    ld b,2
+    ld b,3
     call jobNum                         ; whole LY
-    ld hl,txtLY
-    call jobText
     ld a,(jobSel)
     call jobRecAddr
     ld a,(hl)
@@ -57,8 +55,27 @@ jobPad:
     ld e,(hl)
     push de
     call jobReward
-    call jobFee                         ; HL = the fee in tenths of a credit, printed like the other money: 12.0
-    ld a,4
+    push af                             ; the reward byte
+    ld a," "
+    call printString
+    pop af
+    push af
+    call jobFee                         ; HL = the cost in tenths of a credit, printed like the other money: 12.0
+    ld a,5
+    ld (numberOfDigits),a
+    scf
+    call todo_SomethingwithDigits
+    ld a," "
+    call printString
+    pop af
+    call jobFee
+    ld d,h
+    ld e,l
+    add hl,hl
+    srl d
+    rr e
+    add hl,de                           ; the reward: 100 Cr per byte = the cost x 2.5
+    ld a,5
     ld (numberOfDigits),a
     scf
     call todo_SomethingwithDigits
@@ -90,8 +107,7 @@ jobFoot:
     INCLUDE "job_num.inc"
     INCLUDE "job_rec.inc"
     INCLUDE "job_reward.inc"
-txtHead:    db "   DEST.     DIST.  FEE",0x09,0
-txtLY:      db " LY",0
+txtHead:    db "   DEST.   DIST  COST   PAY",0x09,0
 txtStar:    db " *",0
-txtFoot:    db 0x09,"* ILLEGAL CARGO",0x09,"FEE NOW, PAYMENT ON ARRIVAL.",0x09,0x09,"JOB NUMBER?",0
+txtFoot:    db 0x09,"* ILLEGAL CARGO",0x09,"COST NOW, PAY ON ARRIVAL.",0x09,0x09,"JOB NUMBER?",0
     ASSERT $ <= mxOverlayBase + 0x200
