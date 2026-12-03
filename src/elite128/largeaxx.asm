@@ -7,7 +7,7 @@ execSelectedKeyFunctions equ 0x2ADB   ; generated: label of commonxx
 resetKeybuffers equ 0x2AD3   ; generated: label of commonxx
 transferDashboardFromScreenToBM equ 0x2AEF   ; generated: label of commonxx
 jobDockHook equ 0x1F3E   ; generated: label of commonxx
-jobOverlay equ 0x1F49   ; generated: label of commonxx
+jobOverlay equ 0x1F63   ; generated: label of commonxx
 CalculateDistance equ 0x6E2E   ; generated: label of commonxx
 PresentPlanetX equ 0x3934   ; generated: label of commonxx
 PresentPlanetY equ 0x3935   ; generated: label of commonxx
@@ -18,12 +18,14 @@ killScore equ 0x38D7   ; generated: label of commonxx
 legalStatus equ 0x38D6   ; generated: label of commonxx
 name_planet equ 0x6E58   ; generated: label of commonxx
 numberOfDigits equ 0x3947   ; generated: label of commonxx
+ColorsInventory equ 0xC490   ; generated: label of common2x
+getPPI_Input equ 0x8D7A   ; generated: label of commonxx
+dataFromPPI equ 0x8D1B   ; generated: label of commonxx
 presentTechLevel equ 0x3913   ; generated: label of commonxx
 squared_distance_to_cursor equ 0x6E0A   ; generated: label of commonxx
 strTEMPNAME equ 0x3D41   ; generated: label of commonxx
 todoGenerateGalaxy equ 0x6F61   ; generated: label of commonxx
 waggleGalaxy4Times equ 0x6E00   ; generated: label of commonxx
-jobKeyHook equ 0x1F42   ; generated: label of commonxx
 tblLaserNumbers equ 0x8DB1   ; generated: label of commonxx
 ActionsAtEndOfMessage equ 0xC8A0   ; generated: label of common2x
 LAB_ram_442c equ 0xC32C   ; generated: label of common2x
@@ -189,11 +191,7 @@ LAB_ram_08db:
     cp 0x11
     jr c,mbloopEntries
 loc_08E4:
-    IFDEF SPECIAL_CARGO
-    jp jobKeyHook                       ; commonxx.asm: M opens the special cargo overlay, any other key goes to the inventory
-    ELSE
     jp Inventory
-    ENDIF
     IFDEF ENHANCED
 ; Cash on the quantity line (-DENHANCED): the 16 dead bytes here (a ZX Spectrum attribute fill, never called) hold clrLine0x15 plus the balance
 ; at the right of the line below the prompt, where the typed quantity appears (8 characters, ends at column 30). cashHome puts the cursor back on row &15.

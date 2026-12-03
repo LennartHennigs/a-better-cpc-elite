@@ -9,7 +9,7 @@ jobLine:
     ld a,(jobCnt)
     ld hl,jobSel
     cp (hl)
-    jr z,jobFoot
+    jp z,jobFoot
     ld a,(hl)
     inc a
     ld b,2
@@ -57,9 +57,11 @@ jobPad:
     ld e,(hl)
     push de
     call jobReward
-    call jobFee
-    ld b,4
-    call jobNum                         ; the fee
+    call jobFee                         ; HL = the fee in tenths of a credit, printed like the other money: 12.0
+    ld a,4
+    ld (numberOfDigits),a
+    scf
+    call todo_SomethingwithDigits
     pop de
     ld a,e
     and a
@@ -88,8 +90,8 @@ jobFoot:
     INCLUDE "job_num.inc"
     INCLUDE "job_rec.inc"
     INCLUDE "job_reward.inc"
-txtHead:    db " # DESTINATION  DIST  FEE",0x09,0
+txtHead:    db "   DEST.     DIST.  FEE",0x09,0
 txtLY:      db " LY",0
 txtStar:    db " *",0
-txtFoot:    db 0x09,"* ILLEGAL: OFFENDER STATUS",0x09,"FEE NOW, PAYMENT ON ARRIVAL.",0x09,0x09,"JOB NUMBER?",0
+txtFoot:    db 0x09,"* ILLEGAL CARGO",0x09,"FEE NOW, PAYMENT ON ARRIVAL.",0x09,0x09,"JOB NUMBER?",0
     ASSERT $ <= mxOverlayBase + 0x200

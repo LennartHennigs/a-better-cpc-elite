@@ -12,10 +12,8 @@ GALAXY1 = (0x5A4A, 0x0248, 0xB753)           # the seed of galaxy 1 (the default
 
 # --- tuning (proposal) ---
 MIN_LY, MAX_LY = 3, 24        # destinations lie this far away (whole LY): 8 jumps of 7 LY could reach 56, the fuel and the pirates make about 24 plenty
-LY_REWARD = 16                # credits per LY before the unit rounding (13 LY pays 210, 15 LY 240: the job needs no hold space, so it is a bonus on a trade route)
-REWARD_UNIT = 5               # the reward is stored as one byte of 5 Cr (up to 1275 Cr)
-ILLEGAL_PERCENT = 150         # an illegal job pays 1.5 times
-FEE_DIV = 8                   # fee = reward / 8, rounded up
+REWARD_UNIT = 10              # the reward is stored as one byte of 10 Cr (1 to 127)
+FEE_PERCENT = 40              # fee = 40% of the reward (4 Cr per reward byte)
 JOB_JUMPS = 8                 # jumps allowed
 MENU_MIN, MENU_MAX = 2, 9
 
@@ -95,12 +93,12 @@ def menu(here, status=0, rand=0, rank=0, galaxy_no=1, tech=0, seed=GALAXY1):
         if h & 3 == 0:                                    # one job in four is illegal
             top = min(60, 5 + status // 2)                # a clean pilot sees small ones, an offender dirtier ones
             legal = 1 + (h >> 2) % top
-        base = LY_REWARD * ly
+        base = 3 * ly * ly                                # 1.5 Cr per LY squared, in tenths of the 20 Cr step below
         if legal:
-            base = base * ILLEGAL_PERCENT // 100
-        byte = min(255, max(1, (base + REWARD_UNIT // 2) // REWARD_UNIT))          # the state byte of a job adds 0x80 for an illegal one
+            base += base // 2
+        byte = min(127, max(1, (base + 10) // 20))          # the state byte of a job adds 0x80 for an illegal one
         reward = byte * REWARD_UNIT
-        out.append(dict(walk=k, name=name(s), seed=s, xy=xy(s), ly=ly, legal=legal, reward_byte=byte, reward=reward, fee=-(-reward // FEE_DIV)))
+        out.append(dict(walk=k, name=name(s), seed=s, xy=xy(s), ly=ly, legal=legal, reward_byte=byte, reward=reward, fee=byte * 4))
     out.sort(key=lambda e: e['ly'])                           # closest first; the sort is stable, so equal distances keep the walk order (the Z80 insertion sort must do the same)
     return out
 

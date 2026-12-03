@@ -8,15 +8,9 @@
     call jobReward
     ld c,a                              ; C = reward byte
     call jobFee
-    ld l,a
-    ld h,0
-    ld d,h
-    ld e,l
-    add hl,hl
-    add hl,hl
-    add hl,de
-    add hl,hl                           ; fee x 10 tenths
-    call jobCharge
+    push bc
+    call jobCharge                      ; takes BC when the borrow comes from the thousands
+    pop bc
     jr nc,jobPaid
     ld hl,txtPoor
     call jobText

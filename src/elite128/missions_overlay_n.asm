@@ -1,5 +1,5 @@
 ; Special cargo overlay N: run at every docking (jobDockHook in commonxx.asm, called first thing in the docked stub). With a job active: at the destination pay the reward
-; (reward byte x 5 Cr) and show it; after 8 jumps the job fails and is shown once; both clear the job. No job or time left: returns at once.
+; (reward byte x 10 Cr) and show it; after 8 jumps the job fails and is shown once; both clear the job. No job or time left: returns at once.
     INCLUDE "job_defs.inc"
     call jobValid
     ret c
@@ -31,7 +31,8 @@ jobDeliver:
     ld e,a
     add hl,hl
     add hl,hl
-    add hl,de                           ; reward in Cr
+    add hl,de
+    add hl,hl                           ; reward in Cr (byte x 10)
     push hl
     ld d,h
     ld e,l
@@ -79,6 +80,6 @@ jobClear:
     INCLUDE "job_name.inc"
 txtFailed:    db "JOB FAILED: ",0
 txtDelivered: db "DELIVERED TO ",0
-txtPay:       db 0x09,"PAYMENT: ",0
+txtPay:       db 0x09,0x09,"PAYMENT: ",0
 txtCr:        db " CR",0
     ASSERT $ <= mxOverlayBase + 0x200

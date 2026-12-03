@@ -146,9 +146,9 @@ def main():
     new_ind, load = ind_data + b"".join(flight_images), 0x5000
     assert 0x1000 + len(flight_images) * 0x260 <= 0x3000, "the flight images run past the end of bank 5"
     if re.search(r"^\s*DEFINE SPECIAL_CARGO\b", (SRC / "config.inc").read_text(), re.M):
-        # the special cargo overlays J to N (slots of 0x200) in a 4 KB block in front: bankInit then loads the file at &4000 (docs/_special_cargo_plan.md)
+        # the special cargo overlays J to O (slots of 0x200) in a 4 KB block in front: bankInit then loads the file at &4000 (docs/_special_cargo_plan.md)
         job = bytearray(0x1000)
-        for i, tag in enumerate("JKLMN"):
+        for i, tag in enumerate("JKLMNO"):
             if not (SRC / f"missions_overlay_{tag.lower()}.asm").exists():
                 continue
             base, blob = sliced("largeaxx.asm", [f"-DOVL_{tag}"], "mxOverlayBase", "mxOverlayEnd", 0x840)

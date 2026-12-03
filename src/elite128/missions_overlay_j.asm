@@ -1,5 +1,10 @@
-; Special cargo overlay J: choose the job lines (the seed walk of tools/special_cargo_model.py) into the scratch table, then hand over to L. With a job active it hands over to K.
+; Special cargo overlay J (entered by the C key of the docked screens): choose the job lines (the seed walk of tools/special_cargo_model.py) into the scratch table, then hand over to L. With a job active it hands over to K.
     INCLUDE "job_defs.inc"
+jobKeyUp:
+    call getPPI_Input                   ; wait for the C key to come up, or the screens' key wait takes it
+    ld a,(dataFromPPI+7)
+    bit 6,a
+    jr z,jobKeyUp
     call jobValid
     ld a,"K"
     jp nc,jobOverlay                     ; a job is active: show it

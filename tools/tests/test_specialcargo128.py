@@ -2,7 +2,7 @@
 """Special cargo jobs (128K, SPECIAL_CARGO in config.inc; docs/_special_cargo_plan.md), in cpcxray from output/docked128.sna (snap_docked128.py).
 
 usage (from work/xray, absolute script path):  PATH=$HOME/.local/bin:$PATH ~/.local/share/uv/tools/cpcxray/bin/python -I .../tools/tests/test_specialcargo128.py
-Steps so far: 1. key 2 (Buy Cargo), key M at the quantity prompt: the overlay J is copied from RAM bank 5 to mxOverlayBase and run (a pc breakpoint there fires, the bytes at
+Steps so far: 1. key C on a docked screen: the overlay J is copied from RAM bank 5 to mxOverlayBase and run (a pc breakpoint there fires, the bytes at
 mxOverlayBase equal the J overlay, nothing past &1A3F is touched). `ALL OK` at the end; skips with `ALL OK (skipped: ...)` without SPECIAL_CARGO.
 Needs disk/elite128.dsk (make disk128, copied) and work/elite128/c128.sym (check_src128.sh).
 """
@@ -61,14 +61,13 @@ async def main():
             await c("disk_insert", {"drive": "A", "path": DISK})
             await c("sna_load", {"path": SNA})
             await c("run", {"max_us": 1_500_000, "timeout_s": 60})
-            await tap("2", 0.6)                                   # Buy Cargo: the first prompt waits for a key
             tail_before = await rd(0x1A40, 0x40)
             bp = (await c("breakpoint_add", {"address": BASE, "kind": "pc"}))["id"]
-            await c("key_press", {"key": "m"})
+            await c("key_press", {"key": "c"})
             rep = await c("run", {"max_us": 2_000_000, "timeout_s": 60})
-            await c("key_release", {"key": "m"})
+            await c("key_release", {"key": "c"})
             hit = isinstance(rep, dict) and rep.get("reason") == "breakpoint" and int(rep.get("pc", "0"), 16) == BASE
-            check("M at the buy prompt runs the overlay at mxOverlayBase", hit, str(rep)[:120])
+            check("C on a docked screen runs the overlay at mxOverlayBase", hit, str(rep)[:120])
             if hit:
                 check("the overlay bytes are J", (await rd(BASE, len(J_BYTES))) == J_BYTES)
             await c("breakpoint_remove", {"breakpoint_id": bp})
@@ -89,6 +88,8 @@ async def main():
             check("the menu equals the model", [(m["ly"], m["legal"]) for m in model_rows] == [(a, b) for a, b, _ in lines], str([(m["ly"], m["legal"]) for m in model_rows]))
             tenths = lambda b: (b[0] | b[1] << 8) * 10000 + (b[2] | b[3] << 8)
             # accept line 3 (an illegal job in the default start state): fee, state bytes, legal status
+            await c("memory_write", {"address": 0x38DD, "data": "05 00 00 00"})      # 5000 Cr: the fees are no longer small
+
             cash0 = await rd(0x38DD, 4)
             line = model_rows[2]
             await tap("3", 0.3)
@@ -160,7 +161,7 @@ async def main():
             cash0 = await rd(0x38DD, 4)
             check("a job at its destination: the payment screen, then back", await call_hook("delivered"))
             cash1 = await rd(0x38DD, 4)
-            check("... the reward (64 x 5 Cr) is paid", tenths(cash1) - tenths(cash0) == 64 * 5 * 10, f"{tenths(cash0)} -> {tenths(cash1)}")
+            check("... the reward (64 x 10 Cr) is paid", tenths(cash1) - tenths(cash0) == 64 * 10 * 10, f"{tenths(cash0)} -> {tenths(cash1)}")
             check("... and the job is cleared", await rd(0x3928, 5) == bytes(5))
             check("nothing past &1A3F was written", await rd(0x1A40, 0x40) == tail_before)
     print("ALL OK" if ok else "FAIL")

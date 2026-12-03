@@ -825,15 +825,26 @@ laserSfxTab:
     db 20, 14, 0x46, 1, 0x23        ; military: period 326
     db 20, 14, 173, 0, 0x23         ; mining: period 173
     IFDEF SPECIAL_CARGO
-; Special cargo (docs/_special_cargo_plan.md). LARGEAXX's buy prompt ends in loc_08E4 with the key that left it in A: M opens overlay J, every other key goes to the inventory as before.
+; Special cargo (docs/_special_cargo_plan.md): the C key of the docked screens opens overlay J.
 ; Called first thing in the docked stub: overlay N pays or fails a job, or returns at once.
 jobDockHook:
     ld a,"N"
     jr jobOverlay
-jobKeyHook:
-    cp "M"
-    jp nz,Inventory
+jobKeyHook:                             ; entered by jp from the per-frame key handler: its own first three lines, then docked and C held -> overlay J (menu, or the job screen)
+    ld a,(tunnelFlag2)
+    and a
+    ret nz
+    ld a,(todoUnknownStatusFlags)
+    and a
+    jp nz,jobKeyCont                    ; in flight
+    ld a,(dataFromPPI+7)
+    bit 6,a
+    jp nz,jobKeyCont                    ; C (row 7, bit 6) not down
+    ld c,0x0E                           ; the view number of the job screens: a second C on them does nothing
+    call transferDashboardFromScreenToBM
     ld a,"J"
+    call jobOverlay                     ; the screens end with jp Inventory, whose ret comes back here
+    jp resetKeybuffers                  ; and on to the caller of the key handler
 ; A = "J".."Q": the overlay from RAM bank 5 (in front of INDICATO.BIN, slots of &200 from &4000) into the LARGEAXX tail, then run it. No stack use while bank 5 is mapped.
 jobOverlay:
     sub "J"
@@ -2666,9 +2677,16 @@ scncls7:
     ret
 ; Per-frame view-key handler: reads the view keys (keybFlags3), switches view or departs from the station
 SUB_ram_2a70:
+    IFDEF SPECIAL_CARGO
+    jp jobKeyHook                   ; same 5 bytes as the three lines below (the save key hangs on the addresses after this): the hook does them, then the docked C key opens the special cargo screens
+    nop
+    nop
+jobKeyCont:
+    ELSE
     ld a,(tunnelFlag2)
     and a
     ret nz
+    ENDIF
     ld a,(keybFlags3)
     and 0x0F
     jr z,LAB_ram_2ab6
@@ -8291,8 +8309,13 @@ killNoSpace:
     ld hl,(killScore + 1)
     and a                               ; carry clear: a plain number, no decimal point
     call todo_SomethingwithDigits
+    IFDEF SPECIAL_CARGO
+    ld a,"O"
+    jp jobOverlay                       ; overlay O gives the rank the two new lines anotherPrintwithTokeninA gave it, with a special cargo job its line in between
+    ELSE
     call placeCursor                    ; the two new lines anotherPrintwithTokeninA gave the rank
     jp placeCursor
+    ENDIF
 hullGlueEnd:
     ASSERT $ <= 0x9C80, "the filled-hull glue does not fit in front of the mission bank routines"
     DS 0x9C80-$
