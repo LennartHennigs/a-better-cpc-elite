@@ -52,20 +52,37 @@ Privateer puts mission cargo into the hold, flags it unsellable, refuses a missi
 
 **Rules**
 1. Every job needs `tons` of free hold. Accepting with less free space is refused (see "Screen").
-2. `tons` comes from the system's seed bytes (stable per job, the menu stays generated): 1 to 6 t for most jobs; about 1 in 16 is a freight job of 21 to 30 t, which only fits with the large cargo bay (35 t; the plain hold is 20 t).
+2. `tons` comes from the system's seed bytes (stable per job, the menu stays generated): 2 to 12 t for most jobs; about 1 in 16 is a freight job of 21 to 30 t, which only fits with the large cargo bay (35 t; the plain hold is 20 t).
 3. Accept: `cargoSpaceFree -= tons`, `tons` is stored in the job state (`&392E`, the seventh of the nine dead sun bytes; the other two stay free). Delivery and failure: `cargoSpaceFree = min(cargoSpaceFree + tons, hold size)` (hold size 20, or 35 with the bay), `tons` cleared with the rest. The clamp also covers an escape pod, which resets the free tons to the full hold while the job stays.
 4. The save already holds `cargoSpaceFree`, so a saved game with a job loads consistently; a new commander resets both.
 5. Nothing in the buy, sell and scoop code changes: the tons are simply not free, so you cannot sell them and cannot fill them. (Stock reads `cargoSpaceFree` in the buy check, the scoop and the cargo-destroyed code.)
 
 **Pay with tons** (replaces the rate in "Money" above; the cost share, the speed factor and the 8-jump limit stay)
-- `rate per LY = (2 + m) + 2 x tons` Cr (m = jumps the tank needs), `pay = LY x rate x f / 32`, x 1.5 when illegal, **capped at 1270 Cr** (the 7-bit reward byte). That is about 2 Cr per ton per light year, so carrying a job costs about what trading the same tons would earn (around 12 Cr per ton per jump), and the pay still rises with the distance.
-- Examples (legal, f = 1; pay / cost): 7 LY 1 t 35 / 10.5; 7 LY 4 t 77 / 23.1; 7 LY 8 t 133 / 39.9; 14 LY 4 t 168 / 55.4; 14 LY 8 t 280 / 92.4; 24 LY 6 t 432 / 168.5; freight 14 LY 25 t 756 / 249.5; freight 24 LY 30 t capped 1270 / 495.3 (a bad deal on purpose; the player decides).
-- Illegal pay is 1.5 times (a 4 t, 7 LY illegal job: 115 / 34.5).
+- **Revised 2026-12-03 (the user: tons 2 to 12, half a credit per ton):** `rate per LY = (2 + m) + tons / 2` Cr (m = jumps the tank needs), `pay = LY x rate x f / 32`, x 1.5 when illegal, capped at 1270 Cr (the 7-bit reward byte; only freight jobs could reach it). That is half a credit per ton per light year on top of the distance rate, so the tons matter, but a job pays about what the worst trade goods earn per ton (see the comparison below).
+- Examples (legal, f = 1; pay / cost at 30 to 39%): 7 LY (1 jump) 2 t 28 / 8.4, 6 t 42 / 12.6, 12 t 63 / 18.9; 14 LY (2 jumps) 2 t 70 / 23, 6 t 98 / 32, 12 t 140 / 46; 24 LY (4 jumps) 2 t 168 / 66, 6 t 216 / 84, 12 t 288 / 112. Illegal x 1.5.
+- Freight jobs (21 to 30 t) with the same formula would pay only about 4 to 5 Cr per ton per jump, less than any trade: if they should be worth taking, give the tons above 12 a full credit per ton per light year (open question).
+
+**Typical trade margins for comparison** (computed from the game's own goods table at `&2EF1`, with the stock price rule price = 4 x (base + random mask / 2 + economy x gradient) tenths of a credit, checked against the Ra prices screenshot: food 2.0 and computers 100.8 at economy 7). Margin per ton and jump, rich industrial (economy 0) against poor agricultural (7); the average systems (1 against 6) give about 70%:
+
+| Good | Industrial price | Agricultural price | Margin per ton | Direction |
+|---|---|---|---|---|
+| Food | 7.8 | 2.2 | 5.6 | agri to ind |
+| Textiles, minerals | 8.6, 13.4 | 5.8, 10.6 | 2.8 | agri to ind |
+| Radioactives | 27.4 | 19.0 | 8.4 | agri to ind |
+| Liquor/wines | 36.2 | 22.2 | 14 | agri to ind |
+| Furs | 83.0 | 57.8 | 25 | agri to ind |
+| Machinery | 48.2 | 65.0 | 17 | ind to agri |
+| Luxuries | 79.0 | 101.4 | 22 | ind to agri |
+| Computers | 62.2 | 101.4 | 39 | ind to agri |
+| Alloys | 37.4 | 40.2 | 3 | ind to agri |
+| Illegal: slaves, firearms, narcotics | 22 / 51 / 118 | 8 / 87 / 199 | 14 / 36 / 81 | slaves agri to ind, the others ind to agri |
+
+A full 20 t hold earns 112 (food) to 784 (computers) per jump, but only with the money to fill it: at the start (100 Cr) the best runs are food (20 t for 44 Cr, about +110) and 4 to 5 t of liquor or radioactives (about +40 to +60), because capital, not the hold, limits you. A job of 4 to 6 t on a 7 LY jump pays 35 to 42 Cr (about 7 Cr per ton, the level of food and radioactives) and costs 10 to 13 up front: it does not beat a good trade, it fills a leg that has none and uses only a few tons, so a job and a trade fit in the same hold.
 
 **Screen** (the job menu)
 - New column `HOLD` after `FEE`: the tons as `4t`. Columns: number, name (10), `DIST` as `14 Ly` shortened to a 3-wide number (the ` Ly` suffix goes), `FEE` (5 wide, `12.0`), `HOLD` (3 wide plus `t`), the illegal mark. About 27 columns.
 - The prompt moves to the bottom line (row `&15`) like the Equip Ship screen, and the free hold shows at the bottom right of the screen (row `&16`, where Equip shows the cash): `Hold 12t`.
-- A refused choice (not enough space, or not enough cash) beeps and shows the stock message on the prompt line for a moment (`NOT ENOUGH CAPACITY?` is token `&CE`, `NOT ENOUGH CASH?` is `&C5`; the same `bgprintError` tail does the beep and the delay, as in the Equip Ship screenshot "All Present" that disappears again), then the menu is redrawn with the prompt and asks again. A key that is not a line number leaves the menu as now.
+- A refused choice (not enough space, or not enough cash) beeps and shows the stock message on the prompt line for a moment (`NOT ENOUGH CAPACITY?` is token `&CE`, `NOT ENOUGH CASH?` is `&C5`; the same `bgprintError` tail does the beep and the delay). **Only that line is redone, the list stays** (checked in `largeaxx.asm`: the Equip Ship screen prints the message with `printTokenAndToken0x20`, runs `SUB_ram_09c4` (key sound and `longDelay`) and returns through `eqContinueShopping` to `eqShoppingloop`, which clears the prompt line and the cash and asks `Item?` again). Here M sets a scratch flag and goes back to L, whose start skips the drawing when the flag is set and jumps to the prompt (clear line `&15`, `Job Number?`, hold at the bottom right, wait for a key). A key that is not a line number leaves the menu as now.
 - The job screen (`J` while a job is active) and the commander page line show the tons (`Job: Erlaza 4t !`).
 
 **Code plan** (all in overlays; the resident glue and the save are untouched)
