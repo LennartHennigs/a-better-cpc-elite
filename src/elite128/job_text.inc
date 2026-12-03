@@ -4,7 +4,7 @@ jobBegin:                               ; framed title box (as the other docked 
     call mxPrintStringA
     ld a,0x0E
     ld (mxViewdirection),a
-    ld de,ColorsInventory
+    ld de,txtColors
     call mxSetColors
     call printStringFollowingByte
     db 0x06
@@ -28,3 +28,4 @@ jobText:                                ; HL = zero-terminated tokens
     jr jobText
 
 txtTitle:   db "SPECIAL CARGO",0
+txtColors:  db "^CNTK"                  ; the screen's own colours: olive ground, pastel yellow frame line, orange title, white text (the other docked screens use green, blue, purple, black or dark red)

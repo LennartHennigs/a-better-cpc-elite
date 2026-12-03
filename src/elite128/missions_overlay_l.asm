@@ -84,8 +84,8 @@ jobFoot:
     INCLUDE "job_num.inc"
     INCLUDE "job_rec.inc"
     INCLUDE "job_reward.inc"
-txtHead:    db "   DEST.     DIST.    FEE",0x09,0
-txtLY:      db " LY ",0
+txtHead:    db 0x06,"   DEST.     DIST.    FEE",0x08,0x09,0x09,0
+txtLY:      db " LY  ",0
 txtStar:    db " *",0
 txtFoot:    db 0x09,"* ILLEGAL CARGO",0x09,0x09,"JOB NUMBER?",0
     ASSERT $ <= mxOverlayBase + 0x200
