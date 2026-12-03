@@ -148,7 +148,8 @@ def main():
     if re.search(r"^\s*DEFINE SPECIAL_CARGO\b", (SRC / "config.inc").read_text(), re.M):
         # the special cargo overlays J to O (slots of 0x200) in a 4 KB block in front: bankInit then loads the file at &4000 (docs/_special_cargo_plan.md)
         job = bytearray(0x1000)
-        for i, tag in enumerate("JKLMNO"):
+        for tag in "JKLMNOQ":
+            i = ord(tag) - ord("J")                  # slot of the letter jobOverlay gets
             if not (SRC / f"missions_overlay_{tag.lower()}.asm").exists():
                 continue
             base, blob = sliced("largeaxx.asm", [f"-DOVL_{tag}"], "mxOverlayBase", "mxOverlayEnd", 0x840)

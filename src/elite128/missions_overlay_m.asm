@@ -1,17 +1,44 @@
-; Special cargo overlay M: accept line jobSel: take the cost, raise the legal status for an illegal job, store the job, then show it (K).
+; Special cargo overlay M: accept line jobSel: check the hold and the cash (an error line and back to the prompt of L), take the cost and the tons, raise the legal status for an illegal job, store the job, then show it (K).
     INCLUDE "job_defs.inc"
     ld a,(jobSel)
-    call jobRecAddr
-    call jobPriceRec
-    ld c,a                              ; C = reward byte, HL = the cost
+    call jobTabAddr
+    ld c,(hl)                           ; C = reward byte
+    inc hl
+    ld a,(hl)
+    ld b,a
+    and 31
+    ld (jobT),a                         ; tons
+    ld a,b
+    rlca
+    rlca
+    rlca
+    and 7
+    ld (jobM),a                         ; jumps the tank needs
+    inc hl
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
+    ex de,hl                            ; HL = the cost in tenths
+    ld a,(jobT)
+    ld b,a
+    ld a,(cargoFree)
+    cp b
+    jr nc,jobSpaceOk
+    ld hl,txtNoSpace
+    jp jobError
+jobSpaceOk:
     push bc
     call jobCharge                      ; takes BC when the borrow comes from the thousands
     pop bc
-    jr nc,jobPaid
-    ld hl,txtPoor
-    call jobText
-    call mxWaitForKeypress
-    jp Inventory
+    jr nc,jobCashOk
+    ld hl,txtNoCash
+    jp jobError
+jobCashOk:
+    ld a,(jobT)
+    ld b,a
+    ld a,(cargoFree)
+    sub b
+    ld (cargoFree),a                    ; the job's tons are not free any more
 jobPaid:
     ld a,(jobSel)
     call jobRecAddr
@@ -56,11 +83,40 @@ jobLegalJob:
     ld (hl),a
     ld a,(jobM)
     ld (jobState+5),a                   ; the jumps the tank needs: the speed bonus at delivery
+    ld a,(jobT)
+    ld (jobState+6),a                   ; the tons the job holds
     ld a,"K"
     jp jobOverlay
     INCLUDE "job_text.inc"
+    INCLUDE "job_num.inc"
     INCLUDE "job_rec.inc"
-    INCLUDE "job_reward.inc"
     INCLUDE "job_charge.inc"
-txtPoor:    db 0x09,0x09,"NOT ENOUGH CASH",0
+jobError:                               ; HL = the message: on the line below the prompt, with the beep and the delay of the trade screens, then the prompt again
+    push hl
+    call clrLine0x16
+    ld hl,0x1600
+    ld (mxCharXY),hl
+    ld a,1
+    ld (todoSomePrintFlag),a
+    pop hl
+    call jobText
+    ld hl,0x1616
+    ld (mxCharXY),hl
+    ld a,1
+    ld (todoSomePrintFlag),a
+    ld hl,txtHold
+    call jobText
+    ld a,(cargoFree)
+    ld b,1
+    call jobNum
+    ld a,"T"
+    call printString                    ; the free hold stays at the bottom right, as the cash does in the trade screens
+    call SUB_ram_09c4                   ; the key sound and the delay of the trade screens
+    ld a,1
+    ld (jobAsk),a
+    ld a,"L"
+    jp jobOverlay
+txtNoSpace: db "NOT ENOUGH HOLD SPACE?",0
+txtNoCash:  db "NOT ENOUGH CASH?",0
+txtHold:    db "HOLD ",0
     ASSERT $ <= mxOverlayBase + 0x200

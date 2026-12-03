@@ -1,5 +1,9 @@
-; Special cargo overlay L: draw the lines the overlay J chose, ask for a number, hand the choice (jobSel) to M.
+; Special cargo overlay L: draw the lines overlay J chose (the price table of overlay Q gives cost and tons), ask for a number, hand the choice (jobSel) to M. After an error line of M (jobAsk = 1)
+; only the prompt line and the free hold are done again, the list stays (as the Equip Ship screen does it).
     INCLUDE "job_defs.inc"
+    ld a,(jobAsk)
+    and a
+    jp nz,jobPrompt
     call jobBegin
     ld hl,txtHead
     call jobText
@@ -48,16 +52,36 @@ jobPad:
     ld a,(hl)
     ld b,2
     call jobNum                         ; whole LY
-    ld hl,txtLY
-    call jobText
+    ld a," "
+    call printString
     ld a,(jobSel)
-    call jobRecAddr
-    call jobPriceRec                    ; HL = the cost in tenths of a credit, printed like the other money: 12.0
+    call jobTabAddr
+    inc hl
+    ld a,(hl)
+    and 31
+    push af                             ; the tons
+    inc hl
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
+    ex de,hl                            ; HL = the cost in tenths of a credit, printed like the other money: 12.0
     ld a,4
     ld (numberOfDigits),a
     scf
     call todo_SomethingwithDigits
-    ld a,(jobLeg)
+    ld a," "
+    call printString
+    ld a," "
+    call printString
+    pop af
+    ld b,2
+    call jobNum
+    ld a,"T"
+    call printString
+    ld a,(jobSel)
+    call jobRecAddr
+    inc hl
+    ld a,(hl)
     and a
     jr z,jobEol
     ld hl,txtStar
@@ -71,6 +95,25 @@ jobEol:
 jobFoot:
     ld hl,txtFoot
     call jobText
+jobPrompt:                              ; the prompt line (row &15) and the free hold at the bottom right (row &16)
+    xor a
+    ld (jobAsk),a
+    call clrLine0x15
+    ld a,1
+    ld (todoSomePrintFlag),a
+    ld hl,txtAsk
+    call jobText
+    ld hl,0x1616
+    ld (mxCharXY),hl
+    ld a,1
+    ld (todoSomePrintFlag),a
+    ld hl,txtHold
+    call jobText
+    ld a,(cargoFree)
+    ld b,1
+    call jobNum
+    ld a,"T"
+    call printString
     call mxWaitForKeypress
     sub "1"
     jp c,Inventory
@@ -83,9 +126,9 @@ jobFoot:
     INCLUDE "job_text.inc"
     INCLUDE "job_num.inc"
     INCLUDE "job_rec.inc"
-    INCLUDE "job_reward.inc"
-txtHead:    db 0x06,"   DEST.     DIST.    FEE",0x08,0x09,0x09,0
-txtLY:      db " LY  ",0
+txtHead:    db 0x06,"   DEST.   DIST   FEE HOLD",0x08,0x09,0x09,0
 txtStar:    db " *",0
-txtFoot:    db 0x09,"* ILLEGAL CARGO",0x09,0x09,"JOB NUMBER?",0
+txtFoot:    db 0x09,"* ILLEGAL CARGO",0
+txtAsk:     db "JOB NUMBER?",0
+txtHold:    db "HOLD ",0
     ASSERT $ <= mxOverlayBase + 0x200

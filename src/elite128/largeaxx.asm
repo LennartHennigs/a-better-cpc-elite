@@ -18,8 +18,8 @@ killScore equ 0x38D7   ; generated: label of commonxx
 legalStatus equ 0x38D6   ; generated: label of commonxx
 name_planet equ 0x6E58   ; generated: label of commonxx
 numberOfDigits equ 0x3947   ; generated: label of commonxx
-ColorsInventory equ 0xC490   ; generated: label of common2x
 getPPI_Input equ 0x8D7A   ; generated: label of commonxx
+todoSomePrintFlag equ 0x3949   ; generated: label of commonxx
 jobKeyCont equ 0x2A75   ; generated: label of commonxx
 dataFromPPI equ 0x8D1B   ; generated: label of commonxx
 presentTechLevel equ 0x3913   ; generated: label of commonxx

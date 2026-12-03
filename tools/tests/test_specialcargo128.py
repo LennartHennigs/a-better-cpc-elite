@@ -86,15 +86,36 @@ async def main():
             check("the menu has 2 to 9 lines", 2 <= cnt <= 9, str(cnt))
             print("lines (LY, legality, seed):", lines, flush=True)
             check("the menu equals the model", [(m["ly"], m["legal"]) for m in model_rows] == [(a, b) for a, b, _ in lines], str([(m["ly"], m["legal"]) for m in model_rows]))
+            tab = await rd(0xA5D8, 36)
+            got_tab = [(tab[4 * k], tab[4 * k + 1] & 31, tab[4 * k + 1] >> 5, tab[4 * k + 2] | tab[4 * k + 3] << 8) for k in range(cnt)]
+            want_tab = [(m["reward_byte"], m["tons"], m["m"], m["cost"]) for m in model_rows]
+            check("the price table (reward byte, tons, jumps, cost) equals the model", got_tab == want_tab, f"{got_tab} want {want_tab}")
+            check("tons are 2 to 12, or 21 to 30 for freight", all(2 <= x[1] <= 12 or 21 <= x[1] <= 30 for x in got_tab))
             tenths = lambda b: (b[0] | b[1] << 8) * 10000 + (b[2] | b[3] << 8)
             # accept line 3 (an illegal job in the default start state): fee, state bytes, legal status
             await c("memory_write", {"address": 0x38DD, "data": "05 00 00 00"})      # 5000 Cr: the fees are no longer small
 
             cash0 = await rd(0x38DD, 4)
             line = model_rows[2]
+            await c("memory_write", {"address": 0x38F3, "data": "01"})                     # a hold with 1 t free: every line needs more
+            state0 = await rd(0x3928, 7)
+            await tap("3", 0.3)
+            await c("run", {"max_us": 1_500_000, "timeout_s": 60})
+            await c("screen_image", {"path": "output/specialcargo128_nospace.png"})
+            await c("run", {"max_us": 6_000_000, "timeout_s": 60})                         # the beep and the delay, then the prompt again
+            await c("screen_image", {"path": "output/specialcargo128_nospace2.png"})
+            check("not enough space: nothing is taken", await rd(0x38DD, 4) == cash0 and (await rd(0x38F3, 1))[0] == 1 and await rd(0x3928, 7) == state0)
+            await c("memory_write", {"address": 0x38F3, "data": "14"})
+            await c("memory_write", {"address": 0x38DD, "data": "00 00 05 00"})            # 0.5 Cr: too poor
+            await tap("3", 0.3)
+            await c("run", {"max_us": 7_000_000, "timeout_s": 60})
+            check("not enough cash: nothing is taken, the hold is untouched", await rd(0x38DD, 4) == bytes([0, 0, 5, 0]) and (await rd(0x38F3, 1))[0] == 20 and await rd(0x3928, 7) == state0)
+            await c("memory_write", {"address": 0x38DD, "data": "05 00 00 00"})
             await tap("3", 0.3)
             await c("run", {"max_us": 4_000_000, "timeout_s": 60})
             await c("screen_image", {"path": "output/specialcargo128_job.png"})
+            check("after the error the prompt asks again and the choice works", (await rd(0x3928, 1))[0] != state0[0] or sc.job_valid(list(await rd(0x3928, 5))))
+            check("the job's tons are not free any more", (await rd(0x38F3, 1))[0] == 20 - line["tons"], f"{(await rd(0x38F3, 1))[0]} free, {line['tons']} t")
             stt = await rd(0x3928, 5)
             x, y = line["xy"]
             rb = line["reward_byte"] | 0x80
@@ -103,7 +124,7 @@ async def main():
             check("the check byte is valid", sc.job_valid(list(stt)))
             cash1 = await rd(0x38DD, 4)
             check("the cost was taken", tenths(cash0) - tenths(cash1) == line["cost"], f"{tenths(cash0)} -> {tenths(cash1)} cost {line['cost']}")
-            check("the jumps the tank needs are stored", (await rd(0x392D, 1))[0] == line["m"], str((await rd(0x392D, 1))[0]))
+            check("the jumps the tank needs and the tons are stored", tuple(await rd(0x392D, 2)) == (line["m"], line["tons"]), (await rd(0x392D, 2)).hex())
             check("the legal status rose by the legality", (await rd(0x38D6, 1))[0] == line["legal"], str((await rd(0x38D6, 1))[0]))
 
             # the dock check (overlay N), called as the docked stub does: delivery, a job with time left, a job out of time
@@ -121,8 +142,8 @@ async def main():
                 await c("breakpoint_remove", {"breakpoint_id": bpw})
                 return rep
 
-            async def set_job(x, y, start, rb, m=3):
-                await c("memory_write", {"address": 0x3928, "data": bytes([x, y, start, rb, sc.check_byte(x, y, start, rb), m]).hex()})
+            async def set_job(x, y, start, rb, m=3, tons=0):
+                await c("memory_write", {"address": 0x3928, "data": bytes([x, y, start, rb, sc.check_byte(x, y, start, rb), m, tons]).hex()})
 
             async def call_hook(press):
                 await to_wait()
@@ -149,25 +170,30 @@ async def main():
             jc = (await rd(0x38DA, 1))[0]
             await tap("space", 0.3)
             await set_job(x, y, (jc - 7) & 255, 0x40)
-            before = await rd(0x3928, 6)
+            before = await rd(0x3928, 7)
             check("a job with time left: the hook returns", await call_hook(None))
-            check("... and leaves the job alone", await rd(0x3928, 6) == before)
-            await set_job(x, y, (jc - 8) & 255, 0x40)
+            check("... and leaves the job alone", await rd(0x3928, 7) == before)
+            await set_job(x, y, (jc - 8) & 255, 0x40, 3, 5)
+            await c("memory_write", {"address": 0x38F3, "data": "0A"})
             check("a job out of time: the failure screen, then back", await call_hook("failed"))
-            check("... and the job is cleared", await rd(0x3928, 6) == bytes(6))
+            check("... and the job is cleared", await rd(0x3928, 7) == bytes(7))
+            check("... and its 5 t are free again (10 -> 15)", (await rd(0x38F3, 1))[0] == 15, str((await rd(0x38F3, 1))[0]))
             hx, hy = (await rd(0x3910, 1))[0], (await rd(0x390E, 1))[0]
             await c("memory_write", {"address": 0x3910, "data": "%02X" % x})
             await c("memory_write", {"address": 0x390E, "data": "%02X" % y})
             for used, m_ in ((3, 3), (4, 3), (6, 3), (8, 3)):         # in the fewest jumps +25%, one slower the plain pay, then -25% per jump, at least a quarter
                 await c("memory_write", {"address": 0x3910, "data": "%02X" % x})
                 await c("memory_write", {"address": 0x390E, "data": "%02X" % y})
-                await set_job(x, y, (jc - used) & 255, 0x40 | 0x80, m_)
+                await set_job(x, y, (jc - used) & 255, 0x40 | 0x80, m_, 5)
+                await c("memory_write", {"address": 0x38F3, "data": "11" if used == 3 else "0A"})      # 17 + 5 is more than the 20 t hold: clamped
                 cash0 = await rd(0x38DD, 4)
                 check(f"a job at its destination after {used} jumps (m = {m_}): the payment screen, then back", await call_hook("delivered"))
                 cash1 = await rd(0x38DD, 4)
                 q = sc.delivery_q(used, m_)
                 check(f"... the pay is 64 x 25 x {q} tenths", tenths(cash1) - tenths(cash0) == 64 * 25 * q, f"{tenths(cash0)} -> {tenths(cash1)}")
-                check("... and the job is cleared", await rd(0x3928, 6) == bytes(6))
+                check("... and the job is cleared", await rd(0x3928, 7) == bytes(7))
+                want_free = 20 if used == 3 else 15
+                check(f"... and the tons are free again, never more than the hold ({want_free})", (await rd(0x38F3, 1))[0] == want_free, str((await rd(0x38F3, 1))[0]))
             check("nothing past &1A3F was written", await rd(0x1A40, 0x40) == tail_before)
             # the commander page in flight must not run overlay O: its copy would overwrite the parked block at &183D (a crash after the page was shown)
             await c("sna_load", {"path": SNA})

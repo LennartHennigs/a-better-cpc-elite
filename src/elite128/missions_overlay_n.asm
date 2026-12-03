@@ -89,10 +89,25 @@ jobPayDone:
     ld hl,txtCr
     call jobText
 jobClear:
+    ld a,(jobState+6)
+    ld hl,cargoFree
+    add a,(hl)
+    ld c,a
+    ld a,(bayFlag)
+    and a
+    ld a,0x14
+    jr z,jobCap
+    ld a,0x23
+jobCap:
+    cp c
+    jr c,jobCapStore
+    ld a,c
+jobCapStore:
+    ld (hl),a                           ; the job's tons are free again (never more than the hold: an escape pod resets the free tons)
     ld hl,jobState
     ld de,jobState+1
     ld (hl),0
-    ld bc,5
+    ld bc,6
     ldir
     jp mxActionsAtEndOfMessage          ; waits for a key, then back into the docking code
     INCLUDE "job_valid.inc"

@@ -173,8 +173,8 @@ jobNext:
 jobDone:
     pop hl
     ld (PresentPlanetX),hl
-    ld a,"L"
-    jp jobOverlay
+    ld a,"Q"
+    jp jobOverlay                       ; the price pass, which hands over to L
 jobIsW:                                 ; W on the commander page with a job: the galactic chart, cursor on the destination (as W on the job screen)
     ld a,(mxViewdirection)
     cp 0x0B

@@ -25,6 +25,15 @@ jobNameDone:
     call jobText
     ld a,0x09
     call printString
+    ld hl,txtCargo
+    call jobText
+    ld a,(jobState+6)
+    ld b,1
+    call jobNum
+    ld a,"T"
+    call printString
+    ld a,0x09
+    call printString
     ld a,(jumpCounter)
     ld hl,jobState+2
     sub (hl)
@@ -73,6 +82,7 @@ jobChart:                               ; W: the galactic chart, with the cursor
     INCLUDE "job_num.inc"
     INCLUDE "job_ly.inc"
 txtLY:      db " LY",0
+txtCargo:   db "CARGO ",0
 txtTo:      db "DELIVER TO ",0
 txtDist:    db 0x09,"DISTANCE ",0
 txtJumps:   db " JUMPS LEFT",0x09,0x09,0
