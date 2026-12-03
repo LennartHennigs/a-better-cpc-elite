@@ -1,7 +1,7 @@
     INCLUDE "config.inc"
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
-mxOverlayBase equ 0x183A   ; generated: label of largeaxx
+mxOverlayBase equ 0x183D   ; generated: label of largeaxx
 ddClipCont equ 0xFB6C   ; generated: label of common2x
 LAB_ram_51fb equ 0xD0FC   ; generated: label of common2x
 titleSpawn equ 0xFF85   ; generated: label of common2x
@@ -826,6 +826,10 @@ laserSfxTab:
     db 20, 14, 173, 0, 0x23         ; mining: period 173
     IFDEF SPECIAL_CARGO
 ; Special cargo (docs/_special_cargo_plan.md). LARGEAXX's buy prompt ends in loc_08E4 with the key that left it in A: M opens overlay J, every other key goes to the inventory as before.
+; Called first thing in the docked stub: overlay N pays or fails a job, or returns at once.
+jobDockHook:
+    ld a,"N"
+    jr jobOverlay
 jobKeyHook:
     cp "M"
     jp nz,Inventory

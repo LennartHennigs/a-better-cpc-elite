@@ -87,6 +87,7 @@ async def main():
             check("the menu has 2 to 9 lines", 2 <= cnt <= 9, str(cnt))
             print("lines (LY, legality, seed):", lines, flush=True)
             check("the menu equals the model", [(m["ly"], m["legal"]) for m in model_rows] == [(a, b) for a, b, _ in lines], str([(m["ly"], m["legal"]) for m in model_rows]))
+            tenths = lambda b: (b[0] | b[1] << 8) * 10000 + (b[2] | b[3] << 8)
             # accept line 3 (an illegal job in the default start state): fee, state bytes, legal status
             cash0 = await rd(0x38DD, 4)
             line = model_rows[2]
@@ -100,9 +101,62 @@ async def main():
             check("the job state is stored with its check byte", stt == want, f"{stt.hex()} want {want.hex()}")
             check("the check byte is valid", sc.job_valid(list(stt)))
             cash1 = await rd(0x38DD, 4)
-            tenths = lambda b: (b[0] | b[1] << 8) * 10000 + (b[2] | b[3] << 8)
             check("the fee was taken", tenths(cash0) - tenths(cash1) == line["fee"] * 10, f"{tenths(cash0)} -> {tenths(cash1)} fee {line['fee']}")
             check("the legal status rose by the legality", (await rd(0x38D6, 1))[0] == line["legal"], str((await rd(0x38D6, 1))[0]))
+
+            # the dock check (overlay N), called as the docked stub does: delivery, a job with time left, a job out of time
+            from_sym = {}
+            for ln in (ROOT / "work/elite128/c128.sym").read_text().splitlines():
+                m_ = re.match(r"(\w+): EQU 0x([0-9A-Fa-f]+)", ln)
+                if m_:
+                    from_sym[m_.group(1)] = int(m_.group(2), 16)
+            HOOK, TRAP = from_sym["jobDockHook"], 0x0000
+
+            async def to_wait():
+                bpw = (await c("breakpoint_add", {"address": 0x3E64, "kind": "pc"}))["id"]
+                await c("key_release", {"key": "3"})
+                rep = await c("run", {"max_us": 5_000_000, "timeout_s": 60})
+                await c("breakpoint_remove", {"breakpoint_id": bpw})
+                return rep
+
+            async def set_job(x, y, start, rb):
+                await c("memory_write", {"address": 0x3928, "data": bytes([x, y, start, rb, sc.check_byte(x, y, start, rb)]).hex()})
+
+            async def call_hook(press):
+                await to_wait()
+                saved = await c("registers_get")
+                sp = saved["sp"] - 2
+                await c("memory_write", {"address": sp, "data": "%02X %02X" % (TRAP & 255, TRAP >> 8)})
+                await c("registers_set", {"values": {"sp": sp, "pc": HOOK}})
+                bpt = (await c("breakpoint_add", {"address": TRAP, "kind": "pc"}))["id"]
+                if press:
+                    await c("run", {"max_us": 3_000_000, "timeout_s": 60})
+                    await c("screen_image", {"path": "output/specialcargo128_" + press + ".png"})
+                    await tap("space", 0.3)
+                rep = await c("run", {"max_us": 6_000_000, "timeout_s": 60})
+                await c("breakpoint_remove", {"breakpoint_id": bpt})
+                ok_ = isinstance(rep, dict) and rep.get("reason") == "breakpoint" and rep.get("pc") == "%04X" % TRAP
+                await c("registers_set", {"values": {k: saved[k] for k in ("af", "bc", "de", "hl", "ix", "iy", "sp", "pc") if k in saved}})
+                return ok_
+
+            jc = (await rd(0x38DA, 1))[0]
+            await tap("space", 0.3)
+            await set_job(x, y, (jc - 7) & 255, 0x40)
+            before = await rd(0x3928, 5)
+            check("a job with time left: the hook returns", await call_hook(None))
+            check("... and leaves the job alone", await rd(0x3928, 5) == before)
+            await set_job(x, y, (jc - 8) & 255, 0x40)
+            check("a job out of time: the failure screen, then back", await call_hook("failed"))
+            check("... and the job is cleared", await rd(0x3928, 5) == bytes(5))
+            hx, hy = (await rd(0x3910, 1))[0], (await rd(0x390E, 1))[0]
+            await c("memory_write", {"address": 0x3910, "data": "%02X" % x})
+            await c("memory_write", {"address": 0x390E, "data": "%02X" % y})
+            await set_job(x, y, (jc - 3) & 255, 0x40 | 0x80)
+            cash0 = await rd(0x38DD, 4)
+            check("a job at its destination: the payment screen, then back", await call_hook("delivered"))
+            cash1 = await rd(0x38DD, 4)
+            check("... the reward (64 x 5 Cr) is paid", tenths(cash1) - tenths(cash0) == 64 * 5 * 10, f"{tenths(cash0)} -> {tenths(cash1)}")
+            check("... and the job is cleared", await rd(0x3928, 5) == bytes(5))
             check("nothing past &1A3F was written", await rd(0x1A40, 0x40) == tail_before)
     print("ALL OK" if ok else "FAIL")
 

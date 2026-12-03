@@ -5,8 +5,9 @@ jobBegin:                               ; frame, view 14, colours, cursor, the t
     ld (mxViewdirection),a
     ld de,mxColorsMessage
     call mxSetColors
-    ld hl,0x0200
+    ld hl,0x0100
     ld (mxCharXY),hl
+    call placeCursor                    ; capital letter for the first word; moves to row 2
     ld hl,txtTitle
 jobText:                                ; HL = zero-terminated tokens
     ld a,(hl)

@@ -3,7 +3,8 @@
     DEFINE SELL_ALL                 ; the A key of the sell menu (sell_all.asm, resident in the stub like main's)
     ENDIF
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
-jobOverlay equ 0x1F45   ; generated: label of commonxx
+jobDockHook equ 0x1F3E   ; generated: label of commonxx
+jobOverlay equ 0x1F49   ; generated: label of commonxx
 CalculateDistance equ 0x6E2E   ; generated: label of commonxx
 PresentPlanetX equ 0x3934   ; generated: label of commonxx
 PresentPlanetY equ 0x3935   ; generated: label of commonxx
@@ -19,7 +20,7 @@ squared_distance_to_cursor equ 0x6E0A   ; generated: label of commonxx
 strTEMPNAME equ 0x3D41   ; generated: label of commonxx
 todoGenerateGalaxy equ 0x6F61   ; generated: label of commonxx
 waggleGalaxy4Times equ 0x6E00   ; generated: label of commonxx
-jobKeyHook equ 0x1F3E   ; generated: label of commonxx
+jobKeyHook equ 0x1F42   ; generated: label of commonxx
 tblLaserNumbers equ 0x8DB1   ; generated: label of commonxx
 ActionsAtEndOfMessage equ 0xC8A0   ; generated: label of common2x
 LAB_ram_442c equ 0xC32C   ; generated: label of common2x
@@ -978,10 +979,14 @@ BYTE_ram_0e31:
 saveGame:
     ld hl,0x38CB
     call InputFilename
+    IFDEF SPECIAL_CARGO
+    DS 11                           ; the saved sun position (&3928-&3930) holds the special cargo job now: keep it
+    ELSE
     ld hl,0x1C26
     ld de,0x3928
     ld bc,0x0009
     ldir
+    ENDIF
     call CryptRun1
     ld (Checksum1),a
     call getChecksum

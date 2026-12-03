@@ -5,6 +5,9 @@
     INCLUDE "missions_docked_defs.asm"
 
 missionsDockedEntry:                  ; = &1714, the fixed entry the docking code calls (after loadLARGEAXX, in place of chkMissions)
+    IFDEF SPECIAL_CARGO
+    call jobDockHook                  ; overlay N: pay or fail a special cargo job (commonxx.asm)
+    ENDIF
     ld hl,(mxTrCount)
     ld a,h
     or l
@@ -181,5 +184,8 @@ mxOverlayBase:                        ; the overlay file is loaded here
     ENDIF
     IFDEF OVL_M
     INCLUDE "missions_overlay_m.asm"
+    ENDIF
+    IFDEF OVL_N
+    INCLUDE "missions_overlay_n.asm"
     ENDIF
 mxOverlayEnd:

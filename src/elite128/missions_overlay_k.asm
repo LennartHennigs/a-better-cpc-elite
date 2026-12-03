@@ -9,27 +9,7 @@
     call jobBegin
     ld hl,txtTo
     call jobText
-    call todoGenerateGalaxy
-    ld d,0
-jobFindName:
-    ld a,(jobState)                     ; x and y are read again each round: the seed twist clobbers DE
-    ld hl,0x3D2B
-    cp (hl)
-    jr nz,jobNotThis
-    ld a,(jobState+1)
-    ld hl,0x3D29
-    cp (hl)
-    jr nz,jobNotThis
-    call name_planet
-    ld hl,strTEMPNAME
-    call jobText
-    jr jobNameDone
-jobNotThis:
-    push de
-    call waggleGalaxy4Times
-    pop de
-    dec d
-    jr nz,jobFindName
+    call jobPrintName
 jobNameDone:
     ld hl,txtDist
     call jobText
@@ -74,6 +54,7 @@ jobKind:
     jp Inventory
 
     INCLUDE "job_text.inc"
+    INCLUDE "job_name.inc"
     INCLUDE "job_num.inc"
     INCLUDE "job_ly.inc"
 txtLY:      db " LY",0
