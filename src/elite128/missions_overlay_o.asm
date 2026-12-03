@@ -5,10 +5,17 @@
     ld hl,txtJob
     call jobText
     call jobPrintName
+    ld a,(jobState+3)
+    add a,a
+    jr nc,jobLegalLine
+    ld hl,txtStar
+    call jobText                        ; an illegal job: " !" (the font draws * as !)
+jobLegalLine:
     call placeCursor                    ; the line's end, then the blank line
     jp placeCursor
     INCLUDE "job_text.inc"
     INCLUDE "job_name.inc"
     INCLUDE "job_valid.inc"
 txtJob:     db "JOB: ",0
+txtStar:    db " *",0
     ASSERT $ <= mxOverlayBase + 0x200
