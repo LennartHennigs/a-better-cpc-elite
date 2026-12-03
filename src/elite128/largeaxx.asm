@@ -7,7 +7,7 @@ execSelectedKeyFunctions equ 0x2ADB   ; generated: label of commonxx
 resetKeybuffers equ 0x2AD3   ; generated: label of commonxx
 transferDashboardFromScreenToBM equ 0x2AEF   ; generated: label of commonxx
 jobDockHook equ 0x1F3E   ; generated: label of commonxx
-jobOverlay equ 0x1F65   ; generated: label of commonxx
+jobOverlay equ 0x1F69   ; generated: label of commonxx
 CalculateDistance equ 0x6E2E   ; generated: label of commonxx
 PresentPlanetX equ 0x3934   ; generated: label of commonxx
 PresentPlanetY equ 0x3935   ; generated: label of commonxx

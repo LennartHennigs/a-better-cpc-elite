@@ -169,6 +169,16 @@ async def main():
                 check(f"... the pay is 64 x 25 x {q} tenths", tenths(cash1) - tenths(cash0) == 64 * 25 * q, f"{tenths(cash0)} -> {tenths(cash1)}")
                 check("... and the job is cleared", await rd(0x3928, 6) == bytes(6))
             check("nothing past &1A3F was written", await rd(0x1A40, 0x40) == tail_before)
+            # the commander page in flight must not run overlay O: its copy would overwrite the parked block at &183D (a crash after the page was shown)
+            await c("sna_load", {"path": SNA})
+            await c("run", {"max_us": 1_500_000, "timeout_s": 60})
+            await tap("1", 0.3)
+            await c("run", {"max_us": 8_000_000, "timeout_s": 60})
+            parked = await rd(0x183D, 0x200)
+            await tap("9", 1.2)
+            await c("run", {"max_us": 3_000_000, "timeout_s": 60})
+            check("the commander page is up in flight", (await rd(0x1C02, 1))[0] == 0x0B)
+            check("... and left the parked block at &183D alone", await rd(0x183D, 0x200) == parked)
     print("ALL OK" if ok else "FAIL")
 
 

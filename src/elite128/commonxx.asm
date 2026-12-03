@@ -132,6 +132,7 @@ todoOverheating equ 0xE71B   ; generated: label of common2x
 todoSunRadius equ 0xE691   ; generated: label of common2x
 todo_CleanScanCounter equ 0xE427   ; generated: label of common2x
 todo_SomethingwithDigits equ 0xC0C1   ; generated: label of common2x
+jobStatusGate equ 0xC9C1   ; generated: label of common2x
 todo_parseEdges equ 0xDC68   ; generated: label of common2x
 todo_stringpointer equ 0xC598   ; generated: label of common2x
 todoclearCounter equ 0xF27E   ; generated: label of common2x
@@ -829,6 +830,9 @@ laserSfxTab:
 ; Called first thing in the docked stub: overlay N pays or fails a job, or returns at once.
 jobDockHook:
     ld a,"N"
+    jr jobOverlay
+jobStatusHook:
+    ld a,"O"
     jr jobOverlay
 jobKeyHook:                             ; entered by jp from the per-frame key handler: its own first three lines, then docked and J (jobs) or W held -> overlay J (menu, job screen; W: the chart to the job on the commander page)
     ld a,(tunnelFlag2)
@@ -8312,8 +8316,8 @@ killNoSpace:
     and a                               ; carry clear: a plain number, no decimal point
     call todo_SomethingwithDigits
     IFDEF SPECIAL_CARGO
-    ld a,"O"
-    jp jobOverlay                       ; overlay O gives the rank the two new lines anotherPrintwithTokeninA gave it, with a special cargo job its line in between
+    call placeCursor                    ; the first of the two new lines anotherPrintwithTokeninA gave the rank
+    jp jobStatusGate                    ; common2x.asm: docked, overlay O adds the job line and the second new line; in flight only the second new line
     ELSE
     call placeCursor                    ; the two new lines anotherPrintwithTokeninA gave the rank
     jp placeCursor
