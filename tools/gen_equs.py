@@ -35,9 +35,13 @@ def labels_of(f):
 
 
 def assemble(f):
-    with tempfile.TemporaryDirectory() as tmp:
-        r = subprocess.run([SJ, *FLAGS[f], f"--raw={Path(tmp) / 'o.bin'}", str(d / f"{f}.asm")], capture_output=True, text=True)
-    return r.stdout + r.stderr
+    """output of sjasmplus for FILE; largeaxx once per special cargo overlay (J to N: they share label names, so not in one run), the outputs joined"""
+    out = ""
+    for extra in (["-DOVL_J", "-DOVL_K", "-DOVL_L", "-DOVL_M", "-DOVL_N"] if f == "largeaxx" else [None]):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = subprocess.run([SJ, *([extra] if extra else FLAGS[f]), f"--raw={Path(tmp) / 'o.bin'}", str(d / f"{f}.asm")], capture_output=True, text=True)
+        out += r.stdout + r.stderr
+    return out
 
 
 added_total = 0

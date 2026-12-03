@@ -48,10 +48,25 @@ jobJumps:
     ld hl,txtIllegal
 jobKind:
     call jobText
+    ld hl,txtHint
+    call jobText
     call mxWaitForKeypress
+    cp "W"
+    jr z,jobChart
     pop hl
     ld (PresentPlanetX),hl
     jp Inventory
+jobChart:                               ; W: the galactic chart, with the cursor left on the destination (what key 5 does: view 7 = entry 3 of the key table)
+    pop hl
+    ld a,(jobState)
+    ld (PresentPlanetX),a
+    ld a,(jobState+1)
+    ld (PresentPlanetY),a
+    ld c,7
+    call transferDashboardFromScreenToBM
+    sub 4
+    call execSelectedKeyFunctions
+    jp resetKeybuffers
 
     INCLUDE "job_text.inc"
     INCLUDE "job_name.inc"
@@ -61,6 +76,7 @@ txtLY:      db " LY",0
 txtTo:      db "DELIVER TO ",0
 txtDist:    db 0x09,"DISTANCE ",0
 txtJumps:   db " JUMPS LEFT",0x09,0x09,0
+txtHint:    db 0x09,0x09,"PRESS W FOR THE CHART",0
 txtLegal:   db "LEGAL JOB",0
 txtIllegal: db "ILLEGAL JOB",0
     ASSERT $ <= mxOverlayBase + 0x200

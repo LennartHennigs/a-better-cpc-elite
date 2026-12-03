@@ -3,6 +3,9 @@
     DEFINE SELL_ALL                 ; the A key of the sell menu (sell_all.asm, resident in the stub like main's)
     ENDIF
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
+execSelectedKeyFunctions equ 0x2ADB   ; generated: label of commonxx
+resetKeybuffers equ 0x2AD3   ; generated: label of commonxx
+transferDashboardFromScreenToBM equ 0x2AEF   ; generated: label of commonxx
 jobDockHook equ 0x1F3E   ; generated: label of commonxx
 jobOverlay equ 0x1F49   ; generated: label of commonxx
 CalculateDistance equ 0x6E2E   ; generated: label of commonxx

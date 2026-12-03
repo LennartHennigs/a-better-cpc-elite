@@ -139,6 +139,11 @@ async def main():
                 await c("registers_set", {"values": {k: saved[k] for k in ("af", "bc", "de", "hl", "ix", "iy", "sp", "pc") if k in saved}})
                 return ok_
 
+            await tap("w", 0.3)                                    # on the job screen: the galactic chart, cursor on the destination
+            await c("run", {"max_us": 3_000_000, "timeout_s": 60})
+            await c("screen_image", {"path": "output/specialcargo128_chart.png"})
+            check("W opens the galactic chart (view 7)", (await rd(0x1C02, 1))[0] == 7, str((await rd(0x1C02, 1))[0]))
+            check("... with the cursor on the destination", tuple(await rd(0x3934, 2)) == (x, y), (await rd(0x3934, 2)).hex())
             jc = (await rd(0x38DA, 1))[0]
             await tap("space", 0.3)
             await set_job(x, y, (jc - 7) & 255, 0x40)
