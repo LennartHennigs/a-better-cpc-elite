@@ -1,6 +1,6 @@
 # Special cargo jobs: build plan (64K and 128K)
 
-Written 2026-12-02. Background and Elite-A's own design: `docs/_elite_a_special_cargo.md` (read it first; section 9 has the menu decisions). This file is the work plan. **Status 2026-12-03: the 128K build is done (branch `special-cargo`, `CHANGELOG_128K.md`); the 64K build, German and French, and the other docs are open.** The overlay J of this plan became five overlays J to N in `&200` slots (the menu code alone was about 1,070 bytes), and the dock check is a 3-byte call in the stub that loads overlay N at every docking.
+Written 2026-12-02. Background and Elite-A's own design: `docs/_elite_a_special_cargo.md` (read it first; section 9 has the menu decisions). This file is the work plan. **Status 2026-12-03: the 128K build is done (branch `special-cargo`, `CHANGELOG_128K.md`); the 64K build is not planned (decision below, Phase 4); German and French do not exist (the 128K build is English only).** The overlay J of this plan became seven overlays J to O and Q in `&200` slots (the menu code alone was about 1,070 bytes), and the dock check is a 3-byte call in the stub that loads overlay N at every docking.
 
 ## Goal
 
@@ -162,11 +162,8 @@ Possible, but it costs more than the job is worth: (1) the block `&38CB-&3932` i
 4. Test `tools/tests/test_specialcargo128.py` in cpcxray: menu equals the Python model, accept deducts the fee, jumps left falls with `jumpCounter`, payout at the destination, failure after 8 jumps, illegal job lowers standing, state cleared on a load without a job. Add it to `run_all.py --emu128` and the tests README.
 *Gate: test passes, `check_src128.sh`, play it in RVM (user): menu, job screen, a delivery, a failure.*
 
-### Phase 4: 64K build
-1. Same overlay as `MISSIONJ.BIN` (new file in `tools/build_dsk.py` `FILES`, hidden attribute), loaded on the menu key; the dock check (jumps and destination compare, about 20 bytes) stays in the stub, the payout and failure screens in the overlay.
-2. Pay for the hooks (stub, `LARGEAXX` tail, `COMMONXX` status call) by the usual trades; `check_src.sh` rules for new slots; flight images untouched.
-3. Test `test_specialcargo64.py` (mission disk, from the docked snapshot).
-*Gate: `make test`, `make test-emu`, `tools/image_map.py` numbers recorded, save key check (`check_src.sh`, `test_disks.py`).*
+### Phase 4: 64K build (decided 2026-12-03: not built, the feature stays 128K only)
+Measured against the final 128K code. The 64K overlay slot is `&18A8-&1A3F` = 408 bytes, about 363 after the hooks, and a disk load takes about 2 s. The 128K overlays are J 428, K 381, L 429, M 337, N 382, O 251 and Q 312 bytes (512-byte slots): J, L, N and K do not fit, and one menu session is a chain J, Q, L (about 6 s before the menu appears), then M and K. The 64K stub has no free byte and the flight images leave 9 to 287 bytes; the per-frame `J` hook of the 128K build lives in resident glue and would also run in flight, where jumping into the parked block crashes, so only the Buy Cargo prompt key (the sub menu) is cheap. A cut-down version (menu, accept, payout and failure; no tons, hold errors, status and Inventory lines, job screen; pay from distance only) would need the menu split in two files and about 3 loads per session. The user agreed to leave it at 128K only. Nothing of the old 64K steps (a `MISSIONJ.BIN` file, `check_src.sh` slot rules, `test_specialcargo64.py`) was started.
 
 ### Phase 5: languages, docs, release
 - German and French: two strings plus the menu layout; skip unless the room is there (the 64K de and fr trees have no overlays today).
