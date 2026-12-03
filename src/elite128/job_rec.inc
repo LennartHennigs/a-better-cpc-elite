@@ -10,15 +10,3 @@ jobRecAddr:                             ; A = index -> HL = record address
     add hl,de
     pop de
     ret
-
-
-jobTabAddr:                             ; A = index -> HL = its 4-byte price table entry
-    push de
-    add a,a
-    add a,a
-    ld e,a
-    ld d,0
-    ld hl,jobTab
-    add hl,de
-    pop de
-    ret

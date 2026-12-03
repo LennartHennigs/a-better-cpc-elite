@@ -24,7 +24,7 @@ jobLine:
     call jobRecAddr
     inc hl
     inc hl
-    ld de,0x3D28
+    ld de,jobSeed
     ld bc,6
     ldir
     call name_planet
@@ -104,7 +104,7 @@ jobPrompt:                              ; the prompt line (row &15) and the free
     call jobText
     ld hl,0x161B                        ; the free hold at the bottom right: 10t
     ld (mxCharXY),hl
-    ld a,(cargoFree)
+    ld a,(cargoSpaceFree)
     ld b,2
     call jobNum
     call jobTon
@@ -120,6 +120,7 @@ jobPrompt:                              ; the prompt line (row &15) and the free
     INCLUDE "job_text.inc"
     INCLUDE "job_num.inc"
     INCLUDE "job_rec.inc"
+    INCLUDE "job_tab.inc"
 txtHead:    db 0x06,"   DEST.   DIST   FEE HOLD",0x08,0x09,0x09,0
 txtStar:    db " *",0
 txtFoot:    db 0x09,"           ILLEGAL CARGO - *",0   ; right-aligned: the mark lands in the column of the marks above (27)

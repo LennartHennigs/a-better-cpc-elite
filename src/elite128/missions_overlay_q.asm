@@ -39,5 +39,6 @@ jobQDone:
     ld a,"L"
     jp jobOverlay
     INCLUDE "job_rec.inc"
+    INCLUDE "job_tab.inc"
     INCLUDE "job_reward.inc"
     ASSERT $ <= mxOverlayBase + 0x200

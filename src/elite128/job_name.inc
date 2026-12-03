@@ -4,11 +4,11 @@ jobPrintName:
     ld d,0
 jobFindName:
     ld a,(jobState)                     ; x and y are read again each round: the seed twist clobbers DE
-    ld hl,0x3D2B
+    ld hl,jobSeed+3
     cp (hl)
     jr nz,jobNotThis
     ld a,(jobState+1)
-    ld hl,0x3D29
+    ld hl,jobSeed+1
     cp (hl)
     jr nz,jobNotThis
     call name_planet

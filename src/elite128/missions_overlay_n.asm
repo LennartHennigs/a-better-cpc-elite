@@ -26,7 +26,7 @@ jobDeliver:                             ; pay = reward byte x 10 Cr x q / 4: q =
     ld a,(jumpCounter)
     ld hl,jobState+2
     sub (hl)
-    ld hl,jobState+5
+    ld hl,jobJumps
     sub (hl)                            ; jumps used minus m
     ld b,5
     jr c,jobQ
@@ -61,20 +61,9 @@ jobQm:
     add hl,de                           ; x 25: tenths of a credit
     push hl
     ex de,hl
-    ld hl,(creditsLowWord)
-    add hl,de
-    ld de,10000
-    ld bc,(mxCredits)
-jobPayLoop:
-    and a
-    sbc hl,de
-    jr c,jobPayDone
-    inc bc
-    jr jobPayLoop
-jobPayDone:
-    add hl,de
-    ld (creditsLowWord),hl
-    ld (mxCredits),bc
+    call getMoney                       ; the stock cash routine: adds DE tenths, carries 10000 into the thousands once
+    ld de,0
+    call getMoney                       ; a pay of 20000 tenths or more with a high remainder carries twice
     call jobBegin
     ld hl,txtDelivered
     call jobText
@@ -89,11 +78,11 @@ jobPayDone:
     ld hl,txtCr
     call jobText
 jobClear:
-    ld a,(jobState+6)
-    ld hl,cargoFree
+    ld a,(jobTons)
+    ld hl,cargoSpaceFree
     add a,(hl)
     ld c,a
-    ld a,(bayFlag)
+    ld a,(largeCargoBay)
     and a
     ld a,0x14
     jr z,jobCap

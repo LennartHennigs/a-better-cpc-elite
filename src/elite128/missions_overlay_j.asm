@@ -59,9 +59,9 @@ jobTest:
     and 7
     inc a
     ld (jobSkip),a
-    ld a,(0x3D2B)                       ; x: high byte of seed word 1
+    ld a,(jobSeed+3)                    ; x: high byte of seed word 1
     ld b,a
-    ld a,(0x3D29)                       ; y: high byte of word 0
+    ld a,(jobSeed+1)                    ; y: high byte of word 0
     push de
     call squared_distance_to_cursor
     call CalculateDistance              ; HL = tenths of a light year
@@ -76,8 +76,8 @@ jobTest:
     ld b,a                              ; B = whole LY
     cp 3
     jp c,jobNext
-    ld a,(0x3D2B)                       ; legality from x, the high byte of word 2 and j
-    ld hl,0x3D2D
+    ld a,(jobSeed+3)                    ; legality from x, the high byte of word 2 and j
+    ld hl,jobSeed+5
     xor (hl)
     ld hl,jobJ
     xor (hl)
@@ -112,7 +112,7 @@ jobStore:                               ; insert (B, E, seed) behind the lines w
     ld (hl),e
     inc hl
     ex de,hl
-    ld hl,0x3D28
+    ld hl,jobSeed
     ld bc,6
     ldir
     ld a,(jobCnt)

@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""A special cargo job survives the disk menu's save and load (128K, docs/_special_cargo_plan.md): the five job bytes at &3928 are written into the file and read back, and the game's own
+"""A special cargo job survives the disk menu's save and load (128K, docs/_special_cargo_plan.md): the seven job bytes at &3928 are written into the file and read back, and the game's own
 default (a new game, or a file without a job) fails the check byte. Drives FileMenu as test_parked_save128.py does, on a writable copy of the disk.
 usage (from work/xray, absolute script path):  PATH=$HOME/.local/bin:$PATH <cpcxray python> -I /ABS/tools/tests/test_jobsave128.py        prints ALL OK
 """
 import asyncio
-import itertools
 import json
-import os
 import shutil
 import sys
 from pathlib import Path
@@ -16,9 +14,6 @@ import special_cargo_model as sc  # noqa: E402
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-MARK = int(sys.argv[1], 16) if len(sys.argv) > 1 else 0xAA
-LO, HI = 0xA600, 0xC000
-OUT = Path("output")
 DISK = "disk/jobsave128.dsk"
 
 

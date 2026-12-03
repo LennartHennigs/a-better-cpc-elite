@@ -21,25 +21,23 @@
     ex de,hl                            ; HL = the cost in tenths
     ld a,(jobT)
     ld b,a
-    ld a,(cargoFree)
+    ld a,(cargoSpaceFree)
     cp b
     jr nc,jobSpaceOk
     ld hl,txtNoSpace
     jp jobError
 jobSpaceOk:
-    push bc
-    call jobCharge                      ; takes BC when the borrow comes from the thousands
-    pop bc
+    ex de,hl
+    call tryPayForGood                  ; the stock cash routine: carry = not enough, nothing changed (keeps BC)
     jr nc,jobCashOk
     ld hl,txtNoCash
     jp jobError
 jobCashOk:
     ld a,(jobT)
     ld b,a
-    ld a,(cargoFree)
+    ld a,(cargoSpaceFree)
     sub b
-    ld (cargoFree),a                    ; the job's tons are not free any more
-jobPaid:
+    ld (cargoSpaceFree),a                    ; the job's tons are not free any more
     ld a,(jobSel)
     call jobRecAddr
     inc hl
@@ -82,15 +80,15 @@ jobLegalJob:
     inc hl
     ld (hl),a
     ld a,(jobM)
-    ld (jobState+5),a                   ; the jumps the tank needs: the speed bonus at delivery
+    ld (jobJumps),a                   ; the jumps the tank needs: the speed bonus at delivery
     ld a,(jobT)
-    ld (jobState+6),a                   ; the tons the job holds
+    ld (jobTons),a                   ; the tons the job holds
     ld a,"K"
     jp jobOverlay
     INCLUDE "job_text.inc"
     INCLUDE "job_num.inc"
     INCLUDE "job_rec.inc"
-    INCLUDE "job_charge.inc"
+    INCLUDE "job_tab.inc"
 jobError:                               ; HL = the message: on the line below the prompt, with the beep and the delay of the trade screens, then the prompt again
     push hl
     call clrLine0x16
@@ -102,7 +100,7 @@ jobError:                               ; HL = the message: on the line below th
     call jobText
     ld hl,0x161B
     ld (mxCharXY),hl
-    ld a,(cargoFree)
+    ld a,(cargoSpaceFree)
     ld b,2
     call jobNum
     call jobTon                         ; the free hold stays at the bottom right, as the cash does in the trade screens

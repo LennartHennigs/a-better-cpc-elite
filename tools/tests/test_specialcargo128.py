@@ -20,10 +20,9 @@ if not re.search(r"^\s*DEFINE SPECIAL_CARGO\b", (ROOT / "src/elite128/config.inc
     print("ALL OK (skipped: config.inc does not define SPECIAL_CARGO)")
     sys.exit(0)
 sys.path.insert(0, str(ROOT / "tools"))
-from symfile import assemble      # noqa: E402
+from symfile import assemble, read_sym      # noqa: E402
 import special_cargo_model as sc  # noqa: E402
 
-L, J_BYTES = None, None
 labels, raw = assemble(ROOT / "src/elite128/largeaxx.asm", ["-DOVL_J"])
 BASE, END = labels["mxOverlayBase"], labels["mxOverlayEnd"]
 J_BYTES = raw[BASE - 0x840:END - 0x840]
@@ -130,20 +129,16 @@ async def main():
             await tap("0", 0.3)                                    # Inventory: the job is the first item of the list
             await c("run", {"max_us": 1_500_000, "timeout_s": 60})
             await c("screen_image", {"path": "output/specialcargo128_inv.png"})
-            inv = " ".join((await c("screen_text"))["lines"]).upper()
-            check("the Inventory lists 'Cargo for <planet> <n>t'", "CARGO FOR" in inv and ("%dT" % line["tons"]) in inv.replace(" ", ""), inv.strip()[:120])
+            row = next((l.upper() for l in (await c("screen_text"))["lines"] if "CARGO" in l.upper()), "")
+            got = re.search(r"CARGO\s+(\d+)T", row)
+            check("the Inventory lists 'Cargo <n>t'", got is not None and int(got.group(1)) == line["tons"], row.strip())
             await tap("9", 0.3)
             await c("run", {"max_us": 1_500_000, "timeout_s": 60})
             st9 = " ".join((await c("screen_text"))["lines"]).upper()
             check("the commander page shows the job line", "JOB:" in st9, st9.strip()[:120])
 
             # the dock check (overlay N), called as the docked stub does: delivery, a job with time left, a job out of time
-            from_sym = {}
-            for ln in (ROOT / "work/elite128/c128.sym").read_text().splitlines():
-                m_ = re.match(r"(\w+): EQU 0x([0-9A-Fa-f]+)", ln)
-                if m_:
-                    from_sym[m_.group(1)] = int(m_.group(2), 16)
-            HOOK, TRAP = from_sym["jobDockHook"], 0x0000
+            HOOK, TRAP = read_sym(ROOT / "work/elite128/c128.sym", "jobDockHook")["jobDockHook"], 0x0000
 
             async def to_wait():
                 bpw = (await c("breakpoint_add", {"address": 0x3E64, "kind": "pc"}))["id"]
@@ -188,9 +183,6 @@ async def main():
             check("a job out of time: the failure screen, then back", await call_hook("failed"))
             check("... and the job is cleared", await rd(0x3928, 7) == bytes(7))
             check("... and its 5 t are free again (10 -> 15)", (await rd(0x38F3, 1))[0] == 15, str((await rd(0x38F3, 1))[0]))
-            hx, hy = (await rd(0x3910, 1))[0], (await rd(0x390E, 1))[0]
-            await c("memory_write", {"address": 0x3910, "data": "%02X" % x})
-            await c("memory_write", {"address": 0x390E, "data": "%02X" % y})
             for used, m_ in ((3, 3), (4, 3), (6, 3), (8, 3)):         # in the fewest jumps +25%, one slower the plain pay, then -25% per jump, at least a quarter
                 await c("memory_write", {"address": 0x3910, "data": "%02X" % x})
                 await c("memory_write", {"address": 0x390E, "data": "%02X" % y})
@@ -215,6 +207,10 @@ async def main():
             await c("run", {"max_us": 3_000_000, "timeout_s": 60})
             check("the commander page is up in flight", (await rd(0x1C02, 1))[0] == 0x0B)
             check("... and left the parked block at &183D alone", await rd(0x183D, 0x200) == parked)
+            await tap("0", 1.2)                                     # the Inventory goes through the same gate
+            await c("run", {"max_us": 3_000_000, "timeout_s": 60})
+            check("the Inventory is up in flight", (await rd(0x1C02, 1))[0] == 0x0C)
+            check("... and left the parked block alone too", await rd(0x183D, 0x200) == parked)
     print("ALL OK" if ok else "FAIL")
 
 

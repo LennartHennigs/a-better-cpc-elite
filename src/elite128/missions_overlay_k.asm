@@ -10,7 +10,6 @@
     ld hl,txtTo
     call jobText
     call jobPrintName
-jobNameDone:
     ld hl,txtDist
     call jobText
     ld a,(jobState+1)
@@ -27,7 +26,7 @@ jobNameDone:
     call printString
     ld hl,txtCargo
     call jobText
-    ld a,(jobState+6)
+    ld a,(jobTons)
     ld b,1
     call jobNum
     call jobTon
