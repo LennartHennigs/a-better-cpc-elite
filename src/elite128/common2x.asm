@@ -1709,7 +1709,11 @@ Inventory:
     call printStringFollowingByte
     db "k"
 LAB_ram_4a72:
+    IFDEF SPECIAL_CARGO
+    call jobStatusGate                  ; the same size as call placeCursor: docked, overlay O adds the job line to the list after the new line (in flight just the new line)
+    ELSE
     call placeCursor
+    ENDIF
     ld a,(Missionflag)
     bit 5,a
     jr z,LAB_ram_4a84

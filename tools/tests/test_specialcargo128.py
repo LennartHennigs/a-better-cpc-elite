@@ -126,6 +126,16 @@ async def main():
             check("the cost was taken", tenths(cash0) - tenths(cash1) == line["cost"], f"{tenths(cash0)} -> {tenths(cash1)} cost {line['cost']}")
             check("the jumps the tank needs and the tons are stored", tuple(await rd(0x392D, 2)) == (line["m"], line["tons"]), (await rd(0x392D, 2)).hex())
             check("the legal status rose by the legality", (await rd(0x38D6, 1))[0] == line["legal"], str((await rd(0x38D6, 1))[0]))
+            await tap("space", 0.3)                                # off the job screen
+            await tap("0", 0.3)                                    # Inventory: the job is the first item of the list
+            await c("run", {"max_us": 1_500_000, "timeout_s": 60})
+            await c("screen_image", {"path": "output/specialcargo128_inv.png"})
+            inv = " ".join((await c("screen_text"))["lines"]).upper()
+            check("the Inventory lists 'Cargo for <planet> <n>t'", "CARGO FOR" in inv and ("%dT" % line["tons"]) in inv.replace(" ", ""), inv.strip()[:120])
+            await tap("9", 0.3)
+            await c("run", {"max_us": 1_500_000, "timeout_s": 60})
+            st9 = " ".join((await c("screen_text"))["lines"]).upper()
+            check("the commander page shows the job line", "JOB:" in st9, st9.strip()[:120])
 
             # the dock check (overlay N), called as the docked stub does: delivery, a job with time left, a job out of time
             from_sym = {}
