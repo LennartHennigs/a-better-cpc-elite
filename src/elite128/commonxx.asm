@@ -2326,6 +2326,37 @@ circlecalcDetailsLeftSide:
     ld a,(CirclewheretoDrawFlag)
     and a
     jr nz,cdl3
+    IFDEF DIRECT_DRAW
+    jr cdl3                             ; unreachable: the draw flag is never 0 with the direct drawing (every path sets it to 1); the bitmap code of the stock routine (36 bytes) made room for cdlRange
+cdlRange:                               ; the end of cdl4 and cdl6 (a jp there, same 3 bytes as jr z,cdl2 / ret): the stock test is only equality with the cutoff line, which a disc that starts beyond the view
+    jr z,cdl2                           ; (a sun or planet bigger than the view) never meets: the scan went on past the last line into the gaps of the screen page, where resident code lives (the crash close to the
+    ld a,(Viewdirection)                ; sun). In the flight views the line must stay in 0 to 127 (as the right end does at cdr3); the charts keep the stock test
+    cp 4
+    ret nc
+    push hl
+    add hl,hl
+    add hl,hl
+    ld a,h
+    pop hl
+    rlca
+    rlca
+    rlca                                ; A = the line of the address in HL
+    cp 0x80
+    jr nc,cdl2
+    ret
+    IFDEF PARTICLE_EXPLOSION
+peAdd:                                  ; explode.asm: A = base +- B (carry in: subtract), carry out: left the 0-255 range (6 bytes of the free room here)
+    jr c,peSb
+    add a,b
+    ret
+peSb:
+    sub b
+    ret
+    ENDIF
+cdlRangeEnd:
+    ASSERT cdlRangeEnd - cdlRange <= 34, "cdlRange does not fit in the dead bitmap code of circlecalcDetailsLeftSide"
+    DS 34 - (cdlRangeEnd - cdlRange), 0     ; the stock block was 36 bytes: cdl2 and everything after it stays where it was
+    ELSE
     ld a,(circlevar7)
     and a
     jr nz,cdl1
@@ -2353,6 +2384,7 @@ cdl1:
     ld a,0xBF
     cp h
     ret nc
+    ENDIF
 cdl2:
     ld sp,(stack2)
     pop af
@@ -2380,8 +2412,12 @@ cdl4:
     ld a,(circleCutoffFromTop)
     cp h
     pop hl
+    IFDEF DIRECT_DRAW
+    jp cdlRange
+    ELSE
     jr z,cdl2
     ret
+    ENDIF
 cdl5:
     ld a,h
     add a,0x08
@@ -2402,8 +2438,12 @@ cdl6:
     ld a,(todoCircleParHeight)
     cp h
     pop hl
+    IFDEF DIRECT_DRAW
+    jp cdlRange
+    ELSE
     jr z,cdl2
     ret
+    ENDIF
 CirclewheretoDrawFlag:
     db 0x00
 circleCutoffFromTop:
