@@ -194,4 +194,7 @@ mxOverlayBase:                        ; the overlay file is loaded here
     IFDEF OVL_Q
     INCLUDE "missions_overlay_q.asm"
     ENDIF
+    IFDEF OVL_B
+    INCLUDE "missions_overlay_b.asm"
+    ENDIF
 mxOverlayEnd:
