@@ -1,4 +1,4 @@
-# Particle explosions: they belong to a view (plan, 2026-12-04, nothing built)
+# Particle explosions: they belong to a view (plan 2026-12-04; fix A built the same day, B open)
 
 Report (user): the dot clouds of a kill do not stay where they belong. Something that explodes in the front view shows its cloud in the rear view too, if you switch views fast enough (the cloud lives 13 frames, about 2 seconds at 5 to 6 frames a second).
 
@@ -30,3 +30,7 @@ The permanent block of bank 2 (`&A473-&A57F`) is full (`hullFillKeepIY` took the
 
 - Is the view tag (A) enough, or should the cloud also follow the world when you turn (B)?
 - In the rear view, should an explosion that happened in front be invisible (A) or shown where it really is, behind you (B: only if it is within the rear view)?
+
+## Status (2026-12-04)
+
+Fix A is built: `ix+10` = `PE_SIG` + the view; `peHold` accepts any view, `peDrawAll` draws a cloud only in the view it started in. Room: `peOff` now follows `peRnd` (falls through), `peAdd` lives in the free room of the disc code (`commonxx.asm`, behind `cdlRange`; 6 of its 12 free bytes left). The permanent block of bank 2 is full again; fix B (or anything else for the clouds) wants `explode.asm` moved to the flight-only block first. Test: `tools/tests/test_explodeview128.py`.
