@@ -6,11 +6,15 @@ This repo contains a disassembled, readable and commented version of the Amstrad
 
 I then used the source code to build two enhanced versions of *Elite*, with the goal of improving the Elite experience more than four decades after the game's release: a **64K build** that runs on any CPC and a **128K build** for the CPC 6128.
 
-The two major differences of the 128K version: it draws ships as filled polygons, not wireframes, as the Acorn Archimedes version (ArcElite) does (the shapes are my own, built from the CPC game's own ship data), and it adds courier jobs, cargo runs you take on at a station (J key) and deliver to another system for pay.
+The two major differences of the 128K version: it draws ships as filled polygons, not wireframes, as the Acorn Archimedes version (ArcElite) does (the shapes are my own, built from the CPC game's own ship data), and it adds courier jobs, cargo runs you take on at a station (J key) and deliver to another system for pay (isprired by Elite-A & Privateer44090).
 
 <p>
 <img src="docs/img/elite128-02.png" alt="128K build: a filled, dithered ship in the rear view" width="49%">
 <img src="docs/img/elite128-01.png" alt="128K build: a larger filled ship in the rear view" width="49%">
+</p>
+<p>
+<img src="docs/img/job01.png" alt="128K build: a filled, dithered ship in the rear view" width="49%">
+<img src="docs/img/job02.png" alt="128K build: a larger filled ship in the rear view" width="49%">
 </p>
 
 Both contain:
