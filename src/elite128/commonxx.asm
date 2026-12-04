@@ -8296,14 +8296,6 @@ titleNamePrint:
     inc hl
     jr titleNamePrint
 titleNameEnd:
-    xor a                           ; the arrows at both ends of the line (left and right change the ship; recoloured to pen 3 with the name below); the row stays 1
-    ld (charXY),a
-    ld a,0x7E                       ; the firmware's left and right arrows (codes 0xF2 and 0xF3), copied by copyCharset over the unused glyphs 0x7E and 0x7F
-    call printCharAtLocationXY
-    ld a,29
-    ld (charXY),a
-    ld a,0x7F
-    call printCharAtLocationXY
     IFDEF DIRECT_DRAW
     ld hl,0x4042                    ; text row 1, column 1 on the screen: 8 pixel lines, 0x800 bytes apart
     ELSE
@@ -8340,6 +8332,14 @@ titleNameBlue:
     add hl,de
     dec c
     jr nz,titleNameLine
+    xor a                           ; the arrows at both ends of the line (left and right change the ship; drawn after the recolouring, so in the colour of the prompt below); the row stays 1
+    ld (charXY),a
+    ld a,0x7E                       ; the firmware's left and right arrows (codes 0xF2 and 0xF3), copied by copyCharset over the unused glyphs 0x7E and 0x7F
+    call printCharAtLocationXY
+    ld a,29
+    ld (charXY),a
+    ld a,0x7F
+    call printCharAtLocationXY
     pop af
     ld (todoPrintFlag3948),a
     ld hl,flagWhichScreenToPrint    ; the next letter, 'Press', is a capital: the arrow drawn last (a non-letter) has set todoSomePrintFlag
