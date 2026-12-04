@@ -7,7 +7,7 @@
     jp blList                           ; entered from MarketBuyGoods: the numbered list; bmPrompt below is its quantity prompt
     ENDIF
 bmPrompt:
-    ld hl,buyQuantityofGood
+    ld hl,bmBuyDigit
     call getInputForFunctionHL
     ret nc                              ; a quantity was typed and bought
     cp "A"
@@ -54,61 +54,50 @@ bmDone:
     jp z,errorforNotEnoughCash
     ld (todo_storestringnumber),a
     jp buyQuantityofGood
+bmBuyDigit:                             ; the row handler of the quantity prompt: the stock buy, but a digit that cannot start a two-digit quantity finishes at once (no Return), as
+    call buyQuantityofGood              ; the equipment screen does: a second digit is possible only when 10 x the digit does not exceed the stock before this purchase
+    ret c                               ; an error: as before
+    ld a,(todo_storestringnumber)
+    ld b,a
+    add a,a
+    add a,a
+    add a,b
+    add a,a                             ; 10 x the digit (only the first digit matters: a two-digit quantity ends the prompt anyway)
+    ld c,a
+    ld a,(BYTE_ram_0a3b)                ; the stock before the purchase (snapshot_trade_state)
+    cp c
+    ret nc                              ; 10 x digit <= stock: wait for a second digit or Return
+    and a
+    pop hl                              ; no second digit possible: drop the return into getInputForFunctionHL, its caller gets no carry
+    ret
     IFDEF BUY_LIST
 ; The numbered buy list (BUY_LIST): MarketBuyGoods jumps here after its headline instead of walking the goods one prompt at a time. Every good in stock is a row with the number
-; at the right margin (column 28; the numbers count the rows, blMap says which good a number is). The prompt takes the number like the equipment screen does (2 to 9 at once, a 1 waits
+; at the right margin (the first column; row n is good n - 1, a good out of stock keeps its row with a dash and its number beeps when chosen). The prompt takes the number like the equipment screen does (2 to 9 at once, a 1 waits
 ; for a second digit or Return when there are ten rows or more: blDigit), then the quantity prompt of the chosen good (bmPrompt: digits, A = the most, 1 = ask again after an error). A purchase redraws the whole screen
 ; (jp MarketBuyGoods: the stock, the holds and the cash have changed), Return at the quantity goes back to the list, any other key at the number leaves for the Inventory.
 blList:
     call blHeader                       ; the stock headline is not printed (MarketBuyGoods skips it with BUY_LIST): this one has the columns moved
     ld hl,0x0400
-    ld (charXY),hl                      ; the first row: row 4 (the headline is on rows 1 and 2)
-    xor a
-    ld (blN),a                          ; rows so far (storedByteVariable is 0 from setPointerstoBeginofInventories)
+    ld (charXY),hl                      ; the first row: row 4 (the title is on row 1; the column headline is left out for now: the stock one has the stock's columns)
 blRow:
     ld hl,(SCREEN+0x2FF6)
     inc hl
-    ld (SCREEN+0x2FF6),hl               ; the hold pointer steps as in the stock loop
-    ld hl,(SCREEN+0x2FFA)
-    inc hl
-    ld a,(hl)
-    and a
-    jr nz,blShow
-    ld (SCREEN+0x2FFA),hl               ; no stock: no row; the stock and price pointers step as askBuyGood would have stepped them
-    ld hl,(SCREEN+0x2FF8)
-    inc hl
-    inc hl
-    ld (SCREEN+0x2FF8),hl
-    jr blNext
-blShow:
-    ld a,(blN)
-    ld e,a
-    ld d,0
-    ld hl,blMap
-    add hl,de
-    ld a,(storedByteVariable)
-    ld (hl),a                           ; map[row] = this good
-    inc e
-    ld a,e
-    ld (blN),a
+    ld (SCREEN+0x2FF6),hl               ; the hold pointer steps as in the stock loop (storedByteVariable is 0 from setPointerstoBeginofInventories)
     xor a
     call blCol
     ld a,2
     ld (numberOfDigits),a
-    ld a,(blN)
-    call printNumber                    ; the row number in the first column
+    ld a,(storedByteVariable)
+    inc a
+    call printNumber                    ; the row number in the first column: the good's number plus one, so a number stays the same good (empty rows stay, with a dash)
     ld a,3
     call blCol
     call blRowPrint                     ; name, unit, price, stock; the cursor goes to the next line
-blNext:
     ld hl,storedByteVariable
     inc (hl)
     ld a,(hl)
     cp 0x11
     jr c,blRow
-    ld a,(blN)
-    and a
-    jp z,Inventory                      ; nothing for sale
 blAsk:
     call clrLineCash                    ; the prompt line (the cash stays at its right)
     ld hl,blText
@@ -120,19 +109,18 @@ blAsk:
     call getInputForFunctionHL
     jp c,Inventory                      ; Return, Esc or another key: leave
     ld a,(todo_storestringnumber)
-    ld b,a
-    ld a,(blN)
-    cp b
-    jr c,blAsk                          ; no such row
-    ld a,b
+    cp 0x12
+    jr nc,blAsk                         ; no such row
     dec a
-    ld e,a
+    ld e,a                              ; E = the good (the number was 1 to 17)
     ld d,0
-    ld hl,blMap
+    ld hl,0x3915
     add hl,de
-    ld a,(hl)                           ; the good
+    ld a,(hl)
+    and a
+    jr z,blEmpty                        ; nothing of it for sale
+    ld a,e
     ld (storedByteVariable),a
-    ld e,a
     ld hl,0x38E2
     add hl,de
     ld (SCREEN+0x2FF6),hl               ; hold, stock and price pointers of that good (the stock loop leaves them there after its increments)
@@ -153,14 +141,13 @@ blQty:
 blBought:
     call printWithTokens03n07           ; the message and the pause of the stock loop
     jp MarketBuyGoods
-blDigit:                                ; the row handler after a digit (as eqDigitHandler): a digit of 2 or more finishes at once; a 1 waits for a second digit or Return only when
-    ld a,(todo_storestringnumber)       ; there are ten rows or more (else no row 10 to 19 exists and the 1 is the whole number)
+blEmpty:
+    call sfxForKeyInput                 ; just a beep, then the prompt again
+    jr blAsk
+blDigit:                                ; the row handler after a digit (as eqDigitHandler): a 1 waits for a second digit or Return (rows 10 to 17), any other digit finishes at once
+    ld a,(todo_storestringnumber)
     cp 1
-    jr nz,blFin
-    ld a,(blN)
-    cp 10
-    ret nc                              ; no carry: wait for the second digit
-blFin:
+    ret z                               ; no carry: wait for the second digit
     and a
     pop hl                              ; drop the return into getInputForFunctionHL: its caller gets no carry
     ret
@@ -195,6 +182,12 @@ blRowPrint:                             ; askBuyGood with the columns moved righ
     ld hl,(SCREEN+0x2FFA)
     inc hl
     ld (SCREEN+0x2FFA),hl
+    ld a,(hl)
+    and a
+    jr nz,blStock
+    ld a,"-"
+    jp CallprintString                  ; no stock: a dash, which ends the line itself (askBuyGood does the same and the market screen shows no blank lines)
+blStock:
     ld a,2
     ld (numberOfDigits),a
     ld a,(hl)
@@ -207,26 +200,36 @@ blHl:
     ld a,(hl)
     inc hl
     and a
-    ret z
+    jr z,blHdrEnd
     ld d,a
     ld e,(hl)
     inc hl
     ex de,hl
     ld (charXY),hl                      ; H = row, L = column
     ex de,hl
-    ld a,1
-    ld (todoSomePrintFlag),a            ; a capital for the first letter (placeCursor does this; the cursor was set by hand)
-    call blPrint
+    call blPrintCaps
     inc hl
     jr blHl
+blHdrEnd:
+    xor a
+    ld (todoSomePrintFlag),a            ; the capital flag stays set after the last letter
+    ld a,0x08
+    jp printString                      ; token 8 ends the capitals of the title box style (the cargo job screens do the same after their title), so the rows print in regular case
 blHdr:
-    db 1,17,"UNIT",0
-    db 1,23,"QUANTITY",0
-    db 2,3,"PRODUCT",0
-    db 2,12,"UNIT",0
-    db 2,17,"PRICE",0
-    db 2,23,"FOR SALE",0
+    db 1,1,"BUY CARGO",0
     db 0
+blPrintCaps:                            ; the text at HL in capitals: the flag that asks for a capital is set before every letter (the printer lowercases letters after the first)
+    ld a,(hl)
+    and a
+    ret z
+    ld a,1
+    ld (todoSomePrintFlag),a
+    ld a,(hl)
+    push hl
+    call printString
+    pop hl
+    inc hl
+    jr blPrintCaps
 blPrint:                                ; the text at HL, zero terminated
     ld a,(hl)
     and a
@@ -238,8 +241,4 @@ blPrint:                                ; the text at HL, zero terminated
     jr blPrint
 blText:
     db "NUMBER",0
-blN:
-    db 0
-blMap:
-    ds 17
     ENDIF
