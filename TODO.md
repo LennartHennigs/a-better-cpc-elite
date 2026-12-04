@@ -23,6 +23,7 @@ Open work first, finished items at the bottom (section *Done*). `CLAUDE.md` keep
 
 ### Ideas (2026-12-01)
 
+- [ ] Idea: support joystick fire 2 (2026-12-04). Today both fire buttons only fire the laser: in `tblKeyboardMatrix2` (`commonxx.asm`) row 9 bits 4 and 5 map to the same flag, `keybFlags4` bit 0 (read from the English source, not tested). Idea 1: fire 2 arms and disarms the missile as a toggle. Idea 2: NES style, a button combo (fire 2 + up/down) to speed up or slow down. A one-button joystick must work as before; needs a build flag, and idea 2 needs new code (measure the flight room first).
 - [ ] A at a quantity prompt of the BUY menu buys the most of that entry (stock, hold space for goods counted in tonnes, cash; checked 2026-12-01, not built). The buy prompt is the code around `buyQuantityofGood` (`largeaxx.asm`); the sell menu already has A (sells the whole hold and leaves, `sell_all.asm`). Plan: hook the prompt call with a 3-byte `call` to a small routine that on key A does a dry run (`snapshot_trade_state`, call `tryPayForGood` with the row price up to min(stock, `&38F3` when the unit is tonnes) times, count the successes, `restore_trade_state`), puts the count in `todo_storestringnumber` and calls `buyQuantityofGood` (so the illegal-goods check and the errors stay); 0 units = the normal error path. About 30 to 40 bytes in the `LARGEAXX` tail (docked, so not flight space; the stub and the largest overlay have about 70 spare in 64K since 2026-12-01, 128K has room). Open: show the bought amount on the row, the trade sound, German and French, a test next to `tools/tests/test_sellall.py`.
 - [ ] To consider: a fast period wobble on the AY laser tone (alternate the period a few units each frame or each 1/150 s) to fake the C64's pulse width, which flips between two values every frame (`PULSEW` 2 and 6); listen to the result next to `docs/_ay_sound_table.md` (per-frame AY values for the C64 sounds, `tools/ay_sound_table.py`) before spending bytes on it.
 - [ ] Pause screen with a volume control (128K first; check the sound and music routines for a volume hook).
@@ -50,6 +51,13 @@ Open work first, finished items at the bottom (section *Done*). `CLAUDE.md` keep
   - [ ] 6. Tune the formulas (ram force `16 + 2 * speed`, the player's damage) in a model, then `test_ram128.py`.
   - [ ] 7. Build the 128K version (about 30 to 40 bytes; measure `glueFreeC` and the overlay room first), switch-off md5 proof.
   - [ ] 8. Play-test in RVM; then decide on 64K from the flight image bytes.
+
+- [ ] **Resident code room by moving cold code to bank 6** (128K, 2026-12-04, survey in `docs/_cold_code_survey.md`; named cold groups 3.8 KB, a realistic gain 1.5 to 2.5 KB):
+  - [ ] Widen the coverage with scenarios (dock, launch, jump and misjump, planet and sun in view, laser kill and ram, death, title) with `tools/cover128.py`.
+  - [ ] Classify the unnamed routines (about 10 KB of the never-run code) by caller.
+  - [ ] First module: title and boot code (871 bytes, title only), then the spawn commands; stub, bank 6 copy in `bankInit`, behaviour test, md5 of the other files.
+  - [ ] Then drop the bitmap build's dead `IFDEF DIRECT_DRAW` branches and let the layout settle (16 arms; costs the bitmap A/B comparison).
+  - [ ] Spike: one sjasmplus assembly with `DEVICE AMSTRADCPC6128` banks instead of the 354 generated `equ` lines (`gen_equs.py`, `sync_equs.py`).
 
 ### Missions
 
