@@ -189,7 +189,7 @@ The notes live in `docs/`, one file per topic (`docs/_*.md`); the main ones:
 
 ## Credits and Sources
 
-*Elite* is by David Braben and Ian Bell; the CPC version is the Firebird port. Mark Moxon's annotated BBC Micro, C64 and NES sources (elite.bbcelite.com) and Andy McFadden's Apple II disassembly were read for behavior only; the Z80 here is written fresh.
+*Elite* is by David Braben and Ian Bell; the CPC version is the Firebird port. Mark Moxon's annotated BBC Micro, C64 and NES sources ([elite.bbcelite.com](https://elite.bbcelite.com/), a great source for anyone who wants to understand Elite) and Andy McFadden's Apple II disassembly were read for behavior only; the Z80 here is written fresh.
 The Atari ST source, the MSX and ZX Spectrum (SkoolKit) disassemblies, the *Elite Plus* decompilation work by rembish and the CPC reconstruction by Fessor were used as references. **Fessor** (CPCWiki, thread "Expanding Elite") disassembled the CPC game first: the Constrictor hull in `src/elite/missions_hull.asm` and the extra ship hulls in `src/elite/missions_ships.asm` (Gecko, Cobra Mk I, Worm, Moray, Mamba, Adder, Boa, Anaconda, Shuttle, Boulder) are his, and many routine and variable names, the ship layout and the symbol list come from his work. The rest of his source, beta disk and forum pages are not part of this repository (he asked that they not be redistributed); they are in his thread, linked in `docs/_references.md`.
 The courier jobs of the 128K build (J key) use the job generation idea from Elite-A (Angus Duggan's extended BBC version); the idea that a job's cargo takes room in your hold (and is refused when the hold is too small) is inspired by *Privateer*. The code and the rest of the design are written fresh.
 
