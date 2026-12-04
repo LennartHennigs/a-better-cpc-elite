@@ -56,7 +56,7 @@ Open work first, finished items at the bottom (section *Done*). `CLAUDE.md` keep
   - [ ] Then drop the bitmap build's dead `IFDEF DIRECT_DRAW` branches and let the layout settle (16 arms; costs the bitmap A/B comparison).
   - [ ] Spike: one sjasmplus assembly with `DEVICE AMSTRADCPC6128` banks instead of the 354 generated `equ` lines (`gen_equs.py`, `sync_equs.py`).
 
-- [ ] Buy list (128K, `BUY_LIST`): a column headline (PRODUCT, UNIT, PRICE, QUANTITY FOR SALE) in capitals for the numbered list; it was left out on 2026-12-04 because the stock headline token prints at the stock columns and the list's columns are moved right by 3; the overlay has about 12 bytes left, so a headline needs the title row or a second overlay slot. Also: play it in RVM.
+- [ ] Buy list (128K, `BUY_LIST`): a column headline (PRODUCT, UNIT, PRICE, QUANTITY FOR SALE) in capitals for the numbered list; it was left out on 2026-12-04 because the stock headline token prints at the stock columns and the list's columns are moved right by 3; the overlay has 89 bytes left, a headline table is about 60. Also: play it in RVM.
 
 ### Missions
 
