@@ -1,7 +1,7 @@
 ; Quantity overlay B (BUY_MAX, slot 6 of the overlay block, loaded by jobOverlay with A = "P"): the quantity prompt of the buy and the sell screen. bmCall (largeaxx.asm, in the place of
 ; printInputQuestionforQuantity) pushes the row handler in HL (buyQuantityofGood or sellQuantityofGood) and jumps here; the overlay prints the prompt and the bottom line, reads the quantity
 ; through getInputForFunctionHL as the stock code did and returns what that call returned (nc: done, carry: A = 1 ask again, 2 next good, another key leaves or, at the sell screen, A sells all).
-; The prompt line says only "Quantity?" (it used to name the good and its unit, which the row above shows already); on the line below, next to the cash, is the free hold: "23t - 761926.4".
+; The prompt line says only "Quantity?" (it used to name the good and its unit, which the row above shows already); on the line below, right aligned, the cash and the free hold: "761926.4 - 23t".
 ; The key Y at the prompt: at the buy screen it buys the most the stock, the free hold (goods counted in tonnes), the room for the held amount (at most 255) and the cash allow (a dry run of
 ; tryPayForGood between snapshot_trade_state and restore_trade_state, then buyQuantityofGood, which keeps the illegal goods check and the error messages); at the sell screen it sells all of the
 ; good the prompt is for (the key A there sells the whole hold, sell_all.asm).
@@ -68,7 +68,7 @@ bmDone:
     ld (todo_storestringnumber),a
     jp buyQuantityofGood
 
-bmBottom:                               ; the prompt "Quantity?" on row 21 and, on row 22 in front of the cash, the free hold ("23t - ")
+bmBottom:                               ; the prompt "Quantity?" on row 21 and, on row 22, the cash and the free hold ("761926.4 - 23t")
     call clrLine0x15
     ld a,1
     ld (todoSomePrintFlag),a
@@ -85,25 +85,39 @@ bmPr:
 bmPrEnd:
     ld a,"?"
     call CallprintString
-    ld hl,0x1610
+    call bmMoney
+    jp cashHome                         ; and the cursor to the start of the row for the typed quantity
+bmMoney:                                ; "12926.4 - 20t": the balance, a dash and the free hold in a field of 3 columns; the dash and the hold sit at fixed columns, the balance ends at column 23, in front of the dash
+    ld hl,0x160C
     ld (charXY),hl
-    ld a,2
+    call getMoneyinHLDE                 ; printed once at column 13 to find where it ends, once more shifted right to end at column 23 (the row is cleared in between)
+    ld a,23
+    ld hl,charXY
+    sub (hl)
+    jr z,bmDash
+    jr c,bmDash
+    push af
+    call clrLine0x16
+    pop af
+    add a,12
+    ld l,a
+    ld h,0x16
+    ld (charXY),hl
+    call getMoneyinHLDE
+bmDash:
+    ld hl,0x1618                        ; the dash at column 25
+    ld (charXY),hl
+    ld a,"-"
+    call CallprintString
+    ld hl,0x1619                        ; the free hold from column 26
+    ld (charXY),hl
+    ld a,3                              ; the free hold is at most 3 digits: a right aligned field of 3
     ld (numberOfDigits),a
     ld a,(cargoSpaceFree)
     call printNumber
     xor a
     ld (todoSomePrintFlag),a            ; the unit is a lowercase t after the number
     ld a,"T"
-    call printString
-    ld a," "
-    call printString
-    ld a,"-"
-    call CallprintString
-    ld a," "
-    call printString
-    ld hl,0x1616
-    ld (charXY),hl
-    call getMoneyinHLDE
-    jp cashHome                         ; the balance, then the cursor to the start of the row for the typed quantity
+    jp printString
 bmTxt:
     db "QUANTITY",0
