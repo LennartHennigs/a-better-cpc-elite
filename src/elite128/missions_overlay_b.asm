@@ -60,6 +60,9 @@ bmDone:
 ; for a second digit or Return when there are ten rows or more: blDigit), then the quantity prompt of the chosen good (bmPrompt: digits, A = the most, 1 = ask again after an error). A purchase redraws the whole screen
 ; (jp MarketBuyGoods: the stock, the holds and the cash have changed), Return at the quantity goes back to the list, any other key at the number leaves for the Inventory.
 blList:
+    call blHeader                       ; the stock headline is not printed (MarketBuyGoods skips it with BUY_LIST): this one has the columns moved
+    ld hl,0x0400
+    ld (charXY),hl                      ; the first row: row 4 (the headline is on rows 1 and 2)
     xor a
     ld (blN),a                          ; rows so far (storedByteVariable is 0 from setPointerstoBeginofInventories)
 blRow:
@@ -88,17 +91,15 @@ blShow:
     inc e
     ld a,e
     ld (blN),a
-    ld hl,(charXY)
-    push hl                             ; the start of the row
-    ld l,28
-    ld (charXY),hl
+    xor a
+    call blCol
     ld a,2
     ld (numberOfDigits),a
     ld a,(blN)
-    call printNumber                    ; the row number at the right margin
-    pop hl
-    ld (charXY),hl
-    call askBuyGood                     ; name, unit, price and stock; the cursor goes to the next line
+    call printNumber                    ; the row number in the first column
+    ld a,3
+    call blCol
+    call blRowPrint                     ; name, unit, price, stock; the cursor goes to the next line
 blNext:
     ld hl,storedByteVariable
     inc (hl)
@@ -163,6 +164,69 @@ blFin:
     and a
     pop hl                              ; drop the return into getInputForFunctionHL: its caller gets no carry
     ret
+blCol:                                  ; the cursor to column A of its row
+    ld hl,(charXY)
+    ld l,a
+    ld (charXY),hl
+    ret
+blRowPrint:                             ; askBuyGood with the columns moved right (the number takes the first three): the tab tokens of the stock row are fixed columns, a name of 12
+    ld a,(storedByteVariable)           ; letters would run into them
+    add a,0xD0
+    call printString
+    ld a,16
+    call blCol
+    call parseStoredToken               ; the unit
+    ld a,18
+    call blCol
+    ld hl,(SCREEN+0x2FF8)
+    inc hl
+    inc hl
+    ld (SCREEN+0x2FF8),hl
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
+    ex de,hl
+    scf
+    ld a,4
+    ld (numberOfDigits),a
+    call todo_SomethingwithDigits       ; the price
+    ld a,24
+    call blCol
+    ld hl,(SCREEN+0x2FFA)
+    inc hl
+    ld (SCREEN+0x2FFA),hl
+    ld a,2
+    ld (numberOfDigits),a
+    ld a,(hl)
+    call printNumber                    ; the stock and its unit
+    call parseStoredToken
+    jp placeCursor
+blHeader:                               ; the headline of the stock screen with the columns moved right (name 3, unit 16, price 18 (the field is five wide), stock 24: the names take up to column 14, the headline ends at column 30): table of row, column, text
+    ld hl,blHdr
+blHl:
+    ld a,(hl)
+    inc hl
+    and a
+    ret z
+    ld d,a
+    ld e,(hl)
+    inc hl
+    ex de,hl
+    ld (charXY),hl                      ; H = row, L = column
+    ex de,hl
+    ld a,1
+    ld (todoSomePrintFlag),a            ; a capital for the first letter (placeCursor does this; the cursor was set by hand)
+    call blPrint
+    inc hl
+    jr blHl
+blHdr:
+    db 1,17,"UNIT",0
+    db 1,23,"QUANTITY",0
+    db 2,3,"PRODUCT",0
+    db 2,12,"UNIT",0
+    db 2,17,"PRICE",0
+    db 2,23,"FOR SALE",0
+    db 0
 blPrint:                                ; the text at HL, zero terminated
     ld a,(hl)
     and a

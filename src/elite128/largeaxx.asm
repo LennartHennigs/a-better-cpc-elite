@@ -158,10 +158,14 @@ refuseBacktoInventory:
     jp Inventory
 MarketBuyGoods:
     call drawFrame
+    IFDEF BUY_LIST
+    DS 9,0                              ; the stock headline (the next three lines) is printed by overlay B with the columns moved: nine nops, the same bytes
+    ELSE
     call printFollowingTokenWithSpace
     db 0x10
     ld a,0xFF
     call CallprintString
+    ENDIF
     ld de,ColorsMarketBuyGoods
     call setColors
     call setPointerstoBeginofInventories
