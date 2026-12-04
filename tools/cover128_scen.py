@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Scenario coverage of the 128K build (cpcxray), merged into the covered.json of tools/cover128.py: launch from the docked snapshot, a forced kill (bit 4 of ix+32), a ram (a ship at z 0x10 to 0x30), the game over flag, todoMisJump and someHyperSpaceFunctions called, combat (planet and sun staged ahead, two Cobras, fire held, one very close for a ram), death (energy banks zeroed), EnterStation called, hyperspace key.
-usage (from work/xray, own python, absolute path): P=/abs/COVDIR scen.py [launch|combat|death|dock|jump|kill|ram|over|misjump ...]. Needs output/docked128.sna, output/flight128.sna, disk/elite128.dsk, COVDIR/covered.json (cover128.py) and work/elite128/c128.sym. The jump and death scenarios did not reach new code in the 2026-12-04 run (no target system, energy write ignored): see docs/_cold_code_survey.md. The address of EnterStation (&E61A) is from that build: look it up again.
+usage (from work/xray, own python, absolute path): P=/abs/COVDIR scen.py [launch|combat|death|dock|jump|kill|ram|over|misjump|disc ...]. Needs output/docked128.sna, output/flight128.sna, disk/elite128.dsk, COVDIR/covered.json (cover128.py) and work/elite128/c128.sym. The jump and death scenarios did not reach new code in the 2026-12-04 run (no target system, energy write ignored): see docs/_cold_code_survey.md. The address of EnterStation (&E61A) is from that build: look it up again.
 """
 import asyncio, json, os, re, sys
 from mcp import ClientSession, StdioServerParameters
@@ -135,5 +135,18 @@ async def main():
                     await c("trace_start",{"start":0,"end":0xFFFF,"path":S+"/cov.csv"})
                     await call(addr)
                     await c("trace_stop",{}); await merge(name)
+            if not only or "disc" in only:
+                await load("output/flight128.sna")
+                await stop_at_loop()
+                await c("breakpoint_add", {"address": TRAP, "kind": "pc"})
+                await c("trace_start",{"start":0,"end":0xFFFF,"path":S+"/cov.csv"})
+                for entry in ("todoDrawFilledCircle", "CircleEntrypoint1", "clearCircle"):
+                    for flags in range(16):
+                        for y in (0x20, 0x70, 0xFF):
+                            for x in (0x30, 0x90):
+                                for radius in (0x40, 0x69):
+                                    await c("memory_write", {"address": SYM["circleOffsetY"], "data": "%02X %02X %02X %02X" % (y, x, flags, radius)})
+                                    await call(SYM[entry])
+                await c("trace_stop",{}); await merge("discs")
             print("DONE", flush=True)
 asyncio.run(main())
