@@ -38,7 +38,6 @@ getRandomNumber equ 0xFA59   ; generated: label of common2x
 ColorsEquipShip equ 0xC472   ; generated: label of common2x
 ColorsFilemenu equ 0xC495   ; generated: label of common2x
 ColorsMarketBuyGoods equ 0xC468   ; generated: label of common2x
-ColorsMarketplace equ 0xC486   ; generated: label of common2x
 ColorsSellGoods equ 0xC46D   ; generated: label of common2x
 colorsSuperNovaMissionEnd equ 0xC929   ; generated: label of common2x
 colorsSuperNovaStart equ 0xC924   ; generated: label of common2x
@@ -159,7 +158,7 @@ refuseBacktoInventory:
     jp Inventory
 MarketBuyGoods:
     IFDEF BUY_LIST
-    call DrawFramedTitlebox             ; laid out like the market screen (key 8): the framed title box, its colours (same 3 bytes as drawFrame)
+    call DrawFramedTitlebox             ; laid out like the market screen (key 8): the framed title box (same 3 bytes as drawFrame)
     DS 9,0                              ; the stock headline (the next three lines) is printed by overlay B with the columns moved: nine nops, the same bytes
     ELSE
     call drawFrame
@@ -168,11 +167,7 @@ MarketBuyGoods:
     ld a,0xFF
     call CallprintString
     ENDIF
-    IFDEF BUY_LIST
-    ld de,ColorsMarketplace
-    ELSE
     ld de,ColorsMarketBuyGoods
-    ENDIF
     call setColors
     call setPointerstoBeginofInventories
     ld hl,0x3914

@@ -132,7 +132,11 @@ blQty:
     jr z,blQty                          ; an error message was shown: ask again
     jp MarketBuyGoods                   ; Return, Esc: back to the list
 blBought:
-    call printWithTokens03n07           ; the message and the pause of the stock loop
+    call printFollowingTokenWithSpace   ; the message of the stock loop (printWithTokens03n07: token 3, token 7, the pause): the control tokens below 32 are tabs, token 3 put the text in
+    db 0x02                             ; column 3, two blanks after the typed digit; column 2 leaves one
+    call printStringFollowingByte
+    db 0x07
+    call SUB_ram_09c4
     jp MarketBuyGoods
 blEmpty:
     call sfxForKeyInput                 ; just a beep, then the prompt again
