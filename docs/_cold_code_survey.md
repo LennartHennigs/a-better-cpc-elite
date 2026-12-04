@@ -26,6 +26,18 @@ Never-run code by named group (the rest, about 10 KB, sits in routines named `SU
 | explosions and effects (`peCloud`, `peDot`) | 297 | 1,336 |
 | trade and inventory screens (`askBuyGood`, `Inventory`, `MarketPrices`) | 243 | 568 |
 
+## After the scenarios (same day, )
+
+Launch from the docked snapshot, combat with planet and sun staged ahead (two Cobras, fire held, one almost on top of the player), death by zeroed energy banks,  called and 12 s of what follows, the hyperspace key. 12,400 distinct instructions now.
+
+| Region | Code bytes | Executed | Never ran |
+|---|---|---|---|
+| bank 0 core | 6,908 | 4,022 (58%) | 2,886 |
+| bank 2 | 6,185 | 3,074 (49%) | 3,111 |
+| bank 7 | 14,220 | 10,254 (72%) | 3,966 |
+
+Still not reached: the ram branch (), a laser kill (), the misjump and galactic jump (, : the  key without a selected system does nothing), the death sequence (zeroing the energy banks did not end the game: use the game over flag instead), docking proper, the title and boot code (, , : they need a boot from the disk, which a trace of 80 MB per 2 s makes impractical; they stay "title only" by reading the code), the file menu (, ) and the trade screens ().
+
 ## What this does and does not say
 
 - **Never ran in a random flight is not movable.** It includes branches of hot routines (`todoCollisionCheck`, `calculate_visibility`) and events the run never reached: no docking, no launch, no jump, no planet in view, no death. A routine can only move if every path through it is rare, and its callers must reach it by a far call that keeps the stack and the banks safe.

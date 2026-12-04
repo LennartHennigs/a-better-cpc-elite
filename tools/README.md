@@ -47,7 +47,7 @@ Helpers for building, checking and analysing the project. Each script has a head
 | `legend_zesarux.py` | run the unpacked Elite Legend in headless ZEsarUX (`scripts/install-zesarux.sh`), type keys, write `ram.bin` (128 KB), `screen.png` and `state.zsf`; `python3 -I tools/legend_zesarux.py DUMPDIR OUTDIR 2 5` reaches the carrier market |
 | `legend_unpack.py` | unpack the Elite Legend 128K TR-DOS disk (third party, `work/legend_trd/`) into `mem48.bin` and `bank0-7.bin` with a tiny interpreter for its LZ unpacker; `python3 -I tools/legend_unpack.py DISK.trd OUTDIR` |
 | `relabel.py`, `rename_labels.py`, `z80dis.py`, `lstparse.py` | fold `db` runs into instructions, rename labels in all trees, the Z80 decoder and listing parser |
-| `cover128.py`, `cover128_report.py` | byte coverage of the 128K build in flight (random keys, cpcxray traces per chunk), and the code bytes that never ran, per region (`docs/_cold_code_survey.md`) |
+| `cover128.py`, `cover128_scen.py`, `cover128_report.py` | byte coverage of the 128K build in flight (random keys, cpcxray traces per chunk), and the code bytes that never ran, per region (`docs/_cold_code_survey.md`) |
 | `deadcode.py`, `dbcode.py`, `db_ranges.py`, `dead_trace.py`, `exec_in_data.py`, `trace_unknowns.py`, `circle_sweep.py` | find dead or hidden code and unknown variables, statically and by running the game |
 
 ## Missions and ships

@@ -53,7 +53,7 @@ Open work first, finished items at the bottom (section *Done*). `CLAUDE.md` keep
   - [ ] 8. Play-test in RVM; then decide on 64K from the flight image bytes.
 
 - [ ] **Resident code room by moving cold code to bank 6** (128K, 2026-12-04, survey in `docs/_cold_code_survey.md`; named cold groups 3.8 KB, a realistic gain 1.5 to 2.5 KB):
-  - [ ] Widen the coverage with scenarios (dock, launch, jump and misjump, planet and sun in view, laser kill and ram, death, title) with `tools/cover128.py`.
+  - [ ] Widen the coverage further (2026-12-04: launch, combat and `EnterStation` done with `tools/cover128_scen.py`, bank 7 72% executed; open: a real kill and ram, game over, a jump with a selected system, the file menu and trade screens).
   - [ ] Classify the unnamed routines (about 10 KB of the never-run code) by caller.
   - [ ] First module: title and boot code (871 bytes, title only), then the spawn commands; stub, bank 6 copy in `bankInit`, behaviour test, md5 of the other files.
   - [ ] Then drop the bitmap build's dead `IFDEF DIRECT_DRAW` branches and let the layout settle (16 arms; costs the bitmap A/B comparison).
