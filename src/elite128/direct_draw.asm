@@ -226,7 +226,7 @@ transferDirectTail:
 ; The end of hullDraw (commonxx.asm) with the hull fill in bank 2: fillHullEntry (bank 6) has fetched the record (carry set: there is none, draw the wireframe) and installed the tables and the
 ; module when they were missing (fillFetch); the fill itself runs at DD_FILLMOD.
 hullDrawTail:
-    jp nc,DD_FILLMOD
+    jp nc,hullFillKeepIY
     jp todo_parseEdges
 
 ; The disc fillers (ce2func46.. upwards, ce2func53.. downwards: commonxx.asm) run B lines from the line in A and stopped at the bitmap's edge; in the screen layout a disc that reaches
