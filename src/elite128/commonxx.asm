@@ -8332,11 +8332,11 @@ titleNameBlue:
     add hl,de
     dec c
     jr nz,titleNameLine
-    xor a                           ; the arrows at both ends of the line (left and right change the ship; drawn after the recolouring, so in the colour of the prompt below); the row stays 1
+    ld a,1                          ; the arrows one column in from both ends of the line (left and right change the ship; drawn after the recolouring, so in the colour of the prompt below); the row stays 1
     ld (charXY),a
     ld a,0x7E                       ; the firmware's left and right arrows (codes 0xF2 and 0xF3), copied by copyCharset over the unused glyphs 0x7E and 0x7F
     call printCharAtLocationXY
-    ld a,29
+    ld a,28
     ld (charXY),a
     ld a,0x7F
     call printCharAtLocationXY
@@ -8366,9 +8366,6 @@ name:
     call fw
     jr discExit
     ENDM
-discExit:
-    ld sp,(discSP)
-    ret
     discTrampoline CAS_STOP_MOTOR, CAS_STOP_MOTOR_FW
     discTrampoline CAS_IN_OPEN, CAS_IN_OPEN_FW
     discTrampoline CAS_IN_CLOSE, CAS_IN_CLOSE_FW
@@ -8378,7 +8375,13 @@ discExit:
     discTrampoline CAS_OUT_CLOSE, CAS_OUT_CLOSE_FW
     discTrampoline CAS_OUT_ABANDON, CAS_OUT_ABANDON_FW
     discTrampoline CAS_OUT_DIRECT, CAS_OUT_DIRECT_FW
-    discTrampoline CAS_CATALOG, CAS_CATALOG_FW
+CAS_CATALOG:                            ; the last trampoline falls into discExit
+    ld (discSP),sp
+    ld sp,discStackTop
+    call CAS_CATALOG_FW
+discExit:
+    ld sp,(discSP)
+    ret
 ; Title key latch (getTitleKey, in the padding behind TITLE_NEXT): the title frames take about 250 ms and the loops sample pressedKey once per frame, so a short tap on Y / N
 ; / space fell between two samples. dbIsr (every interrupt) calls titleKeyIsr with A = the status flag; on the title (status 0) it keeps the last key seen in titleKeyLatch.
 titleKeyIsr:
