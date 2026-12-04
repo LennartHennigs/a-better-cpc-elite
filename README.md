@@ -6,7 +6,7 @@ This repo contains a disassembled, readable and commented version of the Amstrad
 
 I then used the source code to build two enhanced versions of *Elite*, with the goal of improving the Elite experience more than four decades after the game's release: a **64K build** that runs on any CPC and a **128K build** for the CPC 6128.
 
-The two major differences of the 128K version: it draws ships as filled polygons, not wireframes, as the Acorn Archimedes version (ArcElite) does (the shapes are my own, built from the CPC game's own ship data), and it adds courier jobs, cargo runs you take on at a station (J key) and deliver to another system for pay (isprired by Elite-A & Privateer44090).
+The two major differences of the 128K version: it draws ships as filled polygons, not wireframes, as the Acorn Archimedes version (ArcElite) does (the shapes are my own, built from the CPC game's own ship data), and it adds courier jobs, cargo runs you take on at a station (J key) and deliver to another system for pay (inspired by Elite-A & Privateer).
 
 <p>
 <img src="docs/img/elite128-02.png" alt="128K build: a filled, dithered ship in the rear view" width="49%">
@@ -38,7 +38,7 @@ Both contain:
 <img src="docs/img/laser02.png" alt="Military Laser Crosshair" width="49%">
 </p>
 
-The goal was a richer experience inside the existing game. It is deliberately not a rebuild like [Elite-A](https://elite.bbcelite.com/elite-a/), Angus Duggan's extended BBC version, which adds new mechanisms and components on top of the original. Here, I wanted to build the best 8-bit version possible.
+The goal was a richer experience inside the existing game. It is deliberately not a rebuild like Elite-A, which adds new mechanisms and components on top of the original. Here, I wanted to build the best 8-bit version possible.
 
 The challenge is the (RAM) space. The 64K build has to run on a stock 64 KB CPC 464, and Elite was already a tight game: the added code lives in a few hundred free bytes, in overlays loaded from disk and in bytes saved elsewhere. The CPC also has no hardware sprites, so everything is drawn in software. Its code is about the size of the Spectrum version it was ported from (roughly 29 KB), with more graphics data, and the whole game is well over twice the size of the 6502 BBC Micro version. The 128K build has more room, but code can only live in a few places, so it is tight too (`docs/_128k_version.md`).
 
