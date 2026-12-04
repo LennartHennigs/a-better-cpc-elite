@@ -22,6 +22,18 @@
     IFNDEF SPAWN_CARGO
     DEFINE SPAWN_CARGO
     ENDIF
+; Ramming a ship hurts it by the ram force and kills it only when its energy is gone (ramHit in commonxx.asm); the player's damage is half the hull size. Moving fuel scoops (the NES rule):
+; nothing is scooped at standstill (scoopMoving). Remove a define for the original rule. docs/_collision_plan.md.
+    IFNDEF RAM_DAMAGE
+    DEFINE RAM_DAMAGE
+    ENDIF
+    IFNDEF SCOOP_MOVING
+    DEFINE SCOOP_MOVING
+    ENDIF
+; The A key at the quantity prompt of the buy screen buys the most (overlay B in slot 6 of the overlay block, needs SPECIAL_CARGO for jobOverlay): missions_overlay_b.asm.
+    IFNDEF BUY_MAX
+    DEFINE BUY_MAX
+    ENDIF
 ; The title screen's ship viewer (commonxx.asm titleArrows/titleName, common2x.asm titleSpawn; tools/ship128.py VIEW makes the table):
 TITLE_SHIPS equ 29                  ; ships the title screen can show: the stock hulls, the Constrictor and the nine ship pack hulls (tools/ship128.py VIEW)
 titleViewTable equ 0x6B00           ; bank 6, with the records of the pack hulls (fill128_packs.bin): per ship 4 bytes: base type, flight image slot, wanted hull type (0xFF: any), distance

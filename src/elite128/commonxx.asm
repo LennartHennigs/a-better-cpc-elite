@@ -1162,7 +1162,38 @@ drawViewportFrame:
     nop
     nop
 glueFreeC:                              ; the old body, 37 bytes, free for resident code
+    IFDEF RAM_DAMAGE
+; Ramming a ship (RAM_DAMAGE, docs/_collision_plan.md): the call replaces the first lines of ApplyCollisionDamage (common2x.asm). IX = the other ship, IY = its blueprint.
+; B = the damage the player takes: half the hull size byte (blueprint +01; the shield code takes it off up to five times, so a Cobra costs about 200, like the BBC's 128 + energy / 2).
+; The other ship loses 15 + 2 * speed from its energy (ix+34) and dies only when that is not enough (Sidewinder 70, Python 150, Cobra 250: a full speed ram kills a Sidewinder, a Python takes
+; two); a survivor is thrown 256 units out along z (no contact next frame) and the player's speed drops to 1, as the BBC does for a bump. Returns NZ for a survivor, Z when the ship dies
+; (its energy is 0 then, the original lines go on with the kill bookkeeping). Energy exactly equal to the force leaves 0: the ship just disappears.
+ramHit:
+    ld a,(iy+1)
+    srl a
+    ld b,a
+    ld a,(movementspeed)
+    add a,a
+    add a,15
+    ld c,a
+    ld a,(ix+34)
+    sub c
+    jr c,ramHitKill
+    ld (ix+34),a
+    inc (ix+7)                          ; flags: NZ (a ship that far out is no contact anyway)
+    ld a,1
+    ld (movementspeed),a
+    ret
+ramHitKill:
+    xor a
+    ld (ix+34),a
+    ret
+ramHitEnd:
+    ASSERT ramHitEnd - glueFreeC <= 37, "ramHit does not fit in the old drawViewportFrame body"
+    DS 37 - (ramHitEnd - glueFreeC)
+    ELSE
     DS 37
+    ENDIF
     ELSE
     ld a,0xFF
     ld de,0xA002
@@ -8558,7 +8589,21 @@ hftFound:
     ld a,c
     or a
     ret
+    IFDEF SCOOP_MOVING
+; Moving fuel scoops (SCOOP_MOVING, from the NES): the call replaces `ld a,(fuel) / inc a` in ScoopFuel (common2x.asm), followed there by `ret z`: at standstill A = 0 and Z, so nothing is
+; scooped; otherwise A = the fuel plus one tenth of a light year, as before (10 bytes: the whole pad in front of the flight tail).
+scoopMoving:
+    ld a,(movementspeed)
+    and a
+    ret z
+    ld a,(fuel)
+    inc a
+    ret
+scoopMovingEnd:
+    ASSERT $ <= 0x9D9E, "the moving scoop does not fit in front of the flight tail"
+    ELSE
     ASSERT $ <= 0x9D9E, "the mission bank routines do not fit in front of the flight tail"
+    ENDIF
     DS 0x9D9E-$
 ; Free tail of COMMONXX (&9D9E-&9FFF, 610 bytes, flight time; the stack pushes at the top). Build with -DMISSIONS to add mission code
 ; (docs/_missions_built.md); without it these are 610 zero bytes and the file is byte-exact.

@@ -176,8 +176,17 @@ mbloopEntries:
     call bufferCharXY
 LAB_ram_08c0:
     call printInputQuestionforQuantity
+    IFDEF BUY_MAX
+    IFNDEF SPECIAL_CARGO
+    ASSERT 0, "BUY_MAX needs SPECIAL_CARGO: the overlay is loaded by jobOverlay"
+    ENDIF
+    ld a,"P"
+    call jobOverlay                     ; overlay B (slot 6): the prompt with the A key = buy the most (same 6 bytes as the two lines below)
+    nop
+    ELSE
     ld hl,buyQuantityofGood
     call getInputForFunctionHL
+    ENDIF
     jr nc,LAB_ram_08d5
     cp 0x01
     jr z,LAB_ram_08c0

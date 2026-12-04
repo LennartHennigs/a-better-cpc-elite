@@ -1,6 +1,8 @@
     INCLUDE "config.inc"
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page (the 128K layout); the block below runs in RAM bank 7 at &C000
+ramHit equ 0x2094   ; generated: label of commonxx
+scoopMoving equ 0x9D94   ; generated: label of commonxx
 laserSfx equ 0x1EF7   ; generated: label of commonxx
 sfxFunc5 equ 0x2E0A   ; generated: label of commonxx
 sfxRegFunc5 equ 0x2E02   ; generated: label of commonxx
@@ -1909,8 +1911,13 @@ ScoopFuel:
     ld a,(fuelScoops)
     and a
     ret z
+    IFDEF SCOOP_MOVING
+    call scoopMoving                    ; commonxx.asm: no scooping at standstill: Z and A = 0 (same 4 bytes as the two lines below)
+    ret z
+    ELSE
     ld a,(fuel)
     inc a
+    ENDIF
     call setFuel
     ld bc,0xA008
 gotoSetMsgInBC:
@@ -8062,9 +8069,16 @@ DamageMyFrontshield:
     ld (damageToFrontShield),a
     ret
 ApplyCollisionDamage:
+    IFDEF RAM_DAMAGE
+    call ramHit                         ; commonxx.asm: the other ship takes a ram force and may survive; B = the player's damage (same 7 bytes as the four lines below)
+    jr nz,SFXandDamageForCollision
+    nop
+    nop
+    ELSE
     ld b,(iy+1)
     xor a
     ld (ix+34),a
+    ENDIF
     bit 6,(ix+38)
     jr z,SFXandDamageForCollision
     ld a,(aspMissionState)

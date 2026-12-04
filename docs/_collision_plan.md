@@ -23,3 +23,7 @@ Goal: ramming a ship no longer always destroys it. The other ship takes damage f
 3. Build for the 128K build behind `RAM_DAMAGE` (about 30 to 40 bytes in `ApplyCollisionDamage`: measure the room in `glueFreeC` (37 bytes) or the overlay first, `docs/_memory_map_128k.md`).
 4. Play in RVM: bump a trader at crawl speed (a dent, both survive), ram a Sidewinder at full speed (dies), ram a Python (survives the first hit), station and docking unchanged.
 5. 64K: measure the flight images (`tools/image_map.py`), decide, document the decision either way.
+
+## Built (2026-12-04, 128K)
+
+`RAM_DAMAGE` (`ramHit` in `glueFreeC`, hook in `ApplyCollisionDamage`): force `15 + 2 * speed` off the other ship's energy, death only when that is not enough, a survivor thrown 256 units out along z, speed to 1, the player's damage half the size byte. The plan's facts 1 to 5 were not all established first: the contact branch (`todoCollisionCheck`) did not run in the coverage scenarios (`docs/_cold_code_survey.md`), the test calls `ApplyCollisionDamage` directly (`tools/tests/test_ramscoop128.py`), and the five-fold shield loop was not compared with the Spectrum code (it multiplies the half size by about five, so a Cobra costs about 200, close to the BBC's 128 + energy / 2). Open: a play test of real rams (a survivor must not overlap you again next frame: the z throw of 256 is meant to ensure that), the Spectrum check of the shield loop, whether a missile or a laser kill should drop the same way, 64K (no room in the flight images).
