@@ -56,7 +56,6 @@ Open work first, finished items at the bottom (section *Done*). `CLAUDE.md` keep
   - [ ] Then drop the bitmap build's dead `IFDEF DIRECT_DRAW` branches and let the layout settle (16 arms; costs the bitmap A/B comparison).
   - [ ] Spike: one sjasmplus assembly with `DEVICE AMSTRADCPC6128` banks instead of the 354 generated `equ` lines (`gen_equs.py`, `sync_equs.py`).
 
-- [ ] Buy list (128K, `BUY_LIST`): a column headline (PRODUCT, UNIT, PRICE, QUANTITY FOR SALE) in capitals for the numbered list; it was left out on 2026-12-04 because the stock headline token prints at the stock columns and the list's columns are moved right by 3; the overlay has 89 bytes left, a headline table is about 60. Also: play it in RVM.
 
 ### Missions
 
@@ -107,7 +106,7 @@ Open work first, finished items at the bottom (section *Done*). `CLAUDE.md` keep
 
 ## Done
 
-- [x] **The buy screen as a numbered list, A buys the most (2026-12-04, 128K, `BUY_LIST`, `BUY_MAX`, overlay B):** `docs/_my_changes.md` has no entry yet; `CHANGELOG_128K.md` does. 64K and German and French not planned (the docked overlay slots exist only in the 128K build). Open: RVM play, the affordable amount in front of the cash (next item in Ideas).
+- [x] **A buys the most at the quantity prompt of the buy screen (2026-12-04, 128K, `BUY_MAX`, overlay B):** `CHANGELOG_128K.md`. The numbered buy list (all goods in a list, pick a number) was built and removed the same day as too crowded; if it comes back, the notes are in the changelog entry and in the commits `ec78b55` to `b55550c` on `buy-ram-scoop`. 64K and German and French not planned. Open: RVM play, the affordable amount in front of the cash (Ideas).
 - [x] **Moving fuel scoops (2026-12-04, 128K, `SCOOP_MOVING`):** nothing is scooped at standstill (the NES rule); the BBC scales the amount with the speed (not done). 64K: `ScoopFuel` is in the full resident block, not planned.
 - [x] **Proportional ram damage (2026-12-04, 128K, `RAM_DAMAGE`):** see `docs/_collision_plan.md` ("Built") and the collision item above, which keeps the open questions (a real ram in play, the Spectrum shield loop).
 - [x] **Enemy laser from a random point (2026-12-03, 128K):** the direct-draw hull fill changed IY, so the ship draw read the gun vertex number from a wrong blueprint pointer and the laser started at a random vertex. `hullFillKeepIY` keeps IY (`explode.asm`, 8 bytes); `tools/tests/test_laservertex128.py`.

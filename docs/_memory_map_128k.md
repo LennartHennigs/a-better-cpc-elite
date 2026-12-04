@@ -48,7 +48,7 @@ Why it matters: (1) the resident glue has no byte left before the fixed mission 
 
 ## Overlay slots, ram damage, moving scoops (2026-12-04)
 
-- **Overlay block in bank 5 (`&4000-&4FFF`, slots of `&200`):** slot 6 now holds overlay B (the numbered buy list and the A key, `missions_overlay_b.asm`, 423 of 512 bytes, slot letter `P` for `jobOverlay`; the build script puts tag B in slot 6). Slots: J K L M N O at 0-5, B at 6, Q at 7.
+- **Overlay block in bank 5 (`&4000-&4FFF`, slots of `&200`):** slot 6 now holds overlay B (the A key at the quantity prompt of the buy screen, `missions_overlay_b.asm`, 79 of 512 bytes, slot letter `P` for `jobOverlay`; the build script puts tag B in slot 6). Slots: J K L M N O at 0-5, B at 6, Q at 7.
 - **Resident:** `ramHit` in `glueFreeC` (36 of 37 bytes, `RAM_DAMAGE`), `scoopMoving` in the pad in front of the flight tail (10 bytes, `SCOOP_MOVING`, the pad is full now), `spawnRockOrCargo` in `glueFreeB` (24 of 31). `MarketBuyGoods` and `ApplyCollisionDamage` / `ScoopFuel` have hooks of the same size as the lines they replaced.
 
 ## Special cargo (2026-12-03)
