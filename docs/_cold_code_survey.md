@@ -38,6 +38,18 @@ Launch from the docked snapshot, combat with planet and sun staged ahead (two Co
 
 Still not reached: the ram branch (), a laser kill (), the misjump and galactic jump (, : the  key without a selected system does nothing), the death sequence (zeroing the energy banks did not end the game: use the game over flag instead), docking proper, the title and boot code (, , : they need a boot from the disk, which a trace of 80 MB per 2 s makes impractical; they stay "title only" by reading the code), the file menu (, ) and the trade screens ().
 
+## After the scenarios (same day, `tools/cover128_scen.py`)
+
+Launch from the docked snapshot, combat with planet and sun staged ahead (two Cobras, fire held, one almost on top of the player), death by zeroed energy banks, `EnterStation` called and 12 s of what follows, the hyperspace key. 12,400 distinct instructions now.
+
+| Region | Code bytes | Executed | Never ran |
+|---|---|---|---|
+| bank 0 core | 6,908 | 4,022 (58%) | 2,886 |
+| bank 2 | 6,185 | 3,074 (49%) | 3,111 |
+| bank 7 | 14,220 | 10,254 (72%) | 3,966 |
+
+Still not reached: the ram branch (`todoCollisionCheck`), a laser kill (`todo_killedsomeone`), the misjump and galactic jump (`todoMisJump`, `contGalacticJump`: the `h` key without a selected system does nothing), the death sequence (zeroing the energy banks did not end the game: use the game over flag instead), docking proper, the title and boot code (`bankInitGo`, `Init_`, `setupNewGame`: they need a boot from the disk, which a trace of 80 MB per 2 s makes impractical; they stay "title only" by reading the code), the file menu (`listFilecatalog`, `InputString`) and the trade screens (`askBuyGood`).
+
 ## What this does and does not say
 
 - **Never ran in a random flight is not movable.** It includes branches of hot routines (`todoCollisionCheck`, `calculate_visibility`) and events the run never reached: no docking, no launch, no jump, no planet in view, no death. A routine can only move if every path through it is rare, and its callers must reach it by a far call that keeps the stack and the banks safe.
@@ -48,7 +60,7 @@ Still not reached: the ram branch (), a laser kill (), the misjump and galactic 
 
 ## Next steps
 
-1. Widen the coverage with scenarios: dock and launch, a jump and a misjump, a planet and the sun in view, combat with a laser kill and a ram, death and restart, the title screen and the viewer; merge the traces (`covered.json` accumulates).
+1. Widen the coverage further (done in part, see above): a kill and a ram that really happen (stage the ship in the crosshair with the laser aimed, or set bit 4 of `ix+32`), the game over flag, a jump with a selected system and fuel, the file menu and trade screens from `docked128.sna`.
 2. Classify the unnamed ("other") routines by caller: follow `call` targets from the event handlers (`DockingSequence`, `launchSequence`, `someHyperSpaceFunctions`, `titleSpawn`) with `tools/` call-graph helpers or the listing.
 3. Pick the first module: the title and boot code (871 bytes, runs only at the title) is the safest, then the spawn commands; for each: the entry stub, the bank 6 copy at boot (`bankInit`, like `spawnmod`), a test that the routine's behaviour is unchanged (md5 of the other three files, a behaviour test).
 4. Only then reorder what is left (see the earlier remark: the bitmap build's dead branches are the other lever).

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Scenario coverage of the 128K build (cpcxray), merged into the covered.json of tools/cover128.py: launch from the docked snapshot, combat (planet and sun staged ahead, two Cobras, fire held, one very close for a ram), death (energy banks zeroed), EnterStation called, hyperspace key.
-usage (from work/xray, own python, absolute path): P=/abs/COVDIR scen.py [launch|combat|death|dock|jump ...]. Needs output/docked128.sna, output/flight128.sna, disk/elite128.dsk, COVDIR/covered.json (cover128.py) and work/elite128/c128.sym. The jump and death scenarios did not reach new code in the 2026-12-04 run (no target system, energy write ignored): see docs/_cold_code_survey.md. Addresses of EnterStation (&E61A) are from that build: look them up again.
+usage (from work/xray, own python, absolute path): P=/abs/COVDIR scen.py [launch|combat|death|dock|jump ...]. Needs output/docked128.sna, output/flight128.sna, disk/elite128.dsk, COVDIR/covered.json (cover128.py) and work/elite128/c128.sym. The jump and death scenarios did not reach new code in the 2026-12-04 run (no target system, energy write ignored): see docs/_cold_code_survey.md. The address of EnterStation (&E61A) is from that build: look it up again.
 """
 import asyncio, json, os, re, sys
 from mcp import ClientSession, StdioServerParameters
