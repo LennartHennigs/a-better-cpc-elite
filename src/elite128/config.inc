@@ -17,6 +17,11 @@
     IFNDEF SPAWN_VARIANCE
     DEFINE SPAWN_VARIANCE
     ENDIF
+; Now and then a free-floating cargo canister or escape pod instead of an asteroid (spawnRockOrCargo in commonxx.asm: 1 in 16 asteroid spawns, one in eight of those a pod).
+; Remove the define for the original spawn rules.
+    IFNDEF SPAWN_CARGO
+    DEFINE SPAWN_CARGO
+    ENDIF
 ; The title screen's ship viewer (commonxx.asm titleArrows/titleName, common2x.asm titleSpawn; tools/ship128.py VIEW makes the table):
 TITLE_SHIPS equ 29                  ; ships the title screen can show: the stock hulls, the Constrictor and the nine ship pack hulls (tools/ship128.py VIEW)
 titleViewTable equ 0x6B00           ; bank 6, with the records of the pack hulls (fill128_packs.bin): per ship 4 bytes: base type, flight image slot, wanted hull type (0xFF: any), distance

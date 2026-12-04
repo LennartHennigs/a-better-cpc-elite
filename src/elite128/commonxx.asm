@@ -993,7 +993,28 @@ ClearBitmap:
     jp clearViewDirect                  ; direct_draw.asm: clears the view in the draw screen bank
     nop                                 ; (the 4 bytes of ld (clsSP),sp)
 glueFreeB:                              ; the old body, 31 bytes, free for resident code
+    IFDEF SPAWN_CARGO
+; Free-floating cargo (SPAWN_CARGO, docs/_ship_spawning.md): the asteroid branch of chkSpawnAsteroid calls this instead of `ld a,6 / call spawnShip`. 1 in 16 of the asteroid
+; spawns (13.7% of the rolls, so about 0.9% of them) becomes a drifting cargo canister (type 4), one in eight of those an escape pod (type 2); the rest stay asteroids (type 6).
+; The caller goes on as for a rock: no AI, spin, and spawnRock places it anywhere around the player on a course towards the player.
+spawnRockOrCargo:
+    call getRandomNumber
+    and 0x0F
+    ld a,0x06
+    jp nz,spawnShip
+    call getRandomNumber
+    and 0x07
+    ld a,0x04
+    jr nz,srocGo
+    ld a,0x02
+srocGo:
+    jp spawnShip
+spawnRockOrCargoEnd:
+    ASSERT spawnRockOrCargoEnd - glueFreeB <= 31, "the cargo spawn does not fit in the old ClearBitmap body"
+    DS 31 - (spawnRockOrCargoEnd - glueFreeB)
+    ELSE
     DS 31
+    ENDIF
     ELSE
     ld (clsSP),sp
     ld sp,0xC000
@@ -5918,8 +5939,14 @@ SPAWN_JUNK_WIDTH equ 35            ; the next 35 values make an asteroid, 13.7% 
     jr c,cmd0ChkSendHostileAfterUs
     call lookforFreeSlot
     ret nz
+    IFDEF SPAWN_CARGO
+    call spawnRockOrCargo               ; an asteroid, or now and then a canister or an escape pod (same size as the two stock lines)
+    nop
+    nop
+    ELSE
     ld a,0x06
     call spawnShip
+    ENDIF
     set 7,(ix+14)
     res 6,(ix+32)
     ld a,0xC0
