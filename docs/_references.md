@@ -24,6 +24,7 @@ Local clones live under `work/` (untracked).
 | TI-99/4A (MSX code) | https://github.com/Rasmus-M/elite-ti994a | `work/ext_msx/ti99`; has the mission state table |
 | Atari ST / Amiga | https://github.com/ataribaby42/elite-source-code-atarist (fork: https://github.com/pulchart/elite-source-code-atarist) | `work/ext_st/repo`; read `src_orig/` (missions: `src_orig/asm/missions.m68`), `src_atari/` is modified |
 | NES | https://github.com/markmoxon/nes-elite-beebasm | `work/ext_nes/repo` |
+| NES (annotated, Mark Moxon; the same game as the row above, not cloned here) | https://github.com/markmoxon/elite-source-code-nes | |
 | BBC cassette | https://github.com/markmoxon/cassette-elite-beebasm | |
 | C64 (Trumbles code: `TBRIEF`, `MVTRIBS`, `TRIBTA`, `TRIBMA`, `spritp`) | https://github.com/markmoxon/elite-source-code-commodore-64, https://elite.bbcelite.com/c64/ | Forks: https://github.com/ataribaby42/elite-source-code-commodore-64 (blocks buying a ship with Trumbles), full disassembly https://github.com/Kroc/elite-harmless |
 | Elite-A (Angus Duggan, BBC) | https://github.com/markmoxon/elite-a-source-code-bbc-micro | `work/ext_elitea/repo` (shallow clone, copyrighted, read-only); `1-source-files/main-sources/`, Angus's own files in `original-sources/` |
