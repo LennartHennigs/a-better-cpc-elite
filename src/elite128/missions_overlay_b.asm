@@ -3,6 +3,10 @@
 ; leaves the screen). The key A used to leave the screen; now it buys as many units as stock, free hold space (goods counted in tonnes), room for the held amount (at most 255) and cash allow:
 ; the limit is found first, then tryPayForGood is called per unit between snapshot_trade_state and restore_trade_state (a dry run), and the count goes through buyQuantityofGood, which keeps the
 ; illegal goods check and the error messages. Nothing fits: the error tokens of the stock buy (capacity, cash).
+    IFDEF BUY_LIST
+    jp blList                           ; entered from MarketBuyGoods: the numbered list; bmPrompt below is its quantity prompt
+    ENDIF
+bmPrompt:
     ld hl,buyQuantityofGood
     call getInputForFunctionHL
     ret nc                              ; a quantity was typed and bought
@@ -50,3 +54,128 @@ bmDone:
     jp z,errorforNotEnoughCash
     ld (todo_storestringnumber),a
     jp buyQuantityofGood
+    IFDEF BUY_LIST
+; The numbered buy list (BUY_LIST): MarketBuyGoods jumps here after its headline instead of walking the goods one prompt at a time. Every good in stock is a row with the number
+; at the right margin (column 28; the numbers count the rows, blMap says which good a number is). The prompt takes the number like the equipment screen does (2 to 9 at once, a 1 waits
+; for a second digit or Return when there are ten rows or more: blDigit), then the quantity prompt of the chosen good (bmPrompt: digits, A = the most, 1 = ask again after an error). A purchase redraws the whole screen
+; (jp MarketBuyGoods: the stock, the holds and the cash have changed), Return at the quantity goes back to the list, any other key at the number leaves for the Inventory.
+blList:
+    xor a
+    ld (blN),a                          ; rows so far (storedByteVariable is 0 from setPointerstoBeginofInventories)
+blRow:
+    ld hl,(SCREEN+0x2FF6)
+    inc hl
+    ld (SCREEN+0x2FF6),hl               ; the hold pointer steps as in the stock loop
+    ld hl,(SCREEN+0x2FFA)
+    inc hl
+    ld a,(hl)
+    and a
+    jr nz,blShow
+    ld (SCREEN+0x2FFA),hl               ; no stock: no row; the stock and price pointers step as askBuyGood would have stepped them
+    ld hl,(SCREEN+0x2FF8)
+    inc hl
+    inc hl
+    ld (SCREEN+0x2FF8),hl
+    jr blNext
+blShow:
+    ld a,(blN)
+    ld e,a
+    ld d,0
+    ld hl,blMap
+    add hl,de
+    ld a,(storedByteVariable)
+    ld (hl),a                           ; map[row] = this good
+    inc e
+    ld a,e
+    ld (blN),a
+    ld hl,(charXY)
+    push hl                             ; the start of the row
+    ld l,28
+    ld (charXY),hl
+    ld a,2
+    ld (numberOfDigits),a
+    ld a,(blN)
+    call printNumber                    ; the row number at the right margin
+    pop hl
+    ld (charXY),hl
+    call askBuyGood                     ; name, unit, price and stock; the cursor goes to the next line
+blNext:
+    ld hl,storedByteVariable
+    inc (hl)
+    ld a,(hl)
+    cp 0x11
+    jr c,blRow
+    ld a,(blN)
+    and a
+    jp z,Inventory                      ; nothing for sale
+blAsk:
+    call clrLineCash                    ; the prompt line (the cash stays at its right)
+    ld hl,blText
+    call blPrint
+    ld a,"?"
+    call CallprintString
+    call snapshot_trade_state           ; the second digit of a number runs restore_trade_state (it undoes the first digit's trade): with this snapshot it changes nothing
+    ld hl,blDigit
+    call getInputForFunctionHL
+    jp c,Inventory                      ; Return, Esc or another key: leave
+    ld a,(todo_storestringnumber)
+    ld b,a
+    ld a,(blN)
+    cp b
+    jr c,blAsk                          ; no such row
+    ld a,b
+    dec a
+    ld e,a
+    ld d,0
+    ld hl,blMap
+    add hl,de
+    ld a,(hl)                           ; the good
+    ld (storedByteVariable),a
+    ld e,a
+    ld hl,0x38E2
+    add hl,de
+    ld (SCREEN+0x2FF6),hl               ; hold, stock and price pointers of that good (the stock loop leaves them there after its increments)
+    ld hl,0x3915
+    add hl,de
+    ld (SCREEN+0x2FFA),hl
+    ld hl,0x3E2C
+    add hl,de
+    add hl,de
+    ld (SCREEN+0x2FF8),hl
+blQty:
+    call printInputQuestionforQuantity
+    call bmPrompt
+    jr nc,blBought
+    cp 0x01
+    jr z,blQty                          ; an error message was shown: ask again
+    jp MarketBuyGoods                   ; Return, Esc: back to the list
+blBought:
+    call printWithTokens03n07           ; the message and the pause of the stock loop
+    jp MarketBuyGoods
+blDigit:                                ; the row handler after a digit (as eqDigitHandler): a digit of 2 or more finishes at once; a 1 waits for a second digit or Return only when
+    ld a,(todo_storestringnumber)       ; there are ten rows or more (else no row 10 to 19 exists and the 1 is the whole number)
+    cp 1
+    jr nz,blFin
+    ld a,(blN)
+    cp 10
+    ret nc                              ; no carry: wait for the second digit
+blFin:
+    and a
+    pop hl                              ; drop the return into getInputForFunctionHL: its caller gets no carry
+    ret
+blPrint:                                ; the text at HL, zero terminated
+    ld a,(hl)
+    and a
+    ret z
+    push hl
+    call printString                    ; capital letters print as themselves (lowercase codes are text tokens): the text is in capitals, the game lowercases after the first letter
+    pop hl
+    inc hl
+    jr blPrint
+blText:
+    db "NUMBER",0
+blN:
+    db 0
+blMap:
+    ds 17
+    ENDIF

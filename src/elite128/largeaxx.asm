@@ -168,9 +168,16 @@ MarketBuyGoods:
     ld hl,0x3914
     ld (SCREEN+0x2FFA),hl
 mbloopEntries:
+    IFDEF BUY_LIST
+    ld a,"P"
+    jp jobOverlay                       ; overlay B: the numbered list (the loop below is dead code then; same 7 bytes as the three lines below)
+    nop
+    nop
+    ELSE
     ld hl,(SCREEN+0x2FF6)
     inc hl
     ld (SCREEN+0x2FF6),hl
+    ENDIF
     call askBuyGood
     jr c,LAB_ram_08db
     call bufferCharXY
