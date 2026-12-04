@@ -147,6 +147,7 @@ msgTargetLost equ 0x393A   ; generated: label of commonxx
 numberOfDigits equ 0x3947   ; generated: label of commonxx
 parseStoredToken equ 0x96CF   ; generated: label of commonxx
 placeCursor equ 0x3F0E   ; generated: label of commonxx
+jobStatusHook equ 0x1F42   ; generated: label of commonxx
 pointerUnitMarketPrice equ 0x3E2A   ; generated: label of commonxx
 populationCount equ 0x3D61   ; generated: label of commonxx
 posDataPlanet equ 0x1C2F   ; generated: label of commonxx
@@ -1708,7 +1709,11 @@ Inventory:
     call printStringFollowingByte
     db "k"
 LAB_ram_4a72:
+    IFDEF SPECIAL_CARGO
+    call jobStatusGate                  ; the same size as call placeCursor: docked, overlay O adds the job line to the list after the new line (in flight just the new line)
+    ELSE
     call placeCursor
+    ENDIF
     ld a,(Missionflag)
     bit 5,a
     jr z,LAB_ram_4a84
@@ -1762,7 +1767,15 @@ printViewPortLabel:
     cp 0x04
     jr c,LAB_ram_4acd
     jr viewLabelSkip                  ; stock clears the two cells at column 2 here (the view name); the screen was cleared already and the headlines start in column 2 now, so it would erase their first two letters
+    IFDEF SPECIAL_CARGO
+jobStatusGate:                        ; the commander page (killHook) in the padding of the stock clear: overlay O only while docked (in flight its copy would overwrite the parked block at &183D)
+    ld a,(todoUnknownStatusFlags)
+    and a
+    jp z,jobStatusHook
+    jp placeCursor
+    ELSE
     ds 10                             ; the stock clear, kept as padding: later labels keep their offsets
+    ENDIF
 viewLabelSkip:
     call SUB_ram_4aee
     ret

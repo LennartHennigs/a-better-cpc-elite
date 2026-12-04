@@ -1,6 +1,7 @@
     INCLUDE "config.inc"
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
+mxOverlayBase equ 0x183D   ; generated: label of largeaxx
 ddClipCont equ 0xFB6C   ; generated: label of common2x
 LAB_ram_51fb equ 0xD0FC   ; generated: label of common2x
 titleSpawn equ 0xFF85   ; generated: label of common2x
@@ -131,6 +132,7 @@ todoOverheating equ 0xE71B   ; generated: label of common2x
 todoSunRadius equ 0xE691   ; generated: label of common2x
 todo_CleanScanCounter equ 0xE427   ; generated: label of common2x
 todo_SomethingwithDigits equ 0xC0C1   ; generated: label of common2x
+jobStatusGate equ 0xC9C1   ; generated: label of common2x
 todo_parseEdges equ 0xDC68   ; generated: label of common2x
 todo_stringpointer equ 0xC598   ; generated: label of common2x
 todoclearCounter equ 0xF27E   ; generated: label of common2x
@@ -823,6 +825,49 @@ laserSfxTab:
     db 20, 14, 241, 0, 0x23         ; beam: the C64 pulse laser
     db 20, 14, 0x46, 1, 0x23        ; military: period 326
     db 20, 14, 173, 0, 0x23         ; mining: period 173
+    IFDEF SPECIAL_CARGO
+; Special cargo (docs/_special_cargo_plan.md): the J key of the docked screens (and W on the commander page) runs overlay J.
+; Called first thing in the docked stub: overlay N pays or fails a job, or returns at once.
+jobDockHook:
+    ld a,"N"
+    jr jobOverlay
+jobStatusHook:
+    ld a,"O"
+    jr jobOverlay
+jobKeyHook:                             ; entered by jp from the per-frame key handler: its own first three lines, then docked and J (jobs) or W held -> overlay J (menu, job screen; W: the chart to the job on the commander page)
+    ld a,(tunnelFlag2)
+    and a
+    ret nz
+    ld a,(todoUnknownStatusFlags)
+    and a
+    jp nz,jobKeyCont                    ; in flight
+    ld a,(dataFromPPI+5)
+    bit 5,a
+    jr z,jobKeyGo                       ; J (row 5, bit 5) is down
+    ld a,(dataFromPPI+7)
+    bit 3,a
+    jp nz,jobKeyCont                    ; W (row 7, bit 3) is not down either
+jobKeyGo:
+    ld a,"J"
+    call jobOverlay                     ; the screens end with jp Inventory, whose ret comes back here
+    jp resetKeybuffers                  ; and on to the caller of the key handler
+; A = "J".."Q": the overlay from RAM bank 5 (in front of INDICATO.BIN, slots of &200 from &4000) into the LARGEAXX tail, then run it. No stack use while bank 5 is mapped.
+jobOverlay:
+    sub "J"
+    add a,a
+    add a,0x40
+    ld h,a
+    ld l,0
+    ld de,mxOverlayBase
+    di
+    ld bc,0x7FC5
+    out (c),c
+    ld bc,0x200
+    ldir
+    mapMain
+    ei
+    jp mxOverlayBase
+    ENDIF
 laserSfxEnd:
     ASSERT laserSfxEnd <= glueFreeA + 176, "the laser sound routine does not fit in the old copy loop"
     DS 176 - (laserSfxEnd - glueFreeA)
@@ -2659,9 +2704,16 @@ scncls7:
     ret
 ; Per-frame view-key handler: reads the view keys (keybFlags3), switches view or departs from the station
 SUB_ram_2a70:
+    IFDEF SPECIAL_CARGO
+    jp jobKeyHook                   ; same 5 bytes as the three lines below (the save key hangs on the addresses after this): the hook does them, then the docked C key opens the special cargo screens
+    nop
+    nop
+jobKeyCont:
+    ELSE
     ld a,(tunnelFlag2)
     and a
     ret nz
+    ENDIF
     ld a,(keybFlags3)
     and 0x0F
     jr z,LAB_ram_2ab6
@@ -7833,7 +7885,11 @@ bankInitGo:
     ld bc,0x7FC5                        ; INDICATO (bank 5 window &5000) is read from the disk once, with the bank mapped: the firmware loads into it
     out (c),c
     call loadFile
+    IFDEF SPECIAL_CARGO
+    dw 0x4000                           ; the file starts with the special cargo overlays J and K (a 4 KB block), INDICATO follows at &5000 as before
+    ELSE
     dw 0x5000
+    ENDIF
     dw bankNameIndicator
     ld bc,0x7FC7                        ; the title music (MUSIQUEX.BIN, 4096 bytes assembled for the slot) over the flight-only slot of the code block in RAM bank 7, seen at &4000 with C7
     out (c),c
@@ -8286,8 +8342,13 @@ killNoSpace:
     ld hl,(killScore + 1)
     and a                               ; carry clear: a plain number, no decimal point
     call todo_SomethingwithDigits
+    IFDEF SPECIAL_CARGO
+    call placeCursor                    ; the first of the two new lines anotherPrintwithTokeninA gave the rank
+    jp jobStatusGate                    ; common2x.asm: docked, overlay O adds the job line and the second new line; in flight only the second new line
+    ELSE
     call placeCursor                    ; the two new lines anotherPrintwithTokeninA gave the rank
     jp placeCursor
+    ENDIF
 hullGlueEnd:
     ASSERT $ <= 0x9C80, "the filled-hull glue does not fit in front of the mission bank routines"
     DS 0x9C80-$
@@ -8319,7 +8380,7 @@ mxBankOverlayImpl:                      ; DE = destination (mxOverlayBase, a LAR
     di
     ld bc,0x7FC4
     out (c),c
-    ld bc,0x0240
+    ld bc,0x1A40 - mxOverlayBase        ; only up to &1A3F: the slot is &240 bytes, but the tail of LARGEAXX ends there and &1A40 on is COMMONXX (the entity variables)
     ldir
     mapMain
     ei

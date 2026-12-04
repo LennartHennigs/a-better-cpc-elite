@@ -27,6 +27,7 @@ Diary: `CHANGELOG_128K.md`. Open work, including what `main` did since the fork:
 | Disk | `elite64.dsk` (expanded): `ELITE64.BAS`, trainer, save tools | `build/elite128.dsk`: `RUN"ELITE128` (Firebird's `ELITE.BAS` renamed), `README.TXT`, `SHOWSHPS.BAS`, the trainer `RUN"TRAINER` (128K addresses, `tools/cheat128.py`), `EDITSAVE`, `LISTSAVE` and `CONVSAVE` |
 | Memory | 64 KB, about 610 free bytes in flight | 128 KB, about 27.5 KB free but only in banks 4-6 (data); resident code space is **0 + 13 + 15 bytes** (measured 2026-11-21 after the title music: the glue ends at `&9C7D`, the fixed mission table starts at `&9C80`; `docs/_memory_map_128k.md` has the table). New resident code goes into the overlay on `bankInit` (`lasersights128.asm`, 6 of its 248 bytes are free, the stage slot allows 256) or into a far-call module |
 | Build flags | `-DENHANCED -DMISSIONS -DTRAFFIC -DTITLESEL` per disk | one variant (`src/elite128/config.inc`): enhanced UI, missions, title ship selection, Firebird loader |
+| Courier jobs | none | **special cargo**: key `J` on the docked screens, a menu of jobs with cost and tons, hold space taken while a job is active, pay by distance, tons and speed, saved in the dead sun bytes; seven overlays in bank 5 (`SPECIAL_CARGO` in `config.inc`, `CHANGELOG_128K.md`); not in the 64K build (`docs/_special_cargo_plan.md` Phase 4) |
 | Machines | 464, 664, 6128 | 6128 only; a 464/664 shows "128K CPC REQUIRED" |
 | Languages | English, German, French | English only |
 

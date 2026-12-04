@@ -5,6 +5,7 @@ import tempfile
 from pathlib import Path
 
 SJASM = Path.home() / ".local/bin/sjasmplus"
+LARGEAXX_INCLUDES = ("missions_docked.asm", "sell_all.asm")      # files INCLUDEd by src/elite128/largeaxx.asm: their labels belong to largeaxx (gen_equs.py, sync_equs.py); the overlays are not listed (they have no cross-file users)
 COMMONXX_INCLUDES = ("gaps.asm", "missions_flight.asm", "direct_draw.asm", "explode.asm")      # files INCLUDEd by src/elite128/commonxx.asm: their labels belong to commonxx (gen_equs.py, sync_equs.py)
 
 

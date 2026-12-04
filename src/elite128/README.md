@@ -153,3 +153,7 @@ Compile switch `SPAWN_VARIANCE` (`config.inc`). `spawnShip` (resident glue) ends
 
 `direct_draw.asm` (assembled into COMMONXX at `&A000`), `direct_draw.inc` (its fixed addresses and the hull fill layout), `fillhull.asm` (the hull fill as a stand-alone image for `&B800`, built by `tools/check_src128.sh` into `work/elite128/fillmod.bin` and staged behind the spawn module by `tools/build_dsk128.py`) and `fillbody.inc` (the triangle fill, shared with `fill.asm`). The flight view is drawn straight into the draw screen bank; see `docs/_128k_speedup.md` "Direct drawing". Switch it off by commenting the define in `config.inc` (then every file is byte-identical to the bitmap build). Test: `tools/tests/test_direct128.py`.
 
+
+## Special cargo jobs (`SPECIAL_CARGO`)
+
+Courier jobs: key `J` on the docked screens. Files: `missions_overlay_[jklmnoq].asm` (J picks the lines from a seed walk, Q prices them, L draws the menu, M accepts, K the job screen, N the dock check and payment, O the commander page and Inventory lines), `job_*.inc` (shared routines and the scratch layout `job_defs.inc`), the hooks in `commonxx.asm` (`jobDockHook`, `jobStatusHook`, `jobKeyHook`, `jobOverlay`, `killHook`) and `common2x.asm` (`jobStatusGate`, the Inventory call), and `tools/special_cargo_model.py` (the Python model the tests compare against). Plan, formulas and the 64K decision: `docs/_special_cargo_plan.md`; layout: `docs/_memory_map_128k.md` "Special cargo"; diary: `CHANGELOG_128K.md`. Tests: `tools/tests/test_specialcargo128.py`, `test_jobsave128.py`.

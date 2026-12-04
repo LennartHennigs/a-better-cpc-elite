@@ -15,11 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from symfile import COMMONXX_INCLUDES  # noqa: E402
+from symfile import COMMONXX_INCLUDES, LARGEAXX_INCLUDES  # noqa: E402
 d = Path(sys.argv[1])
 write = "--write" in sys.argv
 check = "--check" in sys.argv
-FLAGS = {"commonxx": [], "largeaxx": [], "common2x": [], "musiquex": []}      # flags live in src/elite128/config.inc
+FLAGS = {"commonxx": [], "largeaxx": ["-DOVL_J"], "common2x": [], "musiquex": []}      # flags live in src/elite128/config.inc; largeaxx with overlay J, which uses many resident labels
 SJ = str(Path.home() / ".local/bin/sjasmplus")
 syms, owner = {}, {}
 with tempfile.TemporaryDirectory() as tmp:
@@ -39,11 +39,12 @@ with tempfile.TemporaryDirectory() as tmp:
             m = re.match(r"([A-Za-z_][A-Za-z0-9_]*):", line) or re.match(r"([A-Za-z_][A-Za-z0-9_]*)\s+equ\s+(?!0x)", line)
             if m:
                 owner.setdefault(m.group(1), f)
-    for inc in COMMONXX_INCLUDES:      # INCLUDEd by commonxx.asm: their labels belong to commonxx
-        for line in (d / inc).read_text().split("\n") if (d / inc).exists() else []:
-            m = re.match(r"([A-Za-z_][A-Za-z0-9_]*):", line)
-            if m:
-                owner.setdefault(m.group(1), "commonxx")
+    for owner_file, incs in (("commonxx", COMMONXX_INCLUDES), ("largeaxx", LARGEAXX_INCLUDES)):      # INCLUDEd files: their labels belong to the including file
+        for inc in incs:
+            for line in (d / inc).read_text().split("\n") if (d / inc).exists() else []:
+                m = re.match(r"([A-Za-z_][A-Za-z0-9_]*):", line)
+                if m:
+                    owner.setdefault(m.group(1), owner_file)
 changes = unresolved = 0
 for f in FLAGS:
     p = d / f"{f}.asm"

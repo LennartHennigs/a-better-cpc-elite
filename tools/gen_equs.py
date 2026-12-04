@@ -13,12 +13,12 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from symfile import COMMONXX_INCLUDES  # noqa: E402
+from symfile import COMMONXX_INCLUDES, LARGEAXX_INCLUDES  # noqa: E402
 
 d = Path(sys.argv[1])
 write = "--write" in sys.argv
-FLAGS = {"commonxx": [], "largeaxx": [], "common2x": [], "musiquex": []}      # flags live in src/elite128/config.inc
-FILES = {"commonxx": ["commonxx.asm", *COMMONXX_INCLUDES], "largeaxx": ["largeaxx.asm"], "common2x": ["common2x.asm"], "musiquex": ["musiquex.asm"]}
+FLAGS = {"commonxx": [], "largeaxx": ["-DOVL_J"], "common2x": [], "musiquex": []}      # flags live in src/elite128/config.inc; largeaxx with overlay J, which uses many resident labels
+FILES = {"commonxx": ["commonxx.asm", *COMMONXX_INCLUDES], "largeaxx": ["largeaxx.asm", *LARGEAXX_INCLUDES], "common2x": ["common2x.asm"], "musiquex": ["musiquex.asm"]}
 SJ = str(Path.home() / ".local/bin/sjasmplus")
 
 
@@ -35,9 +35,13 @@ def labels_of(f):
 
 
 def assemble(f):
-    with tempfile.TemporaryDirectory() as tmp:
-        r = subprocess.run([SJ, *FLAGS[f], f"--raw={Path(tmp) / 'o.bin'}", str(d / f"{f}.asm")], capture_output=True, text=True)
-    return r.stdout + r.stderr
+    """output of sjasmplus for FILE; largeaxx once per special cargo overlay (J to N: they share label names, so not in one run), the outputs joined"""
+    out = ""
+    for extra in (["-DOVL_J", "-DOVL_K", "-DOVL_L", "-DOVL_M", "-DOVL_N", "-DOVL_O", "-DOVL_Q"] if f == "largeaxx" else [None]):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = subprocess.run([SJ, *([extra] if extra else FLAGS[f]), f"--raw={Path(tmp) / 'o.bin'}", str(d / f"{f}.asm")], capture_output=True, text=True)
+        out += r.stdout + r.stderr
+    return out
 
 
 added_total = 0
