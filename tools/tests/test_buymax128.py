@@ -2,9 +2,9 @@
 """The A key at the quantity prompt of the buy screen buys the most (BUY_MAX, overlay B: src/elite128/missions_overlay_b.asm) on the 128K build, in cpcxray.
 
 Build first:  python3 -I tools/build_dsk128.py && cp build/elite128.dsk work/xray/disk/, and make output/docked128.sna with tools/tests/snap_docked128.py (the snapshot holds LARGEAXX).
-usage (from work/xray):  ~/.local/share/uv/tools/cpcxray/bin/python -I <this file> [disk/elite128.dsk [nolist]]
+usage (from work/xray):  ~/.local/share/uv/tools/cpcxray/bin/python -I <this file> [disk/elite128.dsk]
 
-Starts from output/docked128.sna, opens the buy screen (key 2; with the numbered list the key 1 then picks the first row) and presses A at the quantity prompt of Food (counted in tonnes). The price is the cash difference per unit.
+Starts from output/docked128.sna, opens the buy screen (key 2: the first good is Food, counted in tonnes) and presses A at its quantity prompt. The price is the cash difference per unit.
 Cases: rich with 20 t free -> min(stock, 20); stock 3 -> 3; poor -> as many as the cash pays (n * price <= cash < (n + 1) * price); no free hold -> nothing bought, cash unchanged.
 """
 import asyncio
@@ -15,7 +15,6 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 DISK = sys.argv[1] if len(sys.argv) > 1 else "disk/elite128.dsk"
-LIST = len(sys.argv) < 3 or sys.argv[2] != "nolist"      # the buy screen is the numbered list (BUY_LIST on); pass `nolist` for a build without it
 HOLD, CASH, SPACE, STOCK0 = 0x38E2, 0x38DD, 0x38F3, 0x3915      # the cash is two words, the high one first (&38DD, then &38DF); STOCK0: the stock of the first good (the pointer starts at &3914 and steps before it reads)
 # name: (cash, free hold, stock of the first good or None)
 CASES = {"rich_20t": (5_000_000, 20, None), "stock_3": (5_000_000, 20, 3), "poor": (60, 20, None), "no_space": (5_000_000, 0, None)}
@@ -38,11 +37,11 @@ async def main():
             async def rd(addr, n=1):
                 return bytes.fromhex((await c("memory_read", {"address": addr, "length": n}))["hex"])
 
-            async def tap(key, secs=0.5, after=0.6):
+            async def tap(key, secs=0.5):
                 await c("key_press", {"key": key})
                 await c("run", {"max_us": int(secs * 1e6), "timeout_s": 60})
                 await c("key_release", {"key": key})
-                await c("run", {"max_us": int(after * 1e6), "timeout_s": 60})
+                await c("run", {"max_us": 600_000, "timeout_s": 60})
 
             await c("disk_insert", {"drive": "A", "path": DISK})
             ok = True
@@ -55,9 +54,6 @@ async def main():
                     await c("memory_write", {"address": STOCK0, "data": "%02X" % stock})
                 stock0 = (await rd(STOCK0))[0]
                 await tap("2", 0.25)                        # the buy screen: the first prompt waits for a key (a key held longer is read as the first quantity digit)
-                if LIST:
-                    await tap("1", 0.08, 0.5)                   # BUY_LIST: the first row (Food) opens its quantity prompt (a 1 waits for a second digit when there are 10 rows or more: Return)
-                    await tap("enter", 0.08, 0.8)
                 await c("screen_image", {"path": f"output/buymax_{name}_menu.png"})
                 await c("key_press", {"key": "a"})
                 await c("run", {"max_us": 250_000, "timeout_s": 60})

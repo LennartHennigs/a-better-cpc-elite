@@ -157,32 +157,20 @@ refuseBacktoInventory:
     call longDelay
     jp Inventory
 MarketBuyGoods:
-    IFDEF BUY_LIST
-    call DrawFramedTitlebox             ; laid out like the market screen (key 8): the framed title box (same 3 bytes as drawFrame)
-    DS 9,0                              ; the stock headline (the next three lines) is printed by overlay B with the columns moved: nine nops, the same bytes
-    ELSE
     call drawFrame
     call printFollowingTokenWithSpace
     db 0x10
     ld a,0xFF
     call CallprintString
-    ENDIF
     ld de,ColorsMarketBuyGoods
     call setColors
     call setPointerstoBeginofInventories
     ld hl,0x3914
     ld (SCREEN+0x2FFA),hl
 mbloopEntries:
-    IFDEF BUY_LIST
-    ld a,"P"
-    jp jobOverlay                       ; overlay B: the numbered list (the loop below is dead code then; same 7 bytes as the three lines below)
-    nop
-    nop
-    ELSE
     ld hl,(SCREEN+0x2FF6)
     inc hl
     ld (SCREEN+0x2FF6),hl
-    ENDIF
     call askBuyGood
     jr c,LAB_ram_08db
     call bufferCharXY
