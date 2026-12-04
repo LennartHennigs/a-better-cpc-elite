@@ -86,6 +86,8 @@ bmPrEnd:
     ld a,"?"
     call CallprintString
     call bmMoney
+    ld a,1
+    ld (todoSomePrintFlag),a            ; the lowercase t above must not leave the next good's name in lowercase
     jp cashHome                         ; and the cursor to the start of the row for the typed quantity
 bmMoney:                                ; "12926.4 - 20t": the balance, a dash and the free hold in a field of 3 columns; the dash and the hold sit at fixed columns, the balance ends at column 23, in front of the dash
     ld hl,0x160C
