@@ -1,14 +1,30 @@
-; Buy overlay B (BUY_MAX, slot 6 of the overlay block, loaded by jobOverlay with A = "P"): the quantity prompt of the buy screen, with the A key = buy the most.
-; Called from MarketBuyGoods in place of `ld hl,buyQuantityofGood / call getInputForFunctionHL` and returns what that call returned (nc: bought, carry: A = 1 ask again, 2 next good, any other key
-; leaves the screen). The key A used to leave the screen; now it buys as many units as stock, free hold space (goods counted in tonnes), room for the held amount (at most 255) and cash allow:
-; the limit is found first, then tryPayForGood is called per unit between snapshot_trade_state and restore_trade_state (a dry run), and the count goes through buyQuantityofGood, which keeps the
-; illegal goods check and the error messages. Nothing fits: the error tokens of the stock buy (capacity, cash).
-    ld hl,buyQuantityofGood
+; Quantity overlay B (BUY_MAX, slot 6 of the overlay block, loaded by jobOverlay with A = "P"): the quantity prompt of the buy and the sell screen. bmCall (largeaxx.asm, in the place of
+; printInputQuestionforQuantity) pushes the row handler in HL (buyQuantityofGood or sellQuantityofGood) and jumps here; the overlay prints the prompt and the bottom line, reads the quantity
+; through getInputForFunctionHL as the stock code did and returns what that call returned (nc: done, carry: A = 1 ask again, 2 next good, another key leaves or, at the sell screen, A sells all).
+; The prompt line says only "Quantity?" (it used to name the good and its unit, which the row above shows already); on the line below, next to the cash, is the free hold: "23t - 761926.4".
+; The key Y at the prompt: at the buy screen it buys the most the stock, the free hold (goods counted in tonnes), the room for the held amount (at most 255) and the cash allow (a dry run of
+; tryPayForGood between snapshot_trade_state and restore_trade_state, then buyQuantityofGood, which keeps the illegal goods check and the error messages); at the sell screen it sells all of the
+; good the prompt is for (the key A there sells the whole hold, sell_all.asm).
+    pop hl                              ; the row handler
+    push hl
+    call bmBottom
+    pop hl
+    push hl
     call getInputForFunctionHL
-    ret nc                              ; a quantity was typed and bought
-    cp "A"
-    scf                                 ; the carry the other keys came back with (cp "A" clears it for a key above A: Esc and the letters would count as a purchase)
-    ret nz                              ; 1 = ask again, 2 = next good, other keys leave, as before
+    pop de                              ; DE = the row handler (the flags of the input stay)
+    ret nc                              ; a quantity was typed and bought or sold
+    cp "Y"
+    scf                                 ; the carry the other keys came back with (cp "Y" clears it for a key above Y: Esc and some letters would count as done)
+    ret nz                              ; 1 = ask again, 2 = next good, other keys leave (A at the sell screen: sell all), as before
+    ld hl,buyQuantityofGood
+    and a
+    sbc hl,de
+    jr z,bmBuyMax
+    ld hl,(SCREEN+0x2FF6)               ; the sell screen: all of this good
+    ld a,(hl)
+    ld (todo_storestringnumber),a
+    jp sellQuantityofGood
+bmBuyMax:
     call snapshot_trade_state           ; the error tokens restore the state: take the snapshot before any of them can run
     ld hl,(SCREEN+0x2FFA)
     ld c,(hl)                           ; C = the limit so far: the stock
@@ -51,3 +67,43 @@ bmDone:
     jp z,errorforNotEnoughCash
     ld (todo_storestringnumber),a
     jp buyQuantityofGood
+
+bmBottom:                               ; the prompt "Quantity?" on row 21 and, on row 22 in front of the cash, the free hold ("23t - ")
+    call clrLine0x15
+    ld a,1
+    ld (todoSomePrintFlag),a
+    ld hl,bmTxt
+bmPr:
+    ld a,(hl)
+    and a
+    jr z,bmPrEnd
+    push hl
+    call printString                    ; capitals print as themselves, the game lowercases after the first letter
+    pop hl
+    inc hl
+    jr bmPr
+bmPrEnd:
+    ld a,"?"
+    call CallprintString
+    ld hl,0x1610
+    ld (charXY),hl
+    ld a,2
+    ld (numberOfDigits),a
+    ld a,(cargoSpaceFree)
+    call printNumber
+    xor a
+    ld (todoSomePrintFlag),a            ; the unit is a lowercase t after the number
+    ld a,"T"
+    call printString
+    ld a," "
+    call printString
+    ld a,"-"
+    call CallprintString
+    ld a," "
+    call printString
+    ld hl,0x1616
+    ld (charXY),hl
+    call getMoneyinHLDE
+    jp cashHome                         ; the balance, then the cursor to the start of the row for the typed quantity
+bmTxt:
+    db "QUANTITY",0

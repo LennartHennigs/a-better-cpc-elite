@@ -60,9 +60,9 @@ async def main():
                 stock0 = (await rd(STOCK0))[0]
                 await tap("2", 0.25)                        # the buy screen: the first prompt waits for a key (a key held longer is read as the first quantity digit)
                 await c("screen_image", {"path": f"output/buymax_{name}_menu.png"})
-                await c("key_press", {"key": "a"})
+                await c("key_press", {"key": "y"})
                 await c("run", {"max_us": 250_000, "timeout_s": 60})
-                await c("key_release", {"key": "a"})
+                await c("key_release", {"key": "y"})
                 await c("run", {"max_us": 5_000_000, "timeout_s": 60})
                 await c("screen_image", {"path": f"output/buymax_{name}_after.png"})
                 n = (await rd(HOLD))[0]
@@ -96,6 +96,23 @@ async def main():
                 good = rep.get("pc") == "%04X" % INVENTORY
                 ok &= good
                 print(f"{'ok  ' if good else 'FAIL'} the key {key} at the quantity prompt leaves for the Inventory", flush=True)
+            # the sell screen: Y sells all of the good the prompt is for (A there sells the whole hold)
+            HOLDL = [5, 0, 3, 0, 0, 7, 0, 1, 0, 0, 0, 2, 0, 0, 0, 4, 0]
+            await c("sna_load", {"path": "output/docked128.sna"})
+            await c("memory_write", {"address": HOLD, "data": " ".join("%02X" % b for b in HOLDL)})
+            await c("memory_write", {"address": CASH, "data": "00 00 40 4B"})
+            await tap("3", 0.25)                         # the sell menu: the prompt of the first good in the hold (good 0: 5 t)
+            await c("screen_image", {"path": "output/sellall_good_prompt.png"})
+            await c("key_press", {"key": "y"})
+            await c("run", {"max_us": 250_000, "timeout_s": 60})
+            await c("key_release", {"key": "y"})
+            await c("run", {"max_us": 3_000_000, "timeout_s": 60})
+            after = list(await rd(HOLD, 17))
+            raw = await rd(CASH, 4)
+            cash1 = (int.from_bytes(raw[:2], "little") << 16) | int.from_bytes(raw[2:], "little")
+            good = after[0] == 0 and after[2:] == HOLDL[2:] and cash1 > 0x4B40
+            ok &= good
+            print(f"{'ok  ' if good else 'FAIL'} the sell screen: Y sold all 5 t of the first good (hold {after[:4]}...), cash 19264 -> {cash1}", flush=True)
             print("ALL OK" if ok else "FAILURES")
             sys.exit(0 if ok else 1)
 

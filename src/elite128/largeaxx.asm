@@ -175,15 +175,15 @@ mbloopEntries:
     jr c,LAB_ram_08db
     call bufferCharXY
 LAB_ram_08c0:
-    call printInputQuestionforQuantity
     IFDEF BUY_MAX
     IFNDEF SPECIAL_CARGO
     ASSERT 0, "BUY_MAX needs SPECIAL_CARGO: the overlay is loaded by jobOverlay"
     ENDIF
-    ld a,"P"
-    call jobOverlay                     ; overlay B (slot 6): the prompt with the A key = buy the most (same 6 bytes as the two lines below)
-    nop
+    ld hl,buyQuantityofGood
+    call bmCall                         ; overlay B (slot 6): the prompt "Quantity?", the free hold and the cash, the input, Y = buy the most (same 9 bytes as the three lines below)
+    DS 3,0
     ELSE
+    call printInputQuestionforQuantity
     ld hl,buyQuantityofGood
     call getInputForFunctionHL
     ENDIF
@@ -396,6 +396,13 @@ restore_trade_state:
     ld (0x38F3),a
     ret
 ; Clears the prompt line and prints the quantity question for the chosen good
+    IFDEF BUY_MAX
+bmCall:                                 ; overlay B (missions_overlay_b.asm) prints the prompt and reads the quantity: HL = the row handler, kept on the stack for it
+    push hl
+    ld a,"P"
+    jp jobOverlay
+    DS 38 - 6,0                         ; the old routine (the prompt with the name and the unit of the good) was 38 bytes
+    ELSE
 printInputQuestionforQuantity:
     IFDEF ENHANCED
     call clrLineCash
@@ -418,6 +425,7 @@ printInputQuestionforQuantity:
     db " "
     ld a,0x3F
     jp CallprintString
+    ENDIF
 tmpLoMoney:
     db 0x00,0x00
 tmpMoney:
@@ -472,9 +480,15 @@ csLoopThroughInventory:
     jr c,csGotoNextGood
     call bufferCharXY
 askForQuantityToSell:
+    IFDEF BUY_MAX
+    ld hl,sellQuantityofGood
+    call bmCall                         ; overlay B: the same prompt, Y = sell all of this good (same 9 bytes as the three lines below)
+    DS 3,0
+    ELSE
     call printInputQuestionforQuantity
     ld hl,sellQuantityofGood
     call getInputForFunctionHL
+    ENDIF
     jr c,reAskifNotAllSold
     call printWithTokens03n07
 LAB_ram_0a9f:
