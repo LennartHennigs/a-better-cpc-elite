@@ -5,7 +5,7 @@
 ; bankInit loads this file into bank 7 over it; loadNotMusique loads NOTMUSIC.BIN (tools/build_dsk128.py writes the bytes of COMMON2X there) back before the docked loop runs.
 ; The title interrupt (dbIsr, hook in the overlay on bankInit, lasersights128.asm) calls MusicRun when bank 7 is visible and counts the ticks it has to skip while a far call hides it.
 ; The player never calls the firmware: the stock start and stop routines did (event registration at &BCD7/&BCDD), which would run the firmware on the game's stack in bank 7.
-loc_604A equ 0xDF4B   ; generated: label of common2x
+loc_604A equ 0xDF55   ; generated: label of common2x
 MUSIC_BASE equ loc_604A - 0x4A
  org MUSIC_BASE
 

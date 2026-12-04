@@ -16,7 +16,7 @@ mxHullType equ 0x9DB9   ; generated: label of commonxx
 splash2Shipnr equ 0x1DA8   ; generated: label of commonxx
 titleSpawnShip equ 0x83B4   ; generated: label of commonxx
 laserSightsHome equ 0x98BA   ; generated: label of commonxx
-killHook equ 0x9C5C   ; generated: label of commonxx
+killHook equ 0x9C5A   ; generated: label of commonxx
 irki2_8 equ 0x8EBC   ; generated: label of commonxx
 mxArrive equ 0x9DAD   ; generated: label of commonxx
 mxInvHook equ 0x9DB3   ; generated: label of commonxx
@@ -2416,6 +2416,10 @@ copyCharset:
     ldir
     ld de,SCREEN+0x1E00
     ld bc,0x0100
+    ldir
+    ld hl,0x3F90                    ; the firmware's arrows, codes 0xF2 (left) and 0xF3 (right), as glyphs 0x7E and 0x7F (the title screen's name line)
+    ld de,SCREEN+0x1EF0
+    ld c,0x10
     ldir
     call disableROM
     ld hl,smc_charPatchD628

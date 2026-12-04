@@ -11,7 +11,7 @@ dbBases     equ DBBASES
 ; --- title text cache -------------------------------------------------------------------------------------------------------------------------------------------------------
 ; The two title screens print a heading (text row 1) and a prompt (text row 14) into the bitmap every frame, which costs about 65 ms of a 320 ms frame. The titles are double
 ; buffered like flight, and the screen on show holds the text of the last frame: from the second frame on the two printers (printSplashscreen1, printPressSpace) are patched to a
-; `ret` and every frame copies the 8 lines x 52 bytes (columns 8-59) of both rows from the screen on show into the draw screen before the flip (about 5 ms). The text is on both
+; `ret` and every frame copies the 8 lines x 60 bytes (columns 1-30) of both rows from the screen on show into the draw screen before the flip (about 5 ms). The text is on both
 ; screens all the time, so nothing flickers. The cache belongs to one title ship index (splash2Shipnr, without the key-down bit 7; it changes on every screen and cursor key): a
 ; different index, or any frame that is not a title frame, unpatches the printers again (that one frame has no text). The copy overwrites ship pixels inside those rows with the ones of the last frame:
 ; only a ship reaching the first or last text row would show it.
@@ -51,7 +51,7 @@ ttOff:
     ld (DB_PRT2),a
     ret
 ttCopyAll:
-    ld bc,0x48                          ; text row 1, byte 8
+    ld bc,0x42                          ; text row 1, byte 2 (column 1: the arrows at the ends of the name line are in the copy too)
     add hl,bc
     ex de,hl
     add hl,bc
@@ -66,9 +66,9 @@ ttBand:
     ld a,8
     ld (TT_CNT),a
 ttLine:
-    ld bc,52
+    ld bc,60
     call DB_COPY
-    ld bc,0x0800-52
+    ld bc,0x0800-60
     add hl,bc
     ex de,hl
     add hl,bc
