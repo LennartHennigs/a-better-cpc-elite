@@ -109,6 +109,8 @@ jobPrompt:                              ; the prompt line (row &15) and the free
     call jobNum
     call jobTon
     call mxWaitForKeypress
+    cp "W"
+    jr z,jobWhere
     sub "1"
     jp c,Inventory
     ld hl,jobCnt
@@ -117,6 +119,37 @@ jobPrompt:                              ; the prompt line (row &15) and the free
     ld (jobSel),a
     ld a,"M"
     jp jobOverlay
+jobWhere:                               ; W: "JOB?", a number, and the galactic chart with the cursor on that job's destination (as W on the job screen, overlay K)
+    call clrLine0x15
+    ld a,1
+    ld (todoSomePrintFlag),a
+    ld hl,txtWhich
+    call jobText
+jobRel:
+    ld a,(0x8E10)                       ; pressedKey: wait until the W is let go (the next wait would read it again)
+    cp 0xFF
+    jr nz,jobRel
+    call mxWaitForKeypress
+    sub "1"
+    jp c,Inventory
+    ld hl,jobCnt
+    cp (hl)
+    jp nc,Inventory
+    call jobRecAddr
+    inc hl
+    inc hl
+    inc hl
+    ld a,(hl)                           ; y = seed byte 1
+    ld (PresentPlanetY),a
+    inc hl
+    inc hl
+    ld a,(hl)                           ; x = seed byte 3
+    ld (PresentPlanetX),a
+    ld c,7
+    call transferDashboardFromScreenToBM
+    sub 4
+    call execSelectedKeyFunctions
+    jp resetKeybuffers
     INCLUDE "job_text.inc"
     INCLUDE "job_num.inc"
     INCLUDE "job_rec.inc"
@@ -125,4 +158,5 @@ txtHead:    db 0x06,"   DEST.   DIST   FEE HOLD",0x08,0x09,0x09,0
 txtStar:    db " *",0
 txtFoot:    db 0x09,"           ILLEGAL CARGO - *",0   ; right-aligned: the mark lands in the column of the marks above (27)
 txtAsk:     db "JOB NUMBER?",0
+txtWhich:   db "JOB?",0
     ASSERT $ <= mxOverlayBase + 0x200
