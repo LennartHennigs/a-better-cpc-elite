@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Scenario coverage of the 128K build (cpcxray), merged into the covered.json of tools/cover128.py: launch from the docked snapshot, combat (planet and sun staged ahead, two Cobras, fire held, one very close for a ram), death (energy banks zeroed), EnterStation called, hyperspace key.
-usage (from work/xray, own python, absolute path): P=/abs/COVDIR scen.py [launch|combat|death|dock|jump ...]. Needs output/docked128.sna, output/flight128.sna, disk/elite128.dsk, COVDIR/covered.json (cover128.py) and work/elite128/c128.sym. The jump and death scenarios did not reach new code in the 2026-12-04 run (no target system, energy write ignored): see docs/_cold_code_survey.md. The address of EnterStation (&E61A) is from that build: look it up again.
+"""Scenario coverage of the 128K build (cpcxray), merged into the covered.json of tools/cover128.py: launch from the docked snapshot, a forced kill (bit 4 of ix+32), a ram (a ship at z 0x10 to 0x30), the game over flag, todoMisJump and someHyperSpaceFunctions called, combat (planet and sun staged ahead, two Cobras, fire held, one very close for a ram), death (energy banks zeroed), EnterStation called, hyperspace key.
+usage (from work/xray, own python, absolute path): P=/abs/COVDIR scen.py [launch|combat|death|dock|jump|kill|ram|over|misjump ...]. Needs output/docked128.sna, output/flight128.sna, disk/elite128.dsk, COVDIR/covered.json (cover128.py) and work/elite128/c128.sym. The jump and death scenarios did not reach new code in the 2026-12-04 run (no target system, energy write ignored): see docs/_cold_code_survey.md. The address of EnterStation (&E61A) is from that build: look it up again.
 """
 import asyncio, json, os, re, sys
 from mcp import ClientSession, StdioServerParameters
@@ -93,5 +93,47 @@ async def main():
                 await load("output/flight128.sna")
                 await c("key_press",{"key":"h"}); await traced(500_000,"hyperspace press"); await c("key_release",{"key":"h"})
                 for k in range(4): await traced(4_000_000,f"hyperspace run {k}")
+            async def stage(t, x, y, z, flagset=0):
+                await call(SYM["lookforFreeSlot"])
+                ix = (await c("registers_get"))["ix"]
+                await call(SYM["spawnShip"], a=t, ix=ix)
+                ix = (await c("registers_get"))["ix"]
+                for off, val in ((0,x&255),(1,x>>8),(2,0),(3,y&255),(4,y>>8),(5,0),(6,z&255),(7,z>>8),(8,0)):
+                    await c("memory_write", {"address": ix+off, "data": "%02X" % val})
+                await call(SYM["setDirectionofEntity"], ix=ix)
+                return ix
+            if not only or "kill" in only:
+                await load("output/flight128.sna")
+                await stop_at_loop()
+                saved = await c("registers_get")
+                await c("breakpoint_add", {"address": TRAP, "kind": "pc"})
+                ix = await stage(10, 0, 0, 0x0300)
+                fl = int((await c("memory_read", {"address": ix+32, "length": 1}))["hex"], 16)
+                await c("memory_write", {"address": ix+32, "data": "%02X" % ((fl | 0x10) & ~0xC0)})
+                await c("memory_write", {"address": ix+34, "data": "FF"})
+                await c("registers_set", {"values": {k: saved[k] for k in ("af","bc","de","hl","ix","iy","sp","pc") if k in saved}})
+                for k in range(3): await traced(2_000_000, f"kill {k}")
+            if not only or "ram" in only:
+                for z in (0x0010, 0x0020, 0x0030):
+                    await load("output/flight128.sna")
+                    await stop_at_loop()
+                    saved = await c("registers_get")
+                    await c("breakpoint_add", {"address": TRAP, "kind": "pc"})
+                    ix = await stage(10, 0, 0, z)
+                    await c("memory_write", {"address": ix+27, "data": "00"})
+                    await c("registers_set", {"values": {k: saved[k] for k in ("af","bc","de","hl","ix","iy","sp","pc") if k in saved}})
+                    await traced(1_500_000, f"ram z={z:04X}")
+            if not only or "over" in only:
+                await load("output/flight128.sna")
+                await c("memory_write", {"address": 0x1C3B, "data": "01"})
+                for k in range(5): await traced(3_000_000, f"game over {k}")
+            if not only or "misjump" in only:
+                await load("output/flight128.sna")
+                await stop_at_loop()
+                await c("breakpoint_add", {"address": TRAP, "kind": "pc"})
+                for name, addr in (("todoMisJump", 0xCBEC), ("someHyperSpaceFunctions", 0xCBB7)):
+                    await c("trace_start",{"start":0,"end":0xFFFF,"path":S+"/cov.csv"})
+                    await call(addr)
+                    await c("trace_stop",{}); await merge(name)
             print("DONE", flush=True)
 asyncio.run(main())

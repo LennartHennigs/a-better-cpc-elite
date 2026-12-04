@@ -28,15 +28,15 @@ Never-run code by named group (the rest, about 10 KB, sits in routines named `SU
 
 ## After the scenarios (same day, `tools/cover128_scen.py`)
 
-Launch from the docked snapshot, combat with planet and sun staged ahead (two Cobras, fire held, one almost on top of the player), death by zeroed energy banks, `EnterStation` called and 12 s of what follows, the hyperspace key. 12,400 distinct instructions now.
+Launch from the docked snapshot, combat with planet and sun staged ahead (two Cobras, fire held), a forced kill (bit 4 of `ix+32`), a ram (a Cobra at z `&10` to `&30`), the game over flag, `EnterStation`, `todoMisJump` and `someHyperSpaceFunctions` called directly, the hyperspace key. 12,800 distinct instructions now.
 
 | Region | Code bytes | Executed | Never ran |
 |---|---|---|---|
-| bank 0 core | 6,908 | 4,022 (58%) | 2,886 |
-| bank 2 | 6,185 | 3,074 (49%) | 3,111 |
-| bank 7 | 14,220 | 10,254 (72%) | 3,966 |
+| bank 0 core | 6,908 | 4,119 (59%) | 2,789 |
+| bank 2 | 6,185 | 3,311 (53%) | 2,874 |
+| bank 7 | 14,220 | 10,480 (73%) | 3,740 |
 
-Still not reached: the ram branch (`todoCollisionCheck`), a laser kill (`todo_killedsomeone`), the misjump and galactic jump (`todoMisJump`, `contGalacticJump`: the `h` key without a selected system does nothing), the death sequence (zeroing the energy banks did not end the game: use the game over flag instead), docking proper, the title and boot code (`bankInitGo`, `Init_`, `setupNewGame`: they need a boot from the disk, which a trace of 80 MB per 2 s makes impractical; they stay "title only" by reading the code), the file menu (`listFilecatalog`, `InputString`) and the trade screens (`askBuyGood`).
+Reached now: a kill (`todo_killedsomeone`), the death sequence after game over, `DockingSequence` and `launchSequence`, the misjump entry (35 instructions, the rest of `todoMisJump` stays cold: the jump needs a target). Still not reached: the ram branch beyond its entry (`todoCollisionCheck`: the Cobra at that distance was not taken as a contact, so the damage code (`ApplyCollisionDamage`) is unchecked here), the galactic jump (`contGalacticJump`), the title and boot code (`bankInitGo`, `Init_`, `setupNewGame`: they need a boot from the disk, which a trace of 80 MB per 2 s makes impractical; they stay "title only" by reading the code), the file menu (`listFilecatalog`, `InputString`) and the trade screens (`askBuyGood`).
 
 ## What this does and does not say
 
