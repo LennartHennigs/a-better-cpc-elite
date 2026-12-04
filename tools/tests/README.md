@@ -65,6 +65,7 @@ Run from `work/xray` with absolute script paths (in this worktree `work/xray` is
 | `test_boot128`, `snap_docked128`, `test_flight128` | boot to the title, a docked snapshot for the quick tests, launch and fly (the snapshots the others start from) |
 | `test_station64` | stages the station close up and turning in the 64K game (from `output/firebird_in_flight.sna`) and saves eight pictures, `test_station64.py OUTDIR`: a look at the stock distortion of big hulls (`docs/_todo_notes.md`); not pass/fail |
 | `test_spawncargo128` | `spawnRockOrCargo` (`SPAWN_CARGO`): canister + pod about 1/16 of the asteroid spawns, pod 1/128 (ALL OK; needs a fresh `flight128.sna`) |
+| `test_explodeview128` | an explosion cloud belongs to the view of the kill: shows in front, absent in the rear view, back in front (ALL OK; needs a fresh `flight128.sna`) |
 | `test_sun128` | the sun close to the ship (z high byte &40 to &F0): the game must still run (interrupt vector, `myVBL`, program counter); the crash of 2026-12-04 (ALL OK; needs a fresh `flight128.sna`) |
 | `test_laservertex128` | IY kept by the filled-hull draw (the enemy laser's gun vertex came from a clobbered IY; ALL OK; needs a fresh `flight128.sna`) |
 | `test_fill128`, `test_hulls128`, `test_order128`, `test_views128` | the polygon fill in bank 6, every hull type, draw order, the other views |

@@ -13,7 +13,7 @@
 ; valid; a chance of 1 in 256 that its orientation byte looks like the signature costs it a cloud of stray dots).
 ; The centre is the one the rings use: ix+28 = x magnitude, ix+29 = y magnitude (todoDrawExplosions loads them as one word into circleOffsetY/circleOffsetXlo: low byte first), ix+30 bit 0 = x right of the centre, bit 1 = y above it (circle code: x = &80 +- xmag, y = &40 -+ ymag).
 PE_STEP     equ 20              ; counter step per frame: 13 frames of cloud
-PE_SIG      equ 0xA5
+PE_SIG      equ 0xA0              ; the signature in ix+10: PE_SIG + the view the ship died in (Viewdirection, 0 to 3)
 peCX        equ DD_FILLVARS + 0x40      ; the cloud's variables sit in the hull fill's variable page (flight only, free from +0x40)
 peCY        equ DD_FILLVARS + 0x41
 peX         equ DD_FILLVARS + 0x42
@@ -24,11 +24,14 @@ peStart:
     res 4,(ix+32)
     xor a
     ld (ix+9),a
-    ld (ix+10),PE_SIG
+    ld a,(Viewdirection)
+    or PE_SIG                   ; the cloud belongs to the view of the kill: peDrawAll draws it in that view only
+    ld (ix+10),a
     ret
 
 peHold:                         ; A = 0 on entry (the caller's sub 0x20), IX = the slot, 2 bytes of caller's return address on the stack
     ld a,(ix+10)
+    and 0xFC
     cp PE_SIG
     jr nz,peEnd
     ld a,(ix+9)
@@ -52,8 +55,9 @@ peSlot:
     jr z,peNext                 ; a slot whose energy went to 0 (a hit, a cleaned slot) draws no more
     bit 5,(ix+32)
     jr z,peNext
-    ld a,(ix+10)
-    cp PE_SIG
+    ld a,(Viewdirection)
+    or PE_SIG
+    cp (ix+10)                  ; the signature of a cloud started in this view
     call z,peCloud
 peNext:
     pop bc
@@ -137,21 +141,13 @@ peOut:
     djnz peDot
     ret
 
-; A = base +- B (carry in: subtract), carry out: left the 0-255 range
-peAdd:
-    jr c,peSb
-    add a,b
-    ret
-peSb:
-    sub b
-    ret
+; peAdd (A = base +- B, carry in: subtract, carry out: left the 0-255 range) lives in commonxx.asm behind cdlRange: the permanent block here is full
 
 ; One coordinate of a dot: HL = the centre byte, B = lowest, C = highest + 1 allowed. Out: A, carry set = off the view
 peAxis:
     push bc
     push hl
-    call peRnd
-    call peOff                  ; A = |offset|, carry = negative
+    call peRnd                  ; the random byte and, falling into peOff, A = |offset|, carry = negative
     ld b,a
     pop hl
     ld a,(hl)
@@ -162,24 +158,6 @@ peAxis:
     ret c
     cp c
     ccf
-    ret
-
-; A = random byte, DE = size -> A = |offset| = (A & &7F) * size / 128, carry = the top bit of A (the sign)
-peOff:
-    add a,a
-    push af
-    ld hl,0
-    ld b,8
-peMul:
-    add hl,hl
-    rla
-    jr nc,peMs
-    add hl,de
-peMs:
-    djnz peMul
-    ld c,h
-    pop af
-    ld a,c
     ret
 
 peRnd:
@@ -194,7 +172,23 @@ peRnd:
     add a,a
     add a,a
     xor c
-    ld (peSeed),a
+    ld (peSeed),a                 ; falls into peOff (A = the new random byte)
+
+; A = random byte, DE = size -> A = |offset| = (A & &7F) * size / 128, carry = the top bit of A (the sign)
+peOff:
+    add a,a
+    push af
+    ld hl,0
+    ld b,8
+peMul:
+    add hl,hl
+    rla
+    jr nc,peMs
+    add hl,de
+peMs:
+    djnz peMul
+    pop af
+    ld a,h
     ret
 
 ; Runs the hull fill of hullDrawTail (direct_draw.asm) with IY kept: the fill module changes IY, and the ship draw reads the gun vertex from the blueprint pointer in IY after hullDraw

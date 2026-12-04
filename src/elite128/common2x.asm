@@ -4,8 +4,8 @@ SCREEN equ 0x4000            ; the screen page (the 128K layout); the block belo
 laserSfx equ 0x1EF7   ; generated: label of commonxx
 sfxFunc5 equ 0x2E0A   ; generated: label of commonxx
 sfxRegFunc5 equ 0x2E02   ; generated: label of commonxx
-peDrawAll equ 0xA49B   ; generated: label of commonxx
-peHold equ 0xA480   ; generated: label of commonxx
+peDrawAll equ 0xA4A1   ; generated: label of commonxx
+peHold equ 0xA484   ; generated: label of commonxx
 peStart equ 0xA473   ; generated: label of commonxx
 bankCopy equ 0x98A6   ; generated: label of commonxx
 hullVertexBuf equ 0x9809   ; generated: label of commonxx

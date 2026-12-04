@@ -2313,6 +2313,15 @@ cdlRange:                               ; the end of cdl4 and cdl6 (a jp there, 
     cp 0x80
     jr nc,cdl2
     ret
+    IFDEF PARTICLE_EXPLOSION
+peAdd:                                  ; explode.asm: A = base +- B (carry in: subtract), carry out: left the 0-255 range (6 bytes of the free room here)
+    jr c,peSb
+    add a,b
+    ret
+peSb:
+    sub b
+    ret
+    ENDIF
 cdlRangeEnd:
     ASSERT cdlRangeEnd - cdlRange <= 34, "cdlRange does not fit in the dead bitmap code of circlecalcDetailsLeftSide"
     DS 34 - (cdlRangeEnd - cdlRange), 0     ; the stock block was 36 bytes: cdl2 and everything after it stays where it was
