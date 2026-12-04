@@ -26,18 +26,6 @@ Never-run code by named group (the rest, about 10 KB, sits in routines named `SU
 | explosions and effects (`peCloud`, `peDot`) | 297 | 1,336 |
 | trade and inventory screens (`askBuyGood`, `Inventory`, `MarketPrices`) | 243 | 568 |
 
-## After the scenarios (same day, )
-
-Launch from the docked snapshot, combat with planet and sun staged ahead (two Cobras, fire held, one almost on top of the player), death by zeroed energy banks,  called and 12 s of what follows, the hyperspace key. 12,400 distinct instructions now.
-
-| Region | Code bytes | Executed | Never ran |
-|---|---|---|---|
-| bank 0 core | 6,908 | 4,022 (58%) | 2,886 |
-| bank 2 | 6,185 | 3,074 (49%) | 3,111 |
-| bank 7 | 14,220 | 10,254 (72%) | 3,966 |
-
-Still not reached: the ram branch (), a laser kill (), the misjump and galactic jump (, : the  key without a selected system does nothing), the death sequence (zeroing the energy banks did not end the game: use the game over flag instead), docking proper, the title and boot code (, , : they need a boot from the disk, which a trace of 80 MB per 2 s makes impractical; they stay "title only" by reading the code), the file menu (, ) and the trade screens ().
-
 ## After the scenarios (same day, `tools/cover128_scen.py`)
 
 Launch from the docked snapshot, combat with planet and sun staged ahead (two Cobras, fire held, one almost on top of the player), death by zeroed energy banks, `EnterStation` called and 12 s of what follows, the hyperspace key. 12,400 distinct instructions now.
