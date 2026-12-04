@@ -54,21 +54,14 @@ bmDone:
     jp z,errorforNotEnoughCash
     ld (todo_storestringnumber),a
     jp buyQuantityofGood
-bmBuyDigit:                             ; the row handler of the quantity prompt: the stock buy, but a digit that cannot start a two-digit quantity finishes at once (no Return), as
-    call buyQuantityofGood              ; the equipment screen does: a second digit is possible only when 10 x the digit does not exceed the stock before this purchase
+bmBuyDigit:                             ; the row handler of the quantity prompt, as the equipment screen's number prompt works: the stock buy, but the digits 2 to 9 finish at once (no Return);
+    call buyQuantityofGood              ; only a 1 waits for a second digit (10 to 19) or Return. Larger quantities: A buys the most
     ret c                               ; an error: as before
     ld a,(todo_storestringnumber)
-    ld b,a
-    add a,a
-    add a,a
-    add a,b
-    add a,a                             ; 10 x the digit (only the first digit matters: a two-digit quantity ends the prompt anyway)
-    ld c,a
-    ld a,(BYTE_ram_0a3b)                ; the stock before the purchase (snapshot_trade_state)
-    cp c
-    ret nc                              ; 10 x digit <= stock: wait for a second digit or Return
+    cp 1
+    ret z                               ; no carry: wait for a second digit or Return
     and a
-    pop hl                              ; no second digit possible: drop the return into getInputForFunctionHL, its caller gets no carry
+    pop hl                              ; drop the return into getInputForFunctionHL: its caller gets no carry
     ret
     IFDEF BUY_LIST
 ; The numbered buy list (BUY_LIST): MarketBuyGoods jumps here after its headline instead of walking the goods one prompt at a time. Every good in stock is a row with the number

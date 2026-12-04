@@ -86,19 +86,19 @@ async def main():
                 good = stock2[g] == stock[g] - held and (await rd(0x3E4E))[0] == 17
                 ok &= good
                 print(f"{'ok  ' if good else 'FAIL'} the list was drawn again: stock of good {g} {stock[g]} -> {stock2[g]}", flush=True)
-            # a digit that cannot start a two-digit quantity buys at once at the quantity prompt (no Return): Textiles, stock 18, the digit 3 (30 > 18)
+            # the digits 2 to 9 at the quantity prompt buy at once, as on the equipment screen, even when a two-digit quantity would be possible: Liquor/Wines, stock 39, the digit 3
             await c("sna_load", {"path": "output/docked128.sna"})
             await c("memory_write", {"address": HOLD, "data": " ".join(["00"] * 17)})
             await c("memory_write", {"address": CASH, "data": "4C 00 40 4B"})
             await c("memory_write", {"address": SPACE, "data": "28"})
             stock = list(await rd(STOCK, 17))
             await tap("2", 0.25, 1.0)
-            await tap("2", 0.08, 0.8)                      # row 2: Textiles
-            await tap("3", 0.08, 2.5)                      # 3 t: bought at once
-            held = (await rd(HOLD + 1))[0]
-            good = held == 3 and stock[1] >= 10 and stock[1] < 30 and (await rd(0x3E4E))[0] == 17
+            await tap("5", 0.08, 0.8)                      # row 5: Liquor/Wines
+            await tap("3", 0.08, 2.5)                      # 3 t: bought at once (30 would have been possible)
+            held = (await rd(HOLD + 4))[0]
+            good = held == 3 and stock[4] >= 30 and (await rd(0x3E4E))[0] == 17
             ok &= good
-            print(f"{'ok  ' if good else 'FAIL'} the digit 3 at the quantity prompt (stock {stock[1]}) bought {held} t without Return", flush=True)
+            print(f"{'ok  ' if good else 'FAIL'} the digit 3 at the quantity prompt (stock {stock[4]}) bought {held} t without Return", flush=True)
             print("ALL OK" if ok else "FAILURES")
             sys.exit(0 if ok else 1)
 
