@@ -197,5 +197,12 @@ peRnd:
     ld (peSeed),a
     ret
 
+; Runs the hull fill of hullDrawTail (direct_draw.asm) with IY kept: the fill module changes IY, and the ship draw reads the gun vertex from the blueprint pointer in IY after hullDraw
+; (without this the enemy laser started at a random vertex). Placed here because bank 2 has no free byte at the fixed addresses before it; 8 bytes, the free slot up to &A580.
+hullFillKeepIY:
+    push iy
+    call DD_FILLMOD
+    pop iy
+    ret
 peEnd2:
     ASSERT peEnd2 <= 0xA580, "explode.asm runs into the docked disc stack (&A580-&A5FF)"
