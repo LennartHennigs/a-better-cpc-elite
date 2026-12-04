@@ -10,9 +10,14 @@ Cases: rich with 20 t free -> min(stock, 20); stock 3 -> 3; poor -> as many as t
 import asyncio
 import json
 import sys
+from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from symfile import assemble      # noqa: E402
 
 DISK = sys.argv[1] if len(sys.argv) > 1 else "disk/elite128.dsk"
 HOLD, CASH, SPACE, STOCK0 = 0x38E2, 0x38DD, 0x38F3, 0x3915      # the cash is two words, the high one first (&38DD, then &38DF); STOCK0: the stock of the first good (the pointer starts at &3914 and steps before it reads)
@@ -78,6 +83,19 @@ async def main():
                     good = name == "no_space" and cash1 == cash0
                 ok &= good
                 print(f"{'ok  ' if good else 'FAIL'} {name:9s} stock {stock0:3d} space {space:2d}: bought {n} t, cash {cash0}->{cash1} (price {price})", flush=True)
+            # Esc (and any other key but A, 1 and 2) at the quantity prompt leaves the screen for the Inventory, as without the overlay
+            INVENTORY = assemble(ROOT / "src/elite128/common2x.asm")[0]["Inventory"]
+            for key in ("esc", "x"):
+                await c("sna_load", {"path": "output/docked128.sna"})
+                bp = (await c("breakpoint_add", {"address": INVENTORY, "kind": "pc"}))["id"]
+                await tap("2", 0.25)
+                await c("key_press", {"key": key})
+                rep = await c("run", {"max_us": 20_000_000, "timeout_s": 120})
+                await c("key_release", {"key": key})
+                await c("breakpoint_remove", {"breakpoint_id": bp})
+                good = rep.get("pc") == "%04X" % INVENTORY
+                ok &= good
+                print(f"{'ok  ' if good else 'FAIL'} the key {key} at the quantity prompt leaves for the Inventory", flush=True)
             print("ALL OK" if ok else "FAILURES")
             sys.exit(0 if ok else 1)
 

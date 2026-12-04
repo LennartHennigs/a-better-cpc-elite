@@ -7,6 +7,7 @@
     call getInputForFunctionHL
     ret nc                              ; a quantity was typed and bought
     cp "A"
+    scf                                 ; the carry the other keys came back with (cp "A" clears it for a key above A: Esc and the letters would count as a purchase)
     ret nz                              ; 1 = ask again, 2 = next good, other keys leave, as before
     call snapshot_trade_state           ; the error tokens restore the state: take the snapshot before any of them can run
     ld hl,(SCREEN+0x2FFA)
