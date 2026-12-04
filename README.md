@@ -6,7 +6,7 @@ This repo contains a disassembled, readable and commented version of the Amstrad
 
 I then used the source code to build two enhanced versions of *Elite*, with the goal of improving the Elite experience more than four decades after the game's release: a **64K build** that runs on any CPC and a **128K build** for the CPC 6128.
 
-The major difference is that the 128K version draws ships as filled polygons, not wireframes, as the Acorn Archimedes version (ArcElite) does. The shapes are my own, built from the CPC game's own ship data.
+The two major differences of the 128K version: it draws ships as filled polygons, not wireframes, as the Acorn Archimedes version (ArcElite) does (the shapes are my own, built from the CPC game's own ship data), and it adds courier jobs, cargo runs you take on at a station (J key) and deliver to another system for pay.
 
 <p>
 <img src="docs/img/elite128-02.png" alt="128K build: a filled, dithered ship in the rear view" width="49%">
@@ -18,8 +18,8 @@ Both contain:
 - five additional secret missions (taken from the other versions of the game)
 - eleven additional ships (also taken from other versions)
 - more encounters during travel, with better ship start positions
-- different crosshairs for the laser types, as on the C64 and Atari ST
-- quality-of-life improvements in the UI (see below)
+- different sights and sound per laser types, as on the C64 and Atari ST
+- several quality-of-life improvements in the UI (see below)
 
 <p>
 <img src="docs/img/station04.png" alt="Commander Overview (showing # of kills)" width="49%">
@@ -100,13 +100,13 @@ The sky also looks better: the stars keep to empty space, a destroyed ship leave
 - **No empty view before docking.** On the way into the station the station used to vanish a moment too early, so you saw only stars before the docking tunnel started. The station now accepts your approach a little earlier, while it is still on screen (switch `DOCK_MARGIN`, the 64K disks in all three languages; the 128K build has it too). Passing beside the station is as safe as before, and a crooked approach is judged about two frames sooner.
 - **Stars stay behind the planet and sun.** The stars used to be drawn over the planet and sun discs, so they shone through them. Now they only appear against empty space (switch `STAR_OCCLUDE`, in all three languages). Ships are still wireframes, so you see stars between their edges, as in the original. **128K:** yes.
 
-### Small improvements
+### Other improvements
 
 Besides the missions, the build has a few changes that make the game nicer to play. In the 64K build they are switches in the source (`docs/_build.md`, "Switches"), and `tools/check_src.sh` proves that without the switches the original bytes come back (apart from the CPC+ keyboard fix, which is always on). In the 128K build (`src/elite128`, `docs/_128k_version.md`) all of them are always on, there are no switches to set; a note marked **128K** says where it differs.
 
 - **Faster frames, filled ships and all (128K only).** The 3D view is drawn straight into the screen instead of a buffer that was copied every frame: about 40 ms less per frame in the launch scene.
 - **Browse the ships on the "Press Space" screen.** "Cursor Left" and "Cursor Right", or the joystick, step the demo ship through eight hulls (Viper, Asp, Cobra Mk III, Fer-de-Lance, Sidewinder, Krait, Rock Hermit, Thargoid), so you can look at all of them (it only changes the demo ship, not the one you fly) (switch `TITLESEL`, in all three languages, on in the disks). In the English build the press-space screen shows the ship's name, in the ship colour, where the ELITE title stood. **128K:** all 29 hulls, drawn filled, with their names.
-- **A sight for each laser.** The pulse laser keeps the cross; the beam, military and mining lasers get their own sights (two bracketed bars, four diagonals, bars with a dot), as on the C64 and Atari ST, and there is no sight without a laser (`-DENHANCED`, `lasersights.asm`, all three languages). On the mission disk too (the English 64K build keeps the sights in every flight image). **128K:** always, with the missions too (it is an overlay copied over the boot code, so it needs no free flight memory; `src/elite128/lasersights128.asm`).
+- **Sights and sounds per laser. (128k only)** The pulse laser keeps the cross; the beam, military and mining lasers get their own sights (two bracketed bars, four diagonals, bars with a dot), as on the C64 and Atari ST, and there is no sight without a laser (`-DENHANCED`, `lasersights.asm`, all three languages).
 
 ### UI Quality of Life Improvements
 
@@ -114,7 +114,7 @@ Besides the missions, the build has a few changes that make the game nicer to pl
 - **"Escape" leaves the buy, sell and equipment prompts.** "Escape" now backs out of them (switch `ESC_KEYCODE`; the stock game ignores that key there). **128K:** yes.
 - **"A" sells the whole hold.** In the sell menu, "A" at any quantity prompt sells every good you carry at once (with the trade sound) and returns to the inventory screen; the other keys still just leave the menu (`-DENHANCED`, English only so far; `src/elite/sell_all.asm`). **128K:** yes (`src/elite128/sell_all.asm`).
 - **Equipment numbers need no Return.** At the equipment prompt, 2 to 9 are taken at once; only a 1 waits for a second digit (items are numbered below 20). Buy and sell keep the Return, since their numbers are quantities (`-DENHANCED`, English only so far; `eqDigitHandler` in `sell_all.asm`). **128K:** yes.
-- **Laser position by letter.** Buying a laser asks for the view with the keys F, B, L and R ("F Front", "B Back", "L Left", "R Right") instead of 0 to 3; the rear view is called "Back" now, in flight too (`-DENHANCED`, English only so far). **128K:** yes.
+- **Assigning lasers by letter.** Buying a laser asks for the view with the keys F, B, L and R ("F Front", "B Back", "L Left", "R Right") instead of 0 to 3; the rear view is called "Back" now, in flight too (`-DENHANCED`, English only so far). **128K:** yes.
 - **Cash on the quantity line.** The buy, sell and equipment prompts show your credits at the bottom right, on the row where you type the quantity, and refresh after every purchase (`-DENHANCED`, English only so far). **128K:** yes.
 - **Improved readability.** The station screens line up: every headline starts in column 2, the status screen reads "System:", "Target:", "Fuel:", "Cash:", "Status:" and "Rating:" with the values in one column ("Legal Status" is now just "Status"), and the hyperspace countdown moved to column 6 so it no longer covers the headline (`-DENHANCED`, English only so far). **128K:** yes.
 - **Kill count on the status page.** "Rating: Competent - 300": the rank is followed by your kills (`-DENHANCED`, English, in the mission build too: `killcount.asm`, 26 bytes in the flight images; the two fullest images show the rank alone). **128K:** yes (its own routine in the resident glue).
@@ -133,7 +133,7 @@ Besides the missions, the build has a few changes that make the game nicer to pl
   - `RUN"CONVSAVE` converts a save between the UK, French, German and 128K builds, either way, because every build encrypts its saves with its own key.
   - On the host, `tools/saveedit.py` edits a save and converts it between the builds (`--to-key-disk`).
 
-### What is in here
+### What Is In Here
 
 | Part | What it is |
 |---|---|
@@ -145,7 +145,7 @@ Besides the missions, the build has a few changes that make the game nicer to pl
 | `tools/` | Python helpers: disassembler and verifier, disk reader and writer, text compressor, sprite converter, savegame decoder and editor, emulator tests |
 | `docs/` | notes by topic: building and the switches, what I changed in the game, memory map, architecture, save format, cheats, disks, the other versions' missions (research), the implemented missions, and open questions |
 
-## Build and run
+## Build and Run
 
 Requirements: Python 3, [sjasmplus](https://github.com/z00m128/sjasmplus) and iDSK (`bash scripts/install-tools.sh` installs both), your own original disks in `disks/`, and an emulator (RVM, MAME or the analysis emulator cpcxray, which the tests use).
 
@@ -182,10 +182,11 @@ The notes live in `docs/`, one file per topic (`docs/_*.md`); the main ones:
 - `docs/_open_questions.md` what is unverified, with how to settle it
 - `VERSIONS.md` the released disks, `CHANGELOG.md` what changed and why, `TODO.md` what is open, `CLAUDE.md` working notes for the tooling
 
-## Credits and sources
+## Credits and Sources
 
 *Elite* is by David Braben and Ian Bell; the CPC version is the Firebird port. Mark Moxon's annotated BBC Micro, C64 and NES sources (elite.bbcelite.com) and Andy McFadden's Apple II disassembly were read for behavior only; the Z80 here is written fresh.
 The Atari ST source, the MSX and ZX Spectrum (SkoolKit) disassemblies, the *Elite Plus* decompilation work by rembish and the CPC reconstruction by Fessor were used as references. **Fessor** (CPCWiki, thread "Expanding Elite") disassembled the CPC game first: the Constrictor hull in `src/elite/missions_hull.asm` and the extra ship hulls in `src/elite/missions_ships.asm` (Gecko, Cobra Mk I, Worm, Moray, Mamba, Adder, Boa, Anaconda, Shuttle, Boulder) are his, and many routine and variable names, the ship layout and the symbol list come from his work. The rest of his source, beta disk and forum pages are not part of this repository (he asked that they not be redistributed); they are in his thread, linked in `docs/_references.md`.
+The courier jobs of the 128K build (J key) use the job generation idea from Elite-A (Angus Duggan's extended BBC version); the idea that a job's cargo takes room in your hold (and is refused when the hold is too small) is inspired by *Privateer*. The code and the rest of the design are written fresh.
 
 ## Legal
 
