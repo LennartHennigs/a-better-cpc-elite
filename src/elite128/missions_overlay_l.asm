@@ -126,7 +126,7 @@ jobWhere:                               ; W: "JOB?", a number, and the galactic 
     ld hl,txtWhich
     call jobText
 jobRel:
-    ld a,(0x8E10)                       ; pressedKey: wait until the W is let go (the next wait would read it again)
+    ld a,(pressedKey)                   ; wait until the W is let go (the next wait would read it again)
     cp 0xFF
     jr nz,jobRel
     call mxWaitForKeypress

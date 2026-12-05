@@ -2018,7 +2018,7 @@ CountDowntoHyperJump:
     ld a,(Viewdirection)
     cp 0x04
     jr c,hyperCountDraw             ; the flight views are redrawn every frame (and their background is not pen 0): no clear there, as in the stock game
-    ld hl,0x4042                    ; the stock game cleared the cell of the count (DrawBytesMask0) before it printed the number on the screens that are not redrawn every frame (chart, Inventory): the digits piled up into a block when the clear was dropped
+    ld hl,SCREEN+0x42                   ; the count's cell (the stock game cleared it too: without the clear the digits pile up on the chart and Inventory)
     call DrawBytesMask0
 hyperCountDraw:
     pop af
@@ -2026,7 +2026,6 @@ hyperCountDraw:
     ld a,0x01
     ld (numberOfDigits),a
     ld hl,0x0100                    ; the count in the left corner, one column (column 0 holds the frame's edge, the headlines begin in column 3, one space after the count): 9 for 10 as well
-hyperCountPos equ $ - 2
     ld (charXY),hl
     ld a,b
     srl a
