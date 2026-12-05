@@ -2,9 +2,10 @@
 
 Newest first. Overview of the version: `docs/_128k_version.md`; open work: `TODO_128K.md`. The 64K game's own changelog is `CHANGELOG.md`.
 
+- **Job list: a hint for W, no flicker on the other screens (2026-12-05).** The list shows "Press W For The Chart" on the row above the prompt (the chart code moved from overlay L to M: L 471 and M 412 of 512 bytes). Holding W on a docked screen used to load overlay J every frame; the copy runs with interrupts off and flickered the palette, so the hook (`jobWTest`) now lets it through on the commander page only. `test_specialcargo128` checks both.
+- **Buy and sell feedback (2026-12-05).** The typed quantity goes behind "Quantity?" (it overwrote the Q), a trade error is printed under the Q on a cleared line, the "Cash: ..." line after a purchase is gone (the bottom row shows the balance) and the key must come up before the next prompt, so Y no longer buys or sells the next good as well. The code in front of the old prompt routine pads to its absolute end now, and `ASSERT`s hold `SellGoods` at `&0A40` and `EquipShip` at `&0AFE` (a one byte shrink had moved SellGoods and key 3 jumped into the middle of it).
+- **Trainer (2026-12-05).** Questions in groups (Elite frame, hints on the bottom line, Enter = yes except laser heat and pirate boarding, cash 10000 by default). The answers are numbers at once, so long answers no longer end in "Memory full", and `CHEATB` pokes a cash above 32767 thousand without the integer overflow (a cash of 40 million used to corrupt the commander block). `test_trainer128` and `test_tools128` run it end to end.
 - **Hyperspace count in the corner (2026-12-05).** The jump countdown now sits in column 3 of the header as one digit (9 for 10 as well) and clears its cell first, as the stock game did, so the digits no longer pile up on the chart and Inventory screens; the headlines of all docked screens and the chart start in column 4, one space after it.
-
-- **Arrows on the title screen (2026-12-05).** The press-space screen shows the firmware's left and right arrows at both ends of the ship name line, to say that the cursor keys change the ship (the glyphs are the ROM arrows, copied over the unused character codes `&7E`/`&7F`; the title text cache now covers columns 1-30).
 
 - **Job list: W asks "Job?" (2026-12-05, overlay L).** On the cargo jobs menu, `W` puts `Job?` on the bottom line and the digit typed opens the galactic chart with the cursor on that job's destination, so the jobs can be compared on the map before one is taken.
 
