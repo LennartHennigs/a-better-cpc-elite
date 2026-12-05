@@ -290,8 +290,12 @@ LAB_ram_095f:
     ret
 ; Prints message token 3 (with space) then token 7, then ends via the error beep/delay tail
 printWithTokens03n07:
+    IFDEF BUY_MAX
+    call bgOkFirst                      ; the prompt row is cleared first, the new line is printed over the "Quantity?" otherwise
+    ELSE
     call printFollowingTokenWithSpace
     db 0x03
+    ENDIF
     call printStringFollowingByte
     db 0x07
     jp SUB_ram_09c4
@@ -350,8 +354,12 @@ errorforNotEnoughCapacity:
     ld a,0xCE
 bgprintError:
     push af
+    IFDEF BUY_MAX
+    call bgErrFirst                     ; the first word of the message, on the line below the prompt
+    ELSE
     call printFollowingTokenWithSpace
     db 0x03
+    ENDIF
     pop af
     call printString
     call printStringFollowingByte
@@ -402,7 +410,20 @@ bmCall:                                 ; overlay B (missions_overlay_b.asm) pri
     push hl
     ld a,"P"
     jp jobOverlay
-    DS 38 - 6,0                         ; the old routine (the prompt with the name and the unit of the good) was 38 bytes
+bgErrFirst:                             ; trade errors: the line below the prompt (over the cash and the hold, the prompt is redrawn after the delay), then the first word as before
+    call clrLine0x16
+    ld hl,0x1600
+    ld (charXY),hl
+    call printFollowingTokenWithSpace
+    db 0x03
+    ret
+bgOkFirst:
+    call clrLine0x15
+    call printFollowingTokenWithSpace
+    db 0x03
+    ret
+    ASSERT $ <= bmCall + 38             ; the old routine (the prompt with the name and the unit of the good) was 38 bytes
+    DS bmCall + 38 - $,0
     ELSE
 printInputQuestionforQuantity:
     IFDEF ENHANCED

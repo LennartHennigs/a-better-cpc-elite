@@ -88,7 +88,9 @@ bmPrEnd:
     call bmMoney
     ld a,1
     ld (todoSomePrintFlag),a            ; the lowercase t above must not leave the next good's name in lowercase
-    jp cashHome                         ; and the cursor to the start of the row for the typed quantity
+    ld hl,0x150A                        ; the cursor on the prompt row, two cells behind the "?": the typed quantity goes there (cashHome put it at the start of the row, over the Q)
+    ld (charXY),hl
+    ret
 bmMoney:                                ; "12926.4 - 20t": the balance, a dash and the free hold in a field of 3 columns; the dash and the hold sit at fixed columns, the balance ends at column 23, in front of the dash
     ld hl,0x160C
     ld (charXY),hl
