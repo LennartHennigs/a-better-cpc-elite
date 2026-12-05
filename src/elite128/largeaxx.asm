@@ -7,7 +7,7 @@ execSelectedKeyFunctions equ 0x2ADB   ; generated: label of commonxx
 resetKeybuffers equ 0x2AD3   ; generated: label of commonxx
 transferDashboardFromScreenToBM equ 0x2AEF   ; generated: label of commonxx
 jobDockHook equ 0x1F3E   ; generated: label of commonxx
-jobOverlay equ 0x1F69   ; generated: label of commonxx
+jobOverlay equ 0x1F67   ; generated: label of commonxx
 CalculateDistance equ 0x6E2E   ; generated: label of commonxx
 PresentPlanetX equ 0x3934   ; generated: label of commonxx
 PresentPlanetY equ 0x3935   ; generated: label of commonxx
@@ -414,13 +414,19 @@ bgErrFirst:                             ; trade errors: the line below the promp
     call clrLine0x16
     ld hl,0x1600
     ld (charXY),hl
+    jr bgFirstWord
+bgOkFirst:
+    call clrLine0x15
+bgFirstWord:
     call printFollowingTokenWithSpace
     db 0x03
     ret
-bgOkFirst:
-    call clrLine0x15
-    call printFollowingTokenWithSpace
-    db 0x03
+jobWTest:                               ; for jobKeyHook (commonxx.asm): NZ unless W is down on the commander page (view &0B). Loading overlay J runs with interrupts off and made the palette flicker on every other screen while W was held
+    ld a,(dataFromPPI+7)
+    bit 3,a
+    ret nz
+    ld a,(Viewdirection)
+    cp 0x0B
     ret
     ASSERT $ <= bmCall + 38             ; the old routine (the prompt with the name and the unit of the good) was 38 bytes
     DS bmCall + 38 - $,0

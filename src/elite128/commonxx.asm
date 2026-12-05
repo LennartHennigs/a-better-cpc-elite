@@ -2,6 +2,7 @@
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
 mxOverlayBase equ 0x183D   ; generated: label of largeaxx
+jobWTest equ 0x0A27   ; generated: label of largeaxx
 ddClipCont equ 0xFB81   ; generated: label of common2x
 LAB_ram_51fb equ 0xD111   ; generated: label of common2x
 titleSpawn equ 0xFF9A   ; generated: label of common2x
@@ -844,9 +845,14 @@ jobKeyHook:                             ; entered by jp from the per-frame key h
     ld a,(dataFromPPI+5)
     bit 5,a
     jr z,jobKeyGo                       ; J (row 5, bit 5) is down
+    IFDEF BUY_MAX
+    call jobWTest                       ; (largeaxx.asm) W down on the commander page only: the overlay load flickered the palette on the other screens
+    jp nz,jobKeyCont
+    ELSE
     ld a,(dataFromPPI+7)
     bit 3,a
     jp nz,jobKeyCont                    ; W (row 7, bit 3) is not down either
+    ENDIF
 jobKeyGo:
     ld a,"J"
     call jobOverlay                     ; the screens end with jp Inventory, whose ret comes back here
