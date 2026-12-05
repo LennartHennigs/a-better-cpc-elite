@@ -292,9 +292,11 @@ LAB_ram_095f:
 printWithTokens03n07:
     IFDEF BUY_MAX
     call sfxForKeyInput                 ; no "Cash: ..." line after a purchase: the bottom row shows the new balance; the sound stays, the delay (to read the line) goes
-    ld a,0x01
-    scf
-    ret
+bgKeyUp:
+    ld a,(pressedKey)                   ; ... but the key must come up first, or the next prompt reads it again (Y bought or sold the next good too)
+    inc a
+    jr nz,bgKeyUp
+    jr bgRetry                          ; A = 1, carry set: back to the prompt
     ELSE
     call printFollowingTokenWithSpace
     db 0x03
@@ -372,6 +374,7 @@ bgprintError:
 SUB_ram_09c4:
     call sfxForKeyInput
     call longDelay
+bgRetry:
     ld a,0x01
     scf
     ret
@@ -427,8 +430,8 @@ jobWTest:                               ; for jobKeyHook (commonxx.asm): NZ unle
     ld a,(Viewdirection)
     cp 0x0B
     ret
-    ASSERT $ <= bmCall + 38             ; the old routine (the prompt with the name and the unit of the good) was 38 bytes
-    DS bmCall + 38 - $,0
+    ASSERT $ <= 0x0A36                  ; the old routine (the prompt with the name and the unit of the good) ended here: everything after it (SellGoods at &0A40, called by address from commonxx.asm) stays at its stock address, whatever the code in front of it grows or shrinks by
+    DS 0x0A36 - $,0
     ELSE
 printInputQuestionforQuantity:
     IFDEF ENHANCED
@@ -470,6 +473,7 @@ storedCallAddress:
 ; ZX Spectrum: sell_cargo (&E8AE)
 ; Key 3 (docked only): the sell cargo screen.
 SellGoods:
+    ASSERT SellGoods == 0x0A40          ; commonxx.asm jumps to it by this address (jp 0x0A40)
     ld a,(FlightMode)
     and a
     jr nz,CanSell
