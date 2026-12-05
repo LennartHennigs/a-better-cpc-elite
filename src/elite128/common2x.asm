@@ -2014,18 +2014,22 @@ CountDowntoHyperJump:
     ret z
     dec (hl)
     jr z,makeHyperjump
+    push af
+    ld hl,0x4042                    ; the stock game cleared the cell of the count (DrawBytesMask0) before it printed the number on the screens that are not redrawn every frame (chart, Inventory): the digits piled up into a block when the clear was dropped
+    call DrawBytesMask0
+    pop af
     ld b,a
-    ld a,0x02
+    ld a,0x01
     ld (numberOfDigits),a
-    IFDEF ENHANCED
-    ld hl,0x0105                    ; the count starts at column 6: the station headlines now begin in column 2 and the count (printed in every frame) covered their first letters
-    ELSE
-    ld hl,0x0101
-    ENDIF
+    ld hl,0x0100                    ; the count in the left corner, one column (column 0 holds the frame's edge, the headlines begin in column 2): 9 for 10 as well
 hyperCountPos equ $ - 2
     ld (charXY),hl
     ld a,b
     srl a
+    cp 10
+    jr c,hyperCountOne
+    ld a,9
+hyperCountOne:
     jp printNumber
 makeHyperjump:
     call resetInflightMessagesFlags

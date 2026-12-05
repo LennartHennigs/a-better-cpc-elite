@@ -34,7 +34,7 @@ tblLaserNumbers equ 0x8DB1   ; generated: label of commonxx
 ActionsAtEndOfMessage equ 0xC8A0   ; generated: label of common2x
 LAB_ram_442c equ 0xC32C   ; generated: label of common2x
 colorsThargonMissionAccepted equ 0xC933   ; generated: label of common2x
-getRandomNumber equ 0xFA59   ; generated: label of common2x
+getRandomNumber equ 0xFA67   ; generated: label of common2x
 ColorsEquipShip equ 0xC472   ; generated: label of common2x
 ColorsFilemenu equ 0xC495   ; generated: label of common2x
 ColorsMarketBuyGoods equ 0xC468   ; generated: label of common2x
@@ -102,7 +102,7 @@ printMissionText equ 0xC8D8
 drawFlipChart equ 0xC908
 Inventory equ 0xC942
 ClearSaveGameRam equ 0xC9A0
-setFuel equ 0xCE01
+setFuel equ 0xCE0F
 listFilecatalog equ 0x8500
 smc_patchFWTextfunctions equ 0x8545
 loadFile equ 0x866A
