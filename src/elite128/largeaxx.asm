@@ -583,6 +583,7 @@ setPointerstoBeginofInventories:
     ld (storedByteVariable),a
     ret
 EquipShip:
+    ASSERT EquipShip == 0x0AFE          ; commonxx.asm jumps to it by this address (jp 0x0AFE)
     call DrawFramedTitlebox
     ld de,ColorsEquipShip
     call setColors

@@ -1,7 +1,7 @@
 ; Special cargo overlay M: accept line jobSel: check the hold and the cash (an error line and back to the prompt of L), take the cost and the tons, raise the legal status for an illegal job, store the job, then show it (K).
     INCLUDE "job_defs.inc"
     ld a,(jobSel)
-    cp 0xFF
+    cp jobSelChart
     jp z,jobWhere                       ; W at the menu (overlay L): "Job?", a number and the chart
     call jobTabAddr
     ld c,(hl)                           ; C = reward byte

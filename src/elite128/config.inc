@@ -30,7 +30,9 @@
     IFNDEF SCOOP_MOVING
     DEFINE SCOOP_MOVING
     ENDIF
-; The A key at the quantity prompt of the buy screen buys the most (overlay B in slot 6 of the overlay block, needs SPECIAL_CARGO for jobOverlay): missions_overlay_b.asm.
+; The quantity prompts of the buy and sell screens (overlay B in slot 6 of the overlay block, needs SPECIAL_CARGO for jobOverlay): "Quantity?", cash and free hold on the bottom row, Y buys or sells the most, trade errors under the Q: missions_overlay_b.asm.
+; BUY_MAX also carries two things that look unrelated: jobWTest (largeaxx.asm, in the padding of the old prompt routine), which keeps W from loading overlay J on every screen but the commander page,
+; and the clear-and-key-up changes of the trade feedback (bgErrFirst, printWithTokens03n07). A build with SPECIAL_CARGO but without BUY_MAX still flickers when W is held.
     IFNDEF BUY_MAX
     DEFINE BUY_MAX
     ENDIF

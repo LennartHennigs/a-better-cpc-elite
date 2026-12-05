@@ -119,7 +119,7 @@ jobPrompt:                              ; the hint (row &14), the prompt line (r
     call mxWaitForKeypress
     cp "W"
     jr nz,jobDigit
-    ld a,0xFF                           ; W: overlay M shows the chart (jobWhere) when jobSel is 0xFF
+    ld a,jobSelChart                    ; W: overlay M shows the chart (jobWhere)
     jr jobGoM
 jobDigit:
     sub "1"
