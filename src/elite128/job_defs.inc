@@ -17,6 +17,7 @@ jobM        equ jobSkip                 ; scratch of jobPrice (job_reward.inc): 
 jobLeg      equ jobJ                    ; and the legality
 jobSel      equ jobJ + 1                ; line being printed / the line chosen
 jobTab      equ jobSel + 4              ; price pass (overlay Q): 4 bytes per line: reward byte, tons + 32 x jumps m, cost low, cost high (tenths of a credit); 36 bytes
+jobSelChart equ 0xFF                    ; jobSel value that overlay L hands to M for "W at the menu": the chart (a real choice is 0 to 8)
 jobAsk      equ jobTab + 36             ; 1: L only asks again (after an error line), without drawing the list
 jobT        equ jobAsk + 1              ; scratch of jobPriceRec: the tons
 jobDist     equ jobT + 1                ; the whole light years

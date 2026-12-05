@@ -1,6 +1,8 @@
     INCLUDE "config.inc"
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page (the 128K layout); the block below runs in RAM bank 7 at &C000
+ramHit equ 0x2094   ; generated: label of commonxx
+scoopMoving equ 0x9D94   ; generated: label of commonxx
 laserSfx equ 0x1EF7   ; generated: label of commonxx
 sfxFunc5 equ 0x2E0A   ; generated: label of commonxx
 sfxRegFunc5 equ 0x2E02   ; generated: label of commonxx
@@ -316,7 +318,7 @@ printFlightToken:
     call printFollowingTokenWithSpace
 chartTitleCol:
     IFDEF ENHANCED
-    db 0x01                         ; chart headlines start in column 2 (was 0x06)
+    db 0x03                         ; chart headlines start in column 4, one space after the hyperspace count in column 3 (was 0x06)
     ELSE
     db 0x06
     ENDIF
@@ -1419,7 +1421,7 @@ CommanderStatus:
     call printFollowingTokenWithSpace
 statusTitleCol:
     IFDEF ENHANCED
-    db 0x01                         ; the title starts in column 2 like the other headlines (was 0x06)
+    db 0x03                         ; the title starts in column 4 like the other headlines (was 0x06)
     ELSE
     db 0x06
     ENDIF
@@ -1909,8 +1911,13 @@ ScoopFuel:
     ld a,(fuelScoops)
     and a
     ret z
+    IFDEF SCOOP_MOVING
+    call scoopMoving                    ; commonxx.asm: no scooping at standstill: Z and A = 0 (same 4 bytes as the two lines below)
+    ret z
+    ELSE
     ld a,(fuel)
     inc a
+    ENDIF
     call setFuel
     ld bc,0xA008
 gotoSetMsgInBC:
@@ -2007,18 +2014,25 @@ CountDowntoHyperJump:
     ret z
     dec (hl)
     jr z,makeHyperjump
+    push af
+    ld a,(Viewdirection)
+    cp 0x04
+    jr c,hyperCountDraw             ; the flight views are redrawn every frame (and their background is not pen 0): no clear there, as in the stock game
+    ld hl,SCREEN+0x44                   ; the count's cell (the stock game cleared it too: without the clear the digits pile up on the chart and Inventory)
+    call DrawBytesMask0
+hyperCountDraw:
+    pop af
     ld b,a
-    ld a,0x02
+    ld a,0x01
     ld (numberOfDigits),a
-    IFDEF ENHANCED
-    ld hl,0x0105                    ; the count starts at column 6: the station headlines now begin in column 2 and the count (printed in every frame) covered their first letters
-    ELSE
-    ld hl,0x0101
-    ENDIF
-hyperCountPos equ $ - 2
+    ld hl,0x0101                    ; the count in the left corner, column 3 (one cell in from the frame in flight, the headlines begin in column 4, one space after the count): 9 for 10 as well
     ld (charXY),hl
     ld a,b
     srl a
+    cp 10
+    jr c,hyperCountOne
+    ld a,9
+hyperCountOne:
     jp printNumber
 makeHyperjump:
     call resetInflightMessagesFlags
@@ -8062,9 +8076,16 @@ DamageMyFrontshield:
     ld (damageToFrontShield),a
     ret
 ApplyCollisionDamage:
+    IFDEF RAM_DAMAGE
+    call ramHit                         ; commonxx.asm: the other ship takes a ram force and may survive; B = the player's damage (same 7 bytes as the four lines below)
+    jr nz,SFXandDamageForCollision
+    nop
+    nop
+    ELSE
     ld b,(iy+1)
     xor a
     ld (ix+34),a
+    ENDIF
     bit 6,(ix+38)
     jr z,SFXandDamageForCollision
     ld a,(aspMissionState)

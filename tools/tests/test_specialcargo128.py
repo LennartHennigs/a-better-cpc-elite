@@ -87,6 +87,18 @@ async def main():
             check("the menu has 2 to 9 lines", 2 <= cnt <= 9, str(cnt))
             print("lines (LY, legality, seed):", lines, flush=True)
             check("the menu equals the model", [(m["ly"], m["legal"]) for m in model_rows] == [(a, b) for a, b, _ in lines], str([(m["ly"], m["legal"]) for m in model_rows]))
+            # W then a digit: the galactic chart (view 7) with the cursor on that line's destination; J opens the menu again
+            await tap("w", 0.2)
+            await c("screen_image", {"path": "output/specialcargo128_which.png"})
+            await tap("2", 0.2)
+            await c("run", {"max_us": 3_000_000, "timeout_s": 60})
+            check("W then 2: the galactic chart is shown", (await rd(0x1C02, 1))[0] == 7, str((await rd(0x1C02, 1))[0]))
+            dest = tuple(model_rows[1]["xy"])
+            check("W then 2: the chart cursor is on the destination of line 2", tuple(await rd(0x3934, 2)) == dest, f"{tuple(await rd(0x3934, 2))} want {dest}")
+            await c("sna_load", {"path": SNA})                       # back to the start state: the menu again, as for the rest of the test
+            await c("run", {"max_us": 1_500_000, "timeout_s": 60})
+            await tap("j", 2.0)
+            await c("run", {"max_us": 3_000_000, "timeout_s": 60})
             tab = await rd(0xA5D8, 36)
             got_tab = [(tab[4 * k], tab[4 * k + 1] & 31, tab[4 * k + 1] >> 5, tab[4 * k + 2] | tab[4 * k + 3] << 8) for k in range(cnt)]
             want_tab = [(m["reward_byte"], m["tons"], m["m"], m["cost"]) for m in model_rows]
@@ -248,6 +260,24 @@ async def main():
             await c("run", {"max_us": 3_000_000, "timeout_s": 60})
             check("the Inventory is up in flight", (await rd(0x1C02, 1))[0] == 0x0C)
             check("... and left the parked block alone too", await rd(0x183D, 0x200) == parked)
+
+            # W held on the Inventory with a job: the hook must not load overlay J (the interrupt-off copy flickered the palette); on the commander page it still does
+            await c("sna_load", {"path": SNA})
+            await c("run", {"max_us": 1_500_000, "timeout_s": 60})
+            x, y, start, rb = 0x10, 0x20, 0, 0x40
+            await c("memory_write", {"address": 0x3928, "data": bytes([x, y, start, rb, sc.check_byte(x, y, start, rb), 3, 5]).hex()})
+            bpw = (await c("breakpoint_add", {"address": BASE, "kind": "pc"}))["id"]
+            await tap("0", 0.3)
+            await c("key_press", {"key": "w"})
+            rep = await c("run", {"max_us": 800_000, "timeout_s": 60})
+            await c("key_release", {"key": "w"})
+            check("W held on the Inventory: overlay J is not loaded", not (isinstance(rep, dict) and rep.get("reason") == "breakpoint"), str(rep)[:100])
+            await tap("9", 0.3)
+            await c("key_press", {"key": "w"})
+            rep = await c("run", {"max_us": 800_000, "timeout_s": 60})
+            await c("key_release", {"key": "w"})
+            check("W held on the commander page: overlay J runs (the chart to the job)", isinstance(rep, dict) and rep.get("reason") == "breakpoint", str(rep)[:100])
+            await c("breakpoint_remove", {"breakpoint_id": bpw})
     print("ALL OK" if ok else "FAIL")
 
 

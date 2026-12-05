@@ -147,7 +147,7 @@ peOut:
 peAxis:
     push bc
     push hl
-    call peRnd                  ; the random byte and, falling into peOff, A = |offset|, carry = negative
+    call peRnd                  ; A = |offset|, carry = negative
     ld b,a
     pop hl
     ld a,(hl)

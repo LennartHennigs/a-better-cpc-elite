@@ -77,7 +77,7 @@ async def main():
             print(f"{N} calls: asteroid {count[6]}, canister {count[4]}, pod {count[2]}", flush=True)
             ok = 40 <= cargo * 1200 // N <= 120 and 1 <= count[2] * 1200 // N <= 25
             print("ALL OK" if ok else "FAIL: counts outside the expected range (canister + pod 1/16, pod 1/128 of the calls)")
-            sys.exit(0 if ok else 1)
+    return ok
 
 
-asyncio.run(main())
+sys.exit(0 if asyncio.run(main()) else 1)

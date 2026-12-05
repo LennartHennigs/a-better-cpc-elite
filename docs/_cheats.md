@@ -86,7 +86,7 @@ Prompts (Y or ENTER = yes, N = no):
 | Inf shield+fuel, Inf missiles, Free hyperjump, Missile v station, No laser heat, Free gal jump, One-hit kills, Inf energy bomb | the original pokes above, one prompt each |
 | No pirate board | `POKE &207D,&C9`: `punishCheater`'s `ret nz` becomes `ret`, so "SHIP BOARDED BY PIRATES" never fires |
 | Unlimited hold | `POKE &0998,0` (yes) or `&19` (no): the hold-capacity test (the Firebird `LARGEAXX` already has `0`) |
-| Own cloak | sets bit 6 of the default commander's `Missionflag` (`&3A23`): device listed, `Y` cloaks |
+| Cloaking device | sets bit 6 of the default commander's `Missionflag` (`&3A23`): device listed, `Y` cloaks |
 | Docking computer | sets `dockingComputer` (save offset 56) in the default commander block to `&FF` (`POKE g+56,255` in `CHEATB`, only on yes): the equipment is fitted from the first game on the build, also the 128K one |
 | Cash Cr (default 100) | default commander block `&39C7`: high word `&39D9`, low word `&39DB` (see `_savegame.md`; up to 65,000,000 Cr) |
 | Mission 0-3 | 0 normal; 1, 2 or 3 starts that stock mission (S1 to S3 in `_missions_built.md`) on the first jump. Sets the jump counter (`&39D6`) to 31/127/253, the earlier stage bits in `Missionflag` (1 for stage 2, 3 for stage 3) and removes the galaxy-0 gate (`POKE &4E5D,0`) |

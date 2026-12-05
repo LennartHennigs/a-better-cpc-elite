@@ -25,20 +25,21 @@ CPCX = Path.home() / ".local/share/uv/tools/cpcxray/bin/python"
 HOST = [("check_src_en", ["bash", "tools/check_src.sh"]), ("check_src_de", ["bash", "tools/check_src.sh", "de"]), ("check_src_fr", ["bash", "tools/check_src.sh", "fr"]),
         ("test_saves", [sys.executable, "-I", "tools/tests/test_saves.py"]), ("test_disks", [sys.executable, "-I", "tools/tests/test_disks.py"])]
 NEEDS_FLIGHT = {"ship_packs128", "spawnvar128", "direct128", "lasersound128", "explode128", "explode128rear", "multihull128", "dock128"}      # the 128K tests that start from output/flight128.sna (the others from output/docked128.sna)
-EMU128 = ["packs128", "ship_packs128", "sellall128", "escdigit128", "filemenu128", "music128", "tools128", "spawnvar128", "laserkeys", "direct128", "lasersound128", "specialcargo128", "jobsave128", "fillclip128", "fillhull128", "explode128", "explode128rear", "multihull128", "dock128"]
+EMU128 = ["packs128", "ship_packs128", "sellall128", "escdigit128", "filemenu128", "music128", "tools128", "spawnvar128", "laserkeys", "direct128", "lasersound128", "specialcargo128", "jobsave128", "fillclip128", "fillhull128", "explode128", "explode128rear", "multihull128", "dock128", "buymax128", "sun128", "hypercount128", "trainer128", "ramscoop128", "explodeview128", "spawncargo128", "laservertex128"]
 EMU = ["mission_hook", "mission_flight", "plans", "stolen_ship", "rocks", "trumbles", "trumble_sprites", "launch", "ship_packs", "sellall", "title_ships", "spawnvar", "laserkeys64", "lines64_clip", "dock64_margin"]
 TIMEOUT = 420
+SLOW = {"laservertex128": 1800}        # tests that sweep many positions: their own time limit in seconds
 
 
 def run(name, cmd, cwd, env=None, need_ok_text=False):
     t0 = time.time()
     try:
-        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT, env=env)
+        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=SLOW.get(name.removeprefix("test_"), TIMEOUT), env=env)
         out = p.stdout + p.stderr
         ok = p.returncode == 0 and (("ALL OK" in out) if need_ok_text else True)
         note = "" if ok else "  " + (out.strip().splitlines() or ["(no output)"])[-1][:110]
     except subprocess.TimeoutExpired:
-        ok, note = False, f"  timeout after {TIMEOUT} s"
+        ok, note = False, f"  timeout after {SLOW.get(name.removeprefix('test_'), TIMEOUT)} s"
     print(f"{'ok  ' if ok else 'FAIL'} {name:24s} {time.time() - t0:5.0f} s{note}", flush=True)
     return ok
 

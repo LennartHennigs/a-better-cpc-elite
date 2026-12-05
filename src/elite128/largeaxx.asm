@@ -7,7 +7,7 @@ execSelectedKeyFunctions equ 0x2ADB   ; generated: label of commonxx
 resetKeybuffers equ 0x2AD3   ; generated: label of commonxx
 transferDashboardFromScreenToBM equ 0x2AEF   ; generated: label of commonxx
 jobDockHook equ 0x1F3E   ; generated: label of commonxx
-jobOverlay equ 0x1F69   ; generated: label of commonxx
+jobOverlay equ 0x1F67   ; generated: label of commonxx
 CalculateDistance equ 0x6E2E   ; generated: label of commonxx
 PresentPlanetX equ 0x3934   ; generated: label of commonxx
 PresentPlanetY equ 0x3935   ; generated: label of commonxx
@@ -21,6 +21,7 @@ numberOfDigits equ 0x3947   ; generated: label of commonxx
 getPPI_Input equ 0x8D7A   ; generated: label of commonxx
 todoSomePrintFlag equ 0x3949   ; generated: label of commonxx
 cargoSpaceFree equ 0x38F3   ; generated: label of commonxx
+pressedKey equ 0x8E10   ; generated: label of commonxx
 largeCargoBay equ 0x38FB   ; generated: label of commonxx
 cargoHold equ 0x38E2   ; generated: label of commonxx
 jobKeyCont equ 0x2A75   ; generated: label of commonxx
@@ -34,7 +35,7 @@ tblLaserNumbers equ 0x8DB1   ; generated: label of commonxx
 ActionsAtEndOfMessage equ 0xC8A0   ; generated: label of common2x
 LAB_ram_442c equ 0xC32C   ; generated: label of common2x
 colorsThargonMissionAccepted equ 0xC933   ; generated: label of common2x
-getRandomNumber equ 0xFA59   ; generated: label of common2x
+getRandomNumber equ 0xFA6E   ; generated: label of common2x
 ColorsEquipShip equ 0xC472   ; generated: label of common2x
 ColorsFilemenu equ 0xC495   ; generated: label of common2x
 ColorsMarketBuyGoods equ 0xC468   ; generated: label of common2x
@@ -102,7 +103,7 @@ printMissionText equ 0xC8D8
 drawFlipChart equ 0xC908
 Inventory equ 0xC942
 ClearSaveGameRam equ 0xC9A0
-setFuel equ 0xCE01
+setFuel equ 0xCE16
 listFilecatalog equ 0x8500
 smc_patchFWTextfunctions equ 0x8545
 loadFile equ 0x866A
@@ -175,9 +176,18 @@ mbloopEntries:
     jr c,LAB_ram_08db
     call bufferCharXY
 LAB_ram_08c0:
+    IFDEF BUY_MAX
+    IFNDEF SPECIAL_CARGO
+    ASSERT 0, "BUY_MAX needs SPECIAL_CARGO: the overlay is loaded by jobOverlay"
+    ENDIF
+    ld hl,buyQuantityofGood
+    call bmCall                         ; overlay B (slot 6): the prompt "Quantity?", the free hold and the cash, the input, Y = buy the most (same 9 bytes as the three lines below)
+    DS 3,0
+    ELSE
     call printInputQuestionforQuantity
     ld hl,buyQuantityofGood
     call getInputForFunctionHL
+    ENDIF
     jr nc,LAB_ram_08d5
     cp 0x01
     jr z,LAB_ram_08c0
@@ -280,11 +290,20 @@ LAB_ram_095f:
     ret
 ; Prints message token 3 (with space) then token 7, then ends via the error beep/delay tail
 printWithTokens03n07:
+    IFDEF BUY_MAX
+    call sfxForKeyInput                 ; no "Cash: ..." line after a purchase: the bottom row shows the new balance; the sound stays, the delay (to read the line) goes
+bgKeyUp:
+    ld a,(pressedKey)                   ; ... but the key must come up first, or the next prompt reads it again (Y bought or sold the next good too)
+    inc a
+    jr nz,bgKeyUp
+    jr bgRetry                          ; A = 1, carry set: back to the prompt
+    ELSE
     call printFollowingTokenWithSpace
     db 0x03
     call printStringFollowingByte
     db 0x07
     jp SUB_ram_09c4
+    ENDIF
 ; Trampoline: jumps to the address in HL, so `call CallJPHL` acts as an indirect call
 CallJPHL:
     jp (hl)
@@ -340,8 +359,12 @@ errorforNotEnoughCapacity:
     ld a,0xCE
 bgprintError:
     push af
+    IFDEF BUY_MAX
+    call bgErrFirst                     ; the first word of the message, on the line below the prompt
+    ELSE
     call printFollowingTokenWithSpace
     db 0x03
+    ENDIF
     pop af
     call printString
     call printStringFollowingByte
@@ -351,6 +374,7 @@ bgprintError:
 SUB_ram_09c4:
     call sfxForKeyInput
     call longDelay
+bgRetry:
     ld a,0x01
     scf
     ret
@@ -387,6 +411,28 @@ restore_trade_state:
     ld (0x38F3),a
     ret
 ; Clears the prompt line and prints the quantity question for the chosen good
+    IFDEF BUY_MAX
+bmCall:                                 ; overlay B (missions_overlay_b.asm) prints the prompt and reads the quantity: HL = the row handler, kept on the stack for it
+    push hl
+    ld a,"P"
+    jp jobOverlay
+bgErrFirst:                             ; trade errors: the message goes on the line below the prompt, its first letter under the Q (the stock first word, token 3, only indented it), over the cash and the hold (the prompt is redrawn after the delay)
+    call clrLine0x16
+    ld hl,0x1600
+    ld (charXY),hl
+    ld a,0x01
+    ld (todoSomePrintFlag),a
+    ret
+jobWTest:                               ; for jobKeyHook (commonxx.asm): NZ unless W is down on the commander page (view &0B). Loading overlay J runs with interrupts off and made the palette flicker on every other screen while W was held
+    ld a,(dataFromPPI+7)
+    bit 3,a
+    ret nz
+    ld a,(Viewdirection)
+    cp 0x0B
+    ret
+    ASSERT $ <= 0x0A36                  ; the old routine (the prompt with the name and the unit of the good) ended here: everything after it (SellGoods at &0A40, called by address from commonxx.asm) stays at its stock address, whatever the code in front of it grows or shrinks by
+    DS 0x0A36 - $,0
+    ELSE
 printInputQuestionforQuantity:
     IFDEF ENHANCED
     call clrLineCash
@@ -409,6 +455,7 @@ printInputQuestionforQuantity:
     db " "
     ld a,0x3F
     jp CallprintString
+    ENDIF
 tmpLoMoney:
     db 0x00,0x00
 tmpMoney:
@@ -426,6 +473,7 @@ storedCallAddress:
 ; ZX Spectrum: sell_cargo (&E8AE)
 ; Key 3 (docked only): the sell cargo screen.
 SellGoods:
+    ASSERT SellGoods == 0x0A40          ; commonxx.asm jumps to it by this address (jp 0x0A40)
     ld a,(FlightMode)
     and a
     jr nz,CanSell
@@ -463,9 +511,15 @@ csLoopThroughInventory:
     jr c,csGotoNextGood
     call bufferCharXY
 askForQuantityToSell:
+    IFDEF BUY_MAX
+    ld hl,sellQuantityofGood
+    call bmCall                         ; overlay B: the same prompt, Y = sell all of this good (same 9 bytes as the three lines below)
+    DS 3,0
+    ELSE
     call printInputQuestionforQuantity
     ld hl,sellQuantityofGood
     call getInputForFunctionHL
+    ENDIF
     jr c,reAskifNotAllSold
     call printWithTokens03n07
 LAB_ram_0a9f:
@@ -529,6 +583,7 @@ setPointerstoBeginofInventories:
     ld (storedByteVariable),a
     ret
 EquipShip:
+    ASSERT EquipShip == 0x0AFE          ; commonxx.asm jumps to it by this address (jp 0x0AFE)
     call DrawFramedTitlebox
     ld de,ColorsEquipShip
     call setColors

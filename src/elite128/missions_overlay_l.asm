@@ -94,10 +94,18 @@ jobEol:
 jobFoot:
     ld hl,txtFoot
     call jobText
-jobPrompt:                              ; the prompt line (row &15) and the free hold at the bottom right (row &16)
+jobPrompt:                              ; the hint (row &14), the prompt line (row &15) and the free hold at the bottom right (row &16)
     xor a
     ld (jobAsk),a
     call clrLine0x15
+    ld a,1
+    ld (todoSomePrintFlag),a
+    ld hl,0x1400
+    ld (mxCharXY),hl
+    ld hl,txtChart
+    call jobText
+    ld hl,0x1500
+    ld (mxCharXY),hl
     ld a,1
     ld (todoSomePrintFlag),a
     ld hl,txtAsk
@@ -109,11 +117,17 @@ jobPrompt:                              ; the prompt line (row &15) and the free
     call jobNum
     call jobTon
     call mxWaitForKeypress
+    cp "W"
+    jr nz,jobDigit
+    ld a,jobSelChart                    ; W: overlay M shows the chart (jobWhere)
+    jr jobGoM
+jobDigit:
     sub "1"
     jp c,Inventory
     ld hl,jobCnt
     cp (hl)
     jp nc,Inventory
+jobGoM:
     ld (jobSel),a
     ld a,"M"
     jp jobOverlay
@@ -125,4 +139,5 @@ txtHead:    db 0x06,"   DEST.   DIST   FEE HOLD",0x08,0x09,0x09,0
 txtStar:    db " *",0
 txtFoot:    db 0x09,"           ILLEGAL CARGO - *",0   ; right-aligned: the mark lands in the column of the marks above (27)
 txtAsk:     db "JOB NUMBER?",0
+txtChart:   db "PRESS W FOR THE CHART",0
     ASSERT $ <= mxOverlayBase + 0x200

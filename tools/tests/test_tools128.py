@@ -146,12 +146,12 @@ async def main():
             # ---- 3. the trainer -----------------------------------------------------------------------------------------------------------
             await boot()
             await typ('RUN"TRAINER\r', 3_000_000)
-            await typ("YYYYYYYYY", 300_000)      # nine cheats
-            await typ("N", 300_000)              # unlimited hold: no -> POKE &998,25
-            await typ("Y", 300_000)              # own cloak
-            await typ("Y", 300_000)              # docking computer
-            for ans in ("5000", "0", "300", "40", "0"):      # cash, mission, kills, jumps, added mission
+            for ch in "YNYYYYYYYY":              # shield + fuel, unlimited hold (N: POKE &998,25), one-hit, hyperjump, galactic jump, missile v station, missiles, docking computer, cloaking device, energy bomb
+                await typ(ch, 300_000)
+            for ans in ("5000", "0", "0", "300", "40"):      # cash, mission, added mission, kills, jumps
                 await typ(ans + "\r", 400_000)
+            for ch in "YY":                      # laser heat, pirate boarding (Enter would be no)
+                await typ(ch, 300_000)
             await c("breakpoint_add", {"kind": "pc", "address": 0x1C82})
             await c("run", {"max_us": 90_000_000, "timeout_s": 300})
             pc = (await c("registers_get")).get("pc")
