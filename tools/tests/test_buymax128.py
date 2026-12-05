@@ -9,6 +9,7 @@ Cases: rich with 20 t free -> min(stock, 20); stock 3 -> 3; poor -> as many as t
 """
 import asyncio
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -113,8 +114,20 @@ async def main():
             good = after[0] == 0 and after[2:] == HOLDL[2:] and cash1 > 0x4B40
             ok &= good
             print(f"{'ok  ' if good else 'FAIL'} the sell screen: Y sold all 5 t of the first good (hold {after[:4]}...), cash 19264 -> {cash1}", flush=True)
+            # the goods listed one by one with Enter: every name starts with a capital (the lowercase "t" of the bottom line once left the printer in lowercase mode)
+            await c("sna_load", {"path": "output/docked128.sna"})
+            await c("memory_write", {"address": CASH, "data": "00 00 40 4B"})
+            await tap("2", 0.25)
+            for _ in range(8):
+                await tap("return", 0.12)
+            await c("run", {"max_us": 1_500_000, "timeout_s": 60})
+            rows = [l for l in (await c("screen_text"))["lines"] if " t " in l or l.rstrip().endswith(" t")]
+            names = [re.sub(r"^[^A-Za-z]+", "", l)[:1] for l in rows]
+            good = len(rows) >= 5 and all(n.isupper() for n in names)
+            ok &= good
+            print(f"{'ok  ' if good else 'FAIL'} the goods listed with Enter all start with a capital: {names}", flush=True)
             print("ALL OK" if ok else "FAILURES")
-            sys.exit(0 if ok else 1)
+    return ok
 
 
-asyncio.run(main())
+sys.exit(0 if asyncio.run(main()) else 1)

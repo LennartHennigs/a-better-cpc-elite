@@ -41,7 +41,7 @@ async def main():
                 vbl = bytes.fromhex((await c("memory_read", {"address": 0x2815, "length": 1}))["hex"])
                 pc = (await c("registers_get"))["pc"]
                 await c("screen_image", {"path": f"output/{what}128_{z:02X}.png"})
-                good = vec == bytes([0xC3, 0x15, 0x28]) and vbl == b"\xF3" and pc >= 0x1A40
+                good = vec == bytes([0xC3, 0x15, 0x28]) and vbl == b"\xF3" and (pc >= 0x1A40 or pc == 0x38)      # 0x38 is the interrupt entry, a valid place for the sample
                 ok &= good
                 print(f"{'ok  ' if good else 'FAIL'} {what} z high byte &{z:02X}: vector {vec.hex()} myVBL {vbl.hex()} pc &{pc:04X}", flush=True)
     print("ALL OK" if ok else "FAILURES")
