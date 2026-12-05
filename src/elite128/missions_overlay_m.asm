@@ -1,6 +1,8 @@
 ; Special cargo overlay M: accept line jobSel: check the hold and the cash (an error line and back to the prompt of L), take the cost and the tons, raise the legal status for an illegal job, store the job, then show it (K).
     INCLUDE "job_defs.inc"
     ld a,(jobSel)
+    cp 0xFF
+    jp z,jobWhere                       ; W at the menu (overlay L): "Job?", a number and the chart
     call jobTabAddr
     ld c,(hl)                           ; C = reward byte
     inc hl
@@ -85,6 +87,37 @@ jobLegalJob:
     ld (jobTons),a                   ; the tons the job holds
     ld a,"K"
     jp jobOverlay
+jobWhere:                               ; W: "JOB?", a number, and the galactic chart with the cursor on that job's destination (as W on the job screen, overlay K)
+    call clrLine0x15
+    ld a,1
+    ld (todoSomePrintFlag),a
+    ld hl,txtWhich
+    call jobText
+jobRel:
+    ld a,(pressedKey)                   ; wait until the W is let go (the next wait would read it again)
+    cp 0xFF
+    jr nz,jobRel
+    call mxWaitForKeypress
+    sub "1"
+    jp c,Inventory
+    ld hl,jobCnt
+    cp (hl)
+    jp nc,Inventory
+    call jobRecAddr
+    inc hl
+    inc hl
+    inc hl
+    ld a,(hl)                           ; y = seed byte 1
+    ld (PresentPlanetY),a
+    inc hl
+    inc hl
+    ld a,(hl)                           ; x = seed byte 3
+    ld (PresentPlanetX),a
+    ld c,7
+    call transferDashboardFromScreenToBM
+    sub 4
+    call execSelectedKeyFunctions
+    jp resetKeybuffers
     INCLUDE "job_text.inc"
     INCLUDE "job_num.inc"
     INCLUDE "job_rec.inc"
@@ -110,5 +143,6 @@ jobError:                               ; HL = the message: on the line below th
     ld a,"L"
     jp jobOverlay
 txtNoSpace: db "NOT ENOUGH SPACE",0
+txtWhich:   db "JOB?",0
 txtNoCash:  db "NOT ENOUGH CASH",0
     ASSERT $ <= mxOverlayBase + 0x200
