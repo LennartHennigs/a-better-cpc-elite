@@ -291,14 +291,17 @@ LAB_ram_095f:
 ; Prints message token 3 (with space) then token 7, then ends via the error beep/delay tail
 printWithTokens03n07:
     IFDEF BUY_MAX
-    call bgOkFirst                      ; the prompt row is cleared first, the new line is printed over the "Quantity?" otherwise
+    call sfxForKeyInput                 ; no "Cash: ..." line after a purchase: the bottom row shows the new balance; the sound stays, the delay (to read the line) goes
+    ld a,0x01
+    scf
+    ret
     ELSE
     call printFollowingTokenWithSpace
     db 0x03
-    ENDIF
     call printStringFollowingByte
     db 0x07
     jp SUB_ram_09c4
+    ENDIF
 ; Trampoline: jumps to the address in HL, so `call CallJPHL` acts as an indirect call
 CallJPHL:
     jp (hl)
@@ -410,16 +413,12 @@ bmCall:                                 ; overlay B (missions_overlay_b.asm) pri
     push hl
     ld a,"P"
     jp jobOverlay
-bgErrFirst:                             ; trade errors: the line below the prompt (over the cash and the hold, the prompt is redrawn after the delay), then the first word as before
+bgErrFirst:                             ; trade errors: the message goes on the line below the prompt, its first letter under the Q (the stock first word, token 3, only indented it), over the cash and the hold (the prompt is redrawn after the delay)
     call clrLine0x16
     ld hl,0x1600
     ld (charXY),hl
-    jr bgFirstWord
-bgOkFirst:
-    call clrLine0x15
-bgFirstWord:
-    call printFollowingTokenWithSpace
-    db 0x03
+    ld a,0x01
+    ld (todoSomePrintFlag),a
     ret
 jobWTest:                               ; for jobKeyHook (commonxx.asm): NZ unless W is down on the commander page (view &0B). Loading overlay J runs with interrupts off and made the palette flicker on every other screen while W was held
     ld a,(dataFromPPI+7)
