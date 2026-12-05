@@ -318,7 +318,7 @@ printFlightToken:
     call printFollowingTokenWithSpace
 chartTitleCol:
     IFDEF ENHANCED
-    db 0x01                         ; chart headlines start in column 2 (was 0x06)
+    db 0x02                         ; chart headlines start in column 3, one space after the hyperspace count in column 2 (was 0x06)
     ELSE
     db 0x06
     ENDIF
@@ -1421,7 +1421,7 @@ CommanderStatus:
     call printFollowingTokenWithSpace
 statusTitleCol:
     IFDEF ENHANCED
-    db 0x01                         ; the title starts in column 2 like the other headlines (was 0x06)
+    db 0x02                         ; the title starts in column 3 like the other headlines (was 0x06)
     ELSE
     db 0x06
     ENDIF
@@ -2021,7 +2021,7 @@ CountDowntoHyperJump:
     ld b,a
     ld a,0x01
     ld (numberOfDigits),a
-    ld hl,0x0100                    ; the count in the left corner, one column (column 0 holds the frame's edge, the headlines begin in column 2): 9 for 10 as well
+    ld hl,0x0100                    ; the count in the left corner, one column (column 0 holds the frame's edge, the headlines begin in column 3, one space after the count): 9 for 10 as well
 hyperCountPos equ $ - 2
     ld (charXY),hl
     ld a,b
