@@ -2015,8 +2015,12 @@ CountDowntoHyperJump:
     dec (hl)
     jr z,makeHyperjump
     push af
+    ld a,(Viewdirection)
+    cp 0x04
+    jr c,hyperCountDraw             ; the flight views are redrawn every frame (and their background is not pen 0): no clear there, as in the stock game
     ld hl,0x4042                    ; the stock game cleared the cell of the count (DrawBytesMask0) before it printed the number on the screens that are not redrawn every frame (chart, Inventory): the digits piled up into a block when the clear was dropped
     call DrawBytesMask0
+hyperCountDraw:
     pop af
     ld b,a
     ld a,0x01
