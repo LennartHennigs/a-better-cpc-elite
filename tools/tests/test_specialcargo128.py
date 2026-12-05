@@ -260,6 +260,24 @@ async def main():
             await c("run", {"max_us": 3_000_000, "timeout_s": 60})
             check("the Inventory is up in flight", (await rd(0x1C02, 1))[0] == 0x0C)
             check("... and left the parked block alone too", await rd(0x183D, 0x200) == parked)
+
+            # W held on the Inventory with a job: the hook must not load overlay J (the interrupt-off copy flickered the palette); on the commander page it still does
+            await c("sna_load", {"path": SNA})
+            await c("run", {"max_us": 1_500_000, "timeout_s": 60})
+            x, y, start, rb = 0x10, 0x20, 0, 0x40
+            await c("memory_write", {"address": 0x3928, "data": bytes([x, y, start, rb, sc.check_byte(x, y, start, rb), 3, 5]).hex()})
+            bpw = (await c("breakpoint_add", {"address": BASE, "kind": "pc"}))["id"]
+            await tap("0", 0.3)
+            await c("key_press", {"key": "w"})
+            rep = await c("run", {"max_us": 800_000, "timeout_s": 60})
+            await c("key_release", {"key": "w"})
+            check("W held on the Inventory: overlay J is not loaded", not (isinstance(rep, dict) and rep.get("reason") == "breakpoint"), str(rep)[:100])
+            await tap("9", 0.3)
+            await c("key_press", {"key": "w"})
+            rep = await c("run", {"max_us": 800_000, "timeout_s": 60})
+            await c("key_release", {"key": "w"})
+            check("W held on the commander page: overlay J runs (the chart to the job)", isinstance(rep, dict) and rep.get("reason") == "breakpoint", str(rep)[:100])
+            await c("breakpoint_remove", {"breakpoint_id": bpw})
     print("ALL OK" if ok else "FAIL")
 
 
