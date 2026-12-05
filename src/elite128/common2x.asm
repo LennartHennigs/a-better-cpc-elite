@@ -318,7 +318,7 @@ printFlightToken:
     call printFollowingTokenWithSpace
 chartTitleCol:
     IFDEF ENHANCED
-    db 0x02                         ; chart headlines start in column 3, one space after the hyperspace count in column 2 (was 0x06)
+    db 0x03                         ; chart headlines start in column 4, one space after the hyperspace count in column 3 (was 0x06)
     ELSE
     db 0x06
     ENDIF
@@ -1421,7 +1421,7 @@ CommanderStatus:
     call printFollowingTokenWithSpace
 statusTitleCol:
     IFDEF ENHANCED
-    db 0x02                         ; the title starts in column 3 like the other headlines (was 0x06)
+    db 0x03                         ; the title starts in column 4 like the other headlines (was 0x06)
     ELSE
     db 0x06
     ENDIF
@@ -2018,14 +2018,14 @@ CountDowntoHyperJump:
     ld a,(Viewdirection)
     cp 0x04
     jr c,hyperCountDraw             ; the flight views are redrawn every frame (and their background is not pen 0): no clear there, as in the stock game
-    ld hl,SCREEN+0x42                   ; the count's cell (the stock game cleared it too: without the clear the digits pile up on the chart and Inventory)
+    ld hl,SCREEN+0x44                   ; the count's cell (the stock game cleared it too: without the clear the digits pile up on the chart and Inventory)
     call DrawBytesMask0
 hyperCountDraw:
     pop af
     ld b,a
     ld a,0x01
     ld (numberOfDigits),a
-    ld hl,0x0100                    ; the count in the left corner, one column (column 0 holds the frame's edge, the headlines begin in column 3, one space after the count): 9 for 10 as well
+    ld hl,0x0101                    ; the count in the left corner, column 3 (one cell in from the frame in flight, the headlines begin in column 4, one space after the count): 9 for 10 as well
     ld (charXY),hl
     ld a,b
     srl a

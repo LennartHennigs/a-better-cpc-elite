@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from symfile import read_sym      # noqa: E402
 
 SYM = read_sym(os.environ.get("SYM128", ROOT / "work/elite128/c128.sym"), "CountDownNumberForHyperspace")
-COUNT, CELL, FONT = SYM["CountDownNumberForHyperspace"], 0x4042, 0x5600       # the counter byte, the cell (row 1, column 1 in the 0-based cells), the font of the window page (code 0x20 first, 8 bytes each)
+COUNT, CELL, FONT = SYM["CountDownNumberForHyperspace"], 0x4044, 0x5600       # the counter byte, the cell (row 1, column 2 in the 0-based cells), the font of the window page (code 0x20 first, 8 bytes each)
 
 
 def expand(g):
