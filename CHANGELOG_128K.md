@@ -2,6 +2,8 @@
 
 Newest first. Overview of the version: `docs/_128k_version.md`; open work: `TODO_128K.md`. The 64K game's own changelog is `CHANGELOG.md`.
 
+- **Hyperspace count in the corner (2026-12-05).** The jump countdown now sits in column 2 of the header as one digit (9 for 10 as well) and clears its cell first, as the stock game did, so the digits no longer pile up on the chart and Inventory screens; the headlines of all docked screens and the chart start in column 3, one space after it.
+
 - **Arrows on the title screen (2026-12-05).** The press-space screen shows the firmware's left and right arrows at both ends of the ship name line, to say that the cursor keys change the ship (the glyphs are the ROM arrows, copied over the unused character codes `&7E`/`&7F`; the title text cache now covers columns 1-30).
 
 - **Job list: W asks "Job?" (2026-12-05, overlay L).** On the cargo jobs menu, `W` puts `Job?` on the bottom line and the digit typed opens the galactic chart with the cursor on that job's destination, so the jobs can be compared on the map before one is taken.
