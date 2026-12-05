@@ -2,7 +2,7 @@
     INCLUDE "direct_draw.inc"
 SCREEN equ 0x4000            ; the screen page: &C000 in the 64K layout, &4000 in the 128K one (docs: src/elite128/README.md)
 mxOverlayBase equ 0x183D   ; generated: label of largeaxx
-jobWTest equ 0x0A27   ; generated: label of largeaxx
+jobWTest equ 0x0A24   ; generated: label of largeaxx
 ddClipCont equ 0xFB81   ; generated: label of common2x
 LAB_ram_51fb equ 0xD111   ; generated: label of common2x
 titleSpawn equ 0xFF9A   ; generated: label of common2x
